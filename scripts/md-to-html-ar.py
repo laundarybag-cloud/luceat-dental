@@ -33,6 +33,11 @@ def inline(text: str) -> str:
     return text
 
 
+# The PDF's own title comes from the document, not the script.
+doc_title = next(
+    (l[2:].strip() for l in lines if l.startswith("# ")), "أسئلة"
+)
+
 out: list[str] = []
 in_list = False
 # Each numbered question becomes one block that print keeps together.
@@ -115,7 +120,7 @@ page = f"""<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>أسئلة اجتماع العيادة</title>
+<title>{html.escape(doc_title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
