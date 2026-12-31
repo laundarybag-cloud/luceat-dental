@@ -394,15 +394,21 @@ export function DoctorsDirectory() {
               { value: "inactive", label: t("common.inactive") },
             ]}
           />
-          <Select
-            value={branch}
-            onValueChange={setBranch}
-            ariaLabel={t("aria.filterByBranch")}
-            options={[
-              { value: "all", label: t("doctors.allBranches") },
-              ...branches.map((b) => ({ value: b, label: b })),
-            ]}
-          />
+          {/* A filter offering "all" and one branch filters nothing. */}
+          {branches.length > 1 && (
+            <Select
+              value={branch}
+              onValueChange={setBranch}
+              ariaLabel={t("aria.filterByBranch")}
+              options={[
+                { value: "all", label: t("doctors.allBranches") },
+                ...branches.map((b) => ({
+                  value: b,
+                  label: pickText(b, BRANCH_AR),
+                })),
+              ]}
+            />
+          )}
         </div>
       </Card>
 

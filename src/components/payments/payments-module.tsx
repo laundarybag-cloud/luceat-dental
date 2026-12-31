@@ -14,7 +14,7 @@ import {
   type InvoiceStatus,
 } from "@/lib/mock/billing";
 import { useDoctorsStore } from "@/components/shell/admin-stores";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -34,7 +34,7 @@ import { RevenueOverview } from "./revenue-overview";
 import { useI18n } from "@/components/i18n/locale-context";
 
 function InvoiceList() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const { items: sessionDoctors } = useDoctorsStore();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
@@ -84,7 +84,7 @@ function InvoiceList() {
           <span className="block truncate">{i.lines[0]?.description}</span>
           {i.lines.length > 1 && (
             <span className="block text-[0.75rem] text-ink-faint">
-              +{i.lines.length - 1} more
+              {t("common.moreCount", { count: fmt.number(i.lines.length - 1) })}
             </span>
           )}
         </span>
@@ -111,7 +111,7 @@ function InvoiceList() {
       sortBy: (i) => totalOf(i),
       cell: (i) => (
         <span className="font-semibold tabular-nums text-ink">
-          {formatMoney(totalOf(i), true)}
+          {fmt.moneyPrecise(totalOf(i))}
         </span>
       ),
     },
@@ -123,7 +123,7 @@ function InvoiceList() {
       sortBy: (i) => paidOf(i),
       cell: (i) => (
         <span className="tabular-nums text-ink-muted">
-          {formatMoney(paidOf(i), true)}
+          {fmt.moneyPrecise(paidOf(i))}
         </span>
       ),
     },
@@ -141,7 +141,7 @@ function InvoiceList() {
               b > 0 ? "font-semibold text-status-pending" : "text-ink-faint"
             )}
           >
-            {b > 0 ? formatMoney(b, true) : "—"}
+            {b > 0 ? fmt.moneyPrecise(b) : "—"}
           </span>
         );
       },

@@ -21,7 +21,7 @@ import {
 import { doctorById } from "@/lib/mock/clinic";
 import { patientBalance } from "@/lib/mock/billing";
 import { formatTime } from "@/lib/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -99,17 +99,9 @@ export function PatientsRegister() {
    * is rendered on the server from the fixture, so following the link would
    * 404 — say why instead.
    */
-  const openProfile = (p: PatientRecord) => {
-    if (addedThisSession.has(p.id)) {
-      toast({
-        tone: "info",
-        title: t("patients.noProfileYet"),
-        detail: t("patients.noProfileYetBody", { name: p.name }),
-      });
-      return;
-    }
-    router.push(`/patients/${p.id}`);
-  };
+  // The profile route resolves session patients for itself now, so there is
+  // nothing left to refuse here.
+  const openProfile = (p: PatientRecord) => router.push(`/patients/${p.id}`);
 
   const activeFilters =
     (status !== "all" ? 1 : 0) + (doctor !== "all" ? 1 : 0) + (query.trim() ? 1 : 0);
@@ -217,7 +209,7 @@ export function PatientsRegister() {
               owed > 0 ? "font-semibold text-status-pending" : "text-ink-faint"
             )}
           >
-            {owed > 0 ? formatMoney(owed) : "—"}
+            {owed > 0 ? fmt.money(owed) : "—"}
           </span>
         );
       },

@@ -33,7 +33,7 @@ import {
 } from "@/lib/mock/billing";
 import Link from "next/link";
 import { endOf, formatTime } from "@/lib/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -243,7 +243,7 @@ export function OverviewTab({
                   : "text-ink"
               )}
             >
-              {formatMoney(patientBalance(patient.id), true)}
+              {fmt.moneyPrecise(patientBalance(patient.id))}
             </p>
             <p className="mt-1 text-[0.75rem] text-ink-muted">
               {patientBalance(patient.id) > 0
@@ -259,7 +259,7 @@ export function OverviewTab({
             <p className="text-[0.75rem] text-ink-muted">
               {t("pt.lifetimeBilled")}{" "}
               <span className="font-semibold tabular-nums text-ink">
-                {formatMoney(patientLifetimeBilled(patient.id))}
+                {fmt.money(patientLifetimeBilled(patient.id))}
               </span>
             </p>
           </Panel>
@@ -272,7 +272,10 @@ export function OverviewTab({
                 {activePlan.title}
               </p>
               <span className="text-[0.75rem] tabular-nums text-ink-muted">
-                {planDone} of {activePlan.steps.length} steps
+                {t("plans.stepsProgress", {
+                  done: fmt.number(planDone),
+                  total: fmt.number(activePlan.steps.length),
+                })}
               </span>
             </div>
             <Progress
@@ -389,7 +392,7 @@ export function AppointmentsTab({
 }: {
   appointments: Appointment[];
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   if (!appointments.length) {
     return (
       <Panel title={t("patients.appointmentHistory")}>
@@ -398,7 +401,7 @@ export function AppointmentsTab({
     );
   }
   return (
-    <Panel title={`Appointment history (${appointments.length})`}>
+    <Panel title={t("patients.apptHistoryCount", { count: fmt.number(appointments.length) })}>
       <ul className="divide-y divide-line">
         {appointments.map((a) => {
           const d = doctorById(a.doctorId);
@@ -436,7 +439,7 @@ const STEP_ICON = {
 } as const;
 
 export function TreatmentPlansTab({ patient }: { patient: PatientRecord }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   if (!patient.plans.length) {
     return (
       <Panel title={t("patients.tab.plans")}>
@@ -475,7 +478,7 @@ export function TreatmentPlansTab({ patient }: { patient: PatientRecord }) {
             title={plan.title}
             action={
               <span className="text-[0.75rem] tabular-nums text-ink-muted">
-                {formatMoney(total)} total
+                {t("pay.totalAmount", { amount: fmt.money(total) })}
               </span>
             }
           >
@@ -498,7 +501,7 @@ export function TreatmentPlansTab({ patient }: { patient: PatientRecord }) {
               <span>
                 Invoiced{" "}
                 <span className="text-ink tabular-nums">
-                  {formatMoney(paid)}
+                  {fmt.money(paid)}
                 </span>
               </span>
             </div>
@@ -533,14 +536,14 @@ export function TreatmentPlansTab({ patient }: { patient: PatientRecord }) {
                       <p className="text-small text-ink">{step.name}</p>
                       <p className="text-[0.75rem] text-ink-muted">
                         {step.status === "done"
-                          ? `Completed ${fmtDate(step.date)}`
+                          ? t("plans.completedOn", { date: fmtDate(step.date) })
                           : step.status === "active"
-                            ? `Scheduled ${fmtDate(step.date)}`
+                            ? t("plans.scheduledOn", { date: fmtDate(step.date) })
                             : t("pt.notYetScheduled")}
                       </p>
                     </div>
                     <span className="shrink-0 text-small tabular-nums text-ink-soft">
-                      {formatMoney(step.cost)}
+                      {fmt.money(step.cost)}
                     </span>
                   </li>
                 );
@@ -647,7 +650,7 @@ export function DocumentsTab({ patient }: { patient: PatientRecord }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Download ${doc.name}`}
+                  aria-label={t("aria.downloadFile", { name: doc.name })}
                   onClick={() =>
                     toast({
                       tone: "info",
@@ -670,7 +673,7 @@ export function DocumentsTab({ patient }: { patient: PatientRecord }) {
 /* -------------------------------------------------------------- Payments */
 
 export function PaymentsTab({ patient }: { patient: PatientRecord }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   // Reads the billing module, not a second ledger, so the patient's balance
   // here always matches Payments & Invoices.
   const list = invoicesForPatient(patient.id);
@@ -724,7 +727,7 @@ export function PaymentsTab({ patient }: { patient: PatientRecord }) {
                     {t(meta.labelKey)}
                   </span>
                   <span className="w-20 shrink-0 text-end text-small font-semibold tabular-nums text-ink">
-                    {formatMoney(totalOf(inv), true)}
+                    {fmt.moneyPrecise(totalOf(inv))}
                   </span>
                 </li>
               );
@@ -738,7 +741,7 @@ export function PaymentsTab({ patient }: { patient: PatientRecord }) {
                 owed > 0 ? "text-status-pending" : "text-ink"
               )}
             >
-              {formatMoney(owed, true)}
+              {fmt.moneyPrecise(owed)}
             </span>
           </div>
         </>
@@ -750,7 +753,7 @@ export function PaymentsTab({ patient }: { patient: PatientRecord }) {
 /* ----------------------------------------------------------------- Notes */
 
 export function NotesTab({ patient }: { patient: PatientRecord }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const [draft, setDraft] = React.useState("");
 
@@ -784,7 +787,7 @@ export function NotesTab({ patient }: { patient: PatientRecord }) {
         </div>
       </Panel>
 
-      <Panel title={`Previous notes (${patient.notes.length})`}>
+      <Panel title={t("patients.previousNotesCount", { count: fmt.number(patient.notes.length) })}>
         <ul className="space-y-3">
           {patient.notes.map((n) => {
             const d = doctorById(n.doctorId);

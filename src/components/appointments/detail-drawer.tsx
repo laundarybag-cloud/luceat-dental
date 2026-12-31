@@ -30,7 +30,7 @@ import {
   formatLongDate,
   formatTime,
 } from "@/lib/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Drawer, DrawerContent } from "@/components/ui/overlay";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
@@ -270,7 +270,7 @@ export function AppointmentDrawer({
             {service && (
               <span className="text-ink-muted">
                 {" "}
-                · {formatMoney(service.price)}
+                · {fmt.money(service.price)}
               </span>
             )}
           </Row>

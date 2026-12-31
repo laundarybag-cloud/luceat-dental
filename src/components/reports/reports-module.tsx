@@ -25,7 +25,7 @@ import {
   type RangeKey,
 } from "@/lib/analytics";
 import { PATIENT_STATUS_META } from "@/lib/mock/patients";
-import { cn, formatCompactMoney, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -42,6 +42,7 @@ import { useToast } from "@/components/ui/toast";
 import { Panel } from "@/components/patients/profile-tabs";
 import { useI18n } from "@/components/i18n/locale-context";
 import type { MessageKey } from "@/lib/i18n";
+import { fmt } from "@/lib/i18n";
 
 const axisProps = {
   stroke: "transparent",
@@ -76,7 +77,7 @@ function ChartTip({
               {p.name ?? p.dataKey}
             </span>
             <span className="font-semibold tabular-nums text-ink">
-              {money ? formatMoney(p.value) : p.value}
+              {money ? fmt.money(p.value) : p.value}
             </span>
           </div>
         ))}
@@ -326,7 +327,7 @@ export function ReportsModule() {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat
                 label={t("plans.invoiced")}
-                value={formatMoney(revenue.invoiced)}
+                value={fmt.money(revenue.invoiced)}
                 hint={t("h.invoicesInRange", {
               count: fmt.number(revenue.invoices),
               range: rangeLabel,
@@ -334,7 +335,7 @@ export function ReportsModule() {
               />
               <Stat
                 label={t("pay.collected")}
-                value={formatMoney(revenue.collected)}
+                value={fmt.money(revenue.collected)}
                 hint={t("h.percentOfInvoiced", {
               percent: fmt.percent(revenue.collectionRate, 0),
             })}
@@ -342,13 +343,13 @@ export function ReportsModule() {
               />
               <Stat
                 label={t("pay.outstanding")}
-                value={formatMoney(revenue.outstanding)}
+                value={fmt.money(revenue.outstanding)}
                 hint={t("h.unpaidInvoices", { count: fmt.number(revenue.unpaid) })}
                 tone={revenue.outstanding ? "pending" : undefined}
               />
               <Stat
                 label={t("reports.discountsGiven")}
-                value={formatMoney(revenue.discounts)}
+                value={fmt.money(revenue.discounts)}
                 hint={t("reports.insuranceReductions")}
               />
             </div>
@@ -388,7 +389,7 @@ export function ReportsModule() {
                           {...axisProps}
                           width={52}
                           tickMargin={8}
-                          tickFormatter={(v: number) => formatCompactMoney(v)}
+                          tickFormatter={(v: number) => fmt.compactMoney(v)}
                         />
                         <RTooltip
                           cursor={{ fill: "var(--color-forest-50)" }}
@@ -424,7 +425,7 @@ export function ReportsModule() {
             </Card>
 
             <Panel
-              title={`Revenue by service (${revenue.byService.length})`}
+              title={t("reports.revenueByServiceCount", { count: fmt.number(revenue.byService.length) })}
               action={
                 <Button variant="secondary" size="sm" onClick={exportRevenue}>
                   <Download />
@@ -443,7 +444,7 @@ export function ReportsModule() {
                             {s.name}
                           </span>
                           <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
-                            {formatMoney(s.revenue)}
+                            {fmt.money(s.revenue)}
                           </span>
                         </div>
                         <div className="mt-1.5 flex items-center gap-3">
@@ -452,7 +453,7 @@ export function ReportsModule() {
                             className="flex-1"
                           />
                           <span className="w-24 shrink-0 text-end text-[0.75rem] tabular-nums text-ink-faint">
-                            {s.count} invoiced
+                            {t("reports.invoicedCount", { count: fmt.number(s.count) })}
                           </span>
                         </div>
                       </li>
@@ -800,7 +801,7 @@ export function ReportsModule() {
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-end text-small font-semibold tabular-nums text-ink">
-                          {formatMoney(c.revenue)}
+                          {fmt.money(c.revenue)}
                         </td>
                         <td className="px-3 py-2.5 text-end text-small tabular-nums text-ink-soft">
                           {c.rating}
@@ -842,7 +843,7 @@ export function ReportsModule() {
                           )}
                         </span>
                         <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
-                          {formatMoney(s.revenue)}
+                          {fmt.money(s.revenue)}
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-3">
@@ -852,7 +853,7 @@ export function ReportsModule() {
                           className="flex-1"
                         />
                         <span className="w-28 shrink-0 text-end text-[0.75rem] tabular-nums text-ink-faint">
-                          {s.booked} booked · {formatMoney(s.price)}
+                          {s.booked} booked · {fmt.money(s.price)}
                         </span>
                       </div>
                     </li>

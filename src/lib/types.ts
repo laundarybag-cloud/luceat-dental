@@ -49,6 +49,12 @@ export interface ActivityEntry {
   avatar?: string;
   summary: string;
   detail?: string;
+  /**
+   * Money involved, where the entry is a payment. Kept as a number rather
+   * than baked into `detail`, so it follows the clinic's currency instead
+   * of being stuck in whatever the fixture was written in.
+   */
+  amount?: number;
   at: string; // ISO
 }
 

@@ -23,7 +23,7 @@ import {
   useServicesStore,
 } from "@/components/shell/admin-stores";
 import { usePatients } from "@/components/patients/store";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ function serviceOptionsFor(
         ? t("svc.withdrawn")
         : !offered
           ? t("svc.notProvidedBy", { doctor: profile!.name.replace("Dr. ", "Dr ") })
-          : `${i18nFmt.duration(s.durationMin)} · ${formatMoney(s.price)}`,
+          : `${i18nFmt.duration(s.durationMin)} · ${i18nFmt.money(s.price)}`,
       disabled: withdrawn || !offered,
     };
   });
@@ -307,7 +307,7 @@ export function AppointmentFormDialog({
             required
             hint={
               service
-                ? `${fmt.duration(service.durationMin)} · ${formatMoney(service.price)}`
+                ? `${fmt.duration(service.durationMin)} · ${fmt.money(service.price)}`
                 : t("hint.durationFollows")
             }
             error={touched && missing.serviceId ? t("v.chooseService") : undefined}

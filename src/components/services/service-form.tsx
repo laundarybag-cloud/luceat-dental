@@ -14,7 +14,7 @@ import { categories } from "@/lib/mock/catalogue";
 import { SERVICE_CATEGORY_AR } from "@/lib/mock/content-ar";
 
 import { weekAppointments } from "@/lib/mock/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -248,7 +248,7 @@ export function ServiceFormDialog({
               htmlFor="sv-price"
               hint={
                 !missing.price && price
-                  ? t("svc.shownToPatients", { price: formatMoney(priceNumber) })
+                  ? t("svc.shownToPatients", { price: fmt.money(priceNumber) })
                   : t("svc.excludingInsurance")
               }
               error={

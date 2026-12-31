@@ -31,27 +31,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-const currencyPrecise = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-export const formatMoney = (value: number, precise = false) =>
-  (precise ? currencyPrecise : currency).format(value);
-
-export const formatCompactMoney = (value: number) =>
-  value >= 1000 ? `$${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k` : `$${value}`;
-
-export const formatNumber = (value: number) =>
-  new Intl.NumberFormat("en-US").format(value);
+/*
+ * Money and plain numbers are formatted by `fmt` in lib/i18n, which follows
+ * the active language and the clinic's configured currency. The fixed
+ * en-US/USD formatters that used to live here printed "$345" beside Arabic
+ * text no matter what either was set to, so they are gone rather than
+ * deprecated: a formatter that silently ignores both settings is worse than
+ * no formatter at all.
+ */
 
 /** "+12.4%" / "−3.1%" — never a bare minus-hyphen, it reads as a dash. */
 export const formatDelta = (value: number) =>

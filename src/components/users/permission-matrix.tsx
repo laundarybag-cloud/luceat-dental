@@ -30,7 +30,7 @@ const holdersOf = (role: Role) =>
  * would lock the current user out of the screen they are on.
  */
 export function PermissionMatrix() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const { matrix, setPermission, resetMatrix, matrixEdited, role: myRole } =
     useRole();
   const toast = useToast();
@@ -113,7 +113,9 @@ export function PermissionMatrix() {
                       {t(ROLE_META[r].labelKey)}
                     </span>
                     <span className="mt-0.5 block text-[0.6875rem] tabular-nums text-ink-faint">
-                      {holdersOf(r)} account{holdersOf(r) === 1 ? "" : "s"}
+                      {holdersOf(r) === 1
+                ? t("users.accountsOne")
+                : t("users.accountsMany", { count: fmt.number(holdersOf(r)) })}
                     </span>
                   </th>
                 ))}

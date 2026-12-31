@@ -75,7 +75,7 @@ function SafetyRail({ patient }: { patient: PatientRecord }) {
     items.push({
       icon: <Stethoscope />,
       title: c.name,
-      detail: c.note ?? `Since ${c.since}`,
+      detail: c.note ?? t("records.conditionSince", { date: c.since }),
       tone: "border-line bg-canvas text-ink-muted",
     });
   }
@@ -121,14 +121,14 @@ function DiagnosesTab({
   record: ClinicalRecord;
   patient: PatientRecord;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const { can } = useRole();
   const toast = useToast();
 
   return (
     <div className="space-y-4">
       <Panel
-        title={`Recorded diagnoses (${record.diagnoses.length})`}
+        title={t("records.diagnosesCount", { count: fmt.number(record.diagnoses.length) })}
         action={
           <Button
             variant="secondary"

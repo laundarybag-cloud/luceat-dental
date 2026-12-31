@@ -24,7 +24,7 @@ import {
   formatLongDate,
   formatTime,
 } from "@/lib/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -223,7 +223,7 @@ export function ScheduleStepDialog({
             <Field
               label={t("appt.form.startTime")}
               htmlFor="st-time"
-              hint={service ? `Runs ${fmt.duration(durationMin)}` : undefined}
+              hint={service ? t("plans.runsFor", { duration: fmt.duration(durationMin) }) : undefined}
             >
               <Input
                 id="st-time"
@@ -291,13 +291,13 @@ export function ScheduleStepDialog({
             <p className="border-t border-line pt-3 text-[0.75rem] text-ink-muted">
               {t("plans.sessionInvoicesAt")}{" "}
               <span className="font-semibold tabular-nums text-ink">
-                {formatMoney(step.cost)}
+                {fmt.money(step.cost)}
               </span>
               {step.cost !== service.price && (
                 <>
                   {" "}
                   {t("plans.cataloguePrice", {
-                    price: formatMoney(service.price),
+                    price: fmt.money(service.price),
                   })}
                 </>
               )}

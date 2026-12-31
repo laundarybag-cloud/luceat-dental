@@ -108,7 +108,7 @@ export function ConversationDetail({
   return (
     <Drawer open={!!conversation} onOpenChange={onOpenChange}>
       <DrawerContent
-        title={`Conversation ${conversation.ref}`}
+        title={t("assistant.conversationRef", { ref: conversation.ref })}
         description={`${conversation.channel} · ${fmtDate(conversation.startedAt)}`}
         footer={
           <>

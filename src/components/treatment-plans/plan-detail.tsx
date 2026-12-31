@@ -22,7 +22,7 @@ import { serviceById } from "@/lib/mock/schedule";
 import { summarise, PLAN_STATUS_META, STEP_STATUS_META } from "@/lib/treatment";
 import { relocalizePlan } from "@/lib/mock/treatment-plans";
 import { formatTime } from "@/lib/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -125,7 +125,7 @@ export function PlanDetail({
       tone: "success",
       title: t("toast.stepCompleted", { step: step.name }),
       detail: t("toast.stepCompletedDetail", {
-        amount: formatMoney(step.cost),
+        amount: fmt.money(step.cost),
       }),
     });
   };
@@ -218,7 +218,7 @@ export function PlanDetail({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label={t("plans.planValue")}
-          value={formatMoney(summary.total)}
+          value={fmt.money(summary.total)}
           hint={t("h.sessionsChairTime", {
               sessions: fmt.number(summary.sessions),
               duration: fmt.duration(totalChairTime),
@@ -226,14 +226,14 @@ export function PlanDetail({
         />
         <Stat
           label={t("plans.invoiced")}
-          value={formatMoney(summary.invoiced)}
+          value={fmt.money(summary.invoiced)}
           hint={t("h.completedSessions", {
               count: fmt.number(summary.completed),
             })}
         />
         <Stat
           label={t("plans.remaining")}
-          value={formatMoney(summary.remaining)}
+          value={fmt.money(summary.remaining)}
           hint={t("h.sessionsToDeliver", {
               count: fmt.number(summary.sessions - summary.completed),
             })}
@@ -349,7 +349,7 @@ export function PlanDetail({
                   </div>
 
                   <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
-                    {formatMoney(step.cost)}
+                    {fmt.money(step.cost)}
                   </span>
                 </li>
               );
@@ -359,7 +359,7 @@ export function PlanDetail({
           <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
             <span className="text-small text-ink-muted">{t("plans.planTotal")}</span>
             <span className="text-section tabular-nums text-ink">
-              {formatMoney(summary.total)}
+              {fmt.money(summary.total)}
             </span>
           </div>
         </Panel>
@@ -412,7 +412,7 @@ export function PlanDetail({
                   {t("plans.planValue")}
                 </span>
                 <span className="font-semibold tabular-nums text-ink">
-                  {formatMoney(summary.total)}
+                  {fmt.money(summary.total)}
                 </span>
               </li>
               <li className="flex items-center justify-between">
@@ -421,7 +421,7 @@ export function PlanDetail({
                   {t("plans.invoicedSoFar")}
                 </span>
                 <span className="tabular-nums text-ink">
-                  {formatMoney(summary.invoiced)}
+                  {fmt.money(summary.invoiced)}
                 </span>
               </li>
               <li className="flex items-center justify-between">
@@ -430,7 +430,7 @@ export function PlanDetail({
                   {t("plans.stillToInvoice")}
                 </span>
                 <span className="tabular-nums text-ink">
-                  {formatMoney(summary.remaining)}
+                  {fmt.money(summary.remaining)}
                 </span>
               </li>
             </ul>

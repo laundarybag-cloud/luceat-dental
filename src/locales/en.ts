@@ -1671,8 +1671,6 @@ export const en = {
   "patients.register": "Register patient",
   "patients.registeredBody": "Added to the register as {ref}. Session only — a reload restores the fixture list.",
   "patients.addedNow": "Added now",
-  "patients.noProfileYet": "No profile page yet",
-  "patients.noProfileYetBody": "{name} was added in this session. Their profile page is built from stored records, so it opens once the backend is connected.",
   "patientForm.sessionOnly": "Held in this session only. Nothing is sent to a server and a reload clears it.",
   "patientForm.fullName": "Full name",
   "patientForm.namePlaceholder": "As it appears on their ID",
@@ -1715,6 +1713,82 @@ export const en = {
 
   /* clinician column hint */
   "appt.bookedNoRoom": "{count} booked",
+
+  /* clinic configuration — currency and branches */
+  "settings.currency.title": "Billing currency",
+  "settings.currency.hint": "Applies to every price in the system",
+  "settings.currency.label": "Currency",
+  "settings.currency.live": "Every price, invoice and report follows this straight away.",
+  "settings.branches.title": "Branches",
+  "settings.branches.hint": "Where the clinic sees patients",
+  "settings.branches.label": "Branch {n}",
+  "settings.branches.add": "Add a branch",
+  "settings.branches.remove": "Remove {name}",
+  "settings.branches.newName": "New branch",
+  "settings.branches.single": "With one branch the branch picker and filter stay hidden across the system. Add a second and they come back on their own.",
+  "settings.branches.inUse": "{name} still has {count} people assigned to it.",
+  "settings.branches.emptyName": "Give the branch a name.",
+  "settings.branches.duplicate": "There is already a branch with this name.",
+  "settings.branches.live": "Clinician and staff records follow a rename straight away.",
+
+  /* patient profile route */
+  "patients.gone.title": "No such patient",
+  "patients.gone.body": "No patient is registered under this reference. If they were added in an earlier session, reloading the page cleared them.",
+  "patients.gone.back": "Back to the register",
+  "patients.sessionOnly.title": "Added in this session",
+  "patients.sessionOnly.body": "{name} has no history yet — no appointments, chart, plans or invoices. Everything below fills in as records are added.",
+
+  /* payment and refund dialogs */
+  "pay.recordTitle": "Record a payment — {invoice}",
+  "pay.recordDesc": "{patient} · {amount} outstanding",
+  "pay.overBalance": "That is more than the {amount} owed.",
+  "pay.fullBalance": "Full balance {amount}",
+  "pay.halfBalance": "Half {amount}",
+  "pay.refundTitle": "Refund {invoice}?",
+  "pay.refundDesc": "{patient} · {amount} received to date",
+  "pay.amountRefunded": "{amount} refunded",
+  "pay.receivedOf": "{paid} of {total} received",
+
+  /* invoice panels */
+  "pay.chargesCount": "Charges ({count})",
+  "pay.paymentsCount": "Payments ({count})",
+
+  /* strings the first sweep missed — interpolated titles and hints */
+  "assistant.conversationRef": "Conversation {ref}",
+  "doctors.assignedServicesCount": "Assigned services ({count})",
+  "doctors.upcomingCount": "Upcoming ({count})",
+  "kb.attachmentsCount": "Attachments ({count})",
+  "patients.previousNotesCount": "Previous notes ({count})",
+  "plans.completedOn": "Completed {date}",
+  "plans.scheduledOn": "Scheduled {date}",
+  "plans.providesServices": "Provides {count} services",
+  "plans.runsFor": "Runs {duration}",
+  "aria.downloadFile": "Download {name}",
+  "records.conditionSince": "Since {date}",
+  "records.diagnosesCount": "Recorded diagnoses ({count})",
+  "reports.revenueByServiceCount": "Revenue by service ({count})",
+  "svc.inUseByCount": "In use by {count}",
+
+  /* dashboard activity feed */
+  "dash.bookedCount": "{count} booked",
+  "dash.amountVia": "{amount} · {method}",
+
+  /* clinician panel */
+  "dash.completedCount": "{count} completed",
+
+  /* counts and units that bypassed the dictionary */
+  "common.moreCount": "+{count} more",
+  "assistant.usesOne": "1 use",
+  "assistant.usesMany": "{count} uses",
+  "doctors.ratingValue": "{value} rating",
+  "plans.stepsProgress": "{done} of {total} steps",
+  "plans.sessionsOne": "1 session",
+  "plans.sessionsMany": "{count} sessions",
+  "pay.totalAmount": "{amount} total",
+  "reports.invoicedCount": "{count} invoiced",
+  "svc.activeOfTotal": "{active}/{total} active",
+  "users.accountsOne": "1 account",
+  "users.accountsMany": "{count} accounts",
 } as const;
 
 export type MessageKey = keyof typeof en;

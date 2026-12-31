@@ -13,7 +13,7 @@ import {
 import { patientRecords } from "@/lib/mock/patients";
 import { doctorProfiles } from "@/lib/mock/doctors";
 import { catalogue, isBookable } from "@/lib/mock/catalogue";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -167,7 +167,7 @@ export function PlanBuilderDialog({
               required
               hint={
                 doctor
-                  ? `Provides ${doctor.serviceIds.length} services`
+                  ? t("plans.providesServices", { count: fmt.number(doctor.serviceIds.length) })
                   : t("hint.limitsProcedures")
               }
               error={touched && missing.doctor ? t("v.chooseClinician") : undefined}
@@ -198,7 +198,9 @@ export function PlanBuilderDialog({
                 {t("plans.sequence")}
               </p>
               <span className="text-[0.75rem] tabular-nums text-ink-muted">
-                {steps.length} session{steps.length === 1 ? "" : "s"}
+                {steps.length === 1
+              ? t("plans.sessionsOne")
+              : t("plans.sessionsMany", { count: fmt.number(steps.length) })}
               </span>
             </div>
 
@@ -240,7 +242,7 @@ export function PlanBuilderDialog({
                       </span>
                     </span>
                     <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
-                      {formatMoney(s.service?.price ?? 0)}
+                      {fmt.money(s.service?.price ?? 0)}
                     </span>
                     <span className="flex shrink-0 items-center">
                       <Button
@@ -303,7 +305,7 @@ export function PlanBuilderDialog({
                   key={s.id}
                   onClick={() => addStep(s.id)}
                   className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[0.75rem] font-medium text-ink-soft transition-colors hover:border-forest-300 hover:bg-forest-50 hover:text-forest-700"
-                  title={`${fmt.duration(s.durationMin)} · ${formatMoney(s.price)}`}
+                  title={`${fmt.duration(s.durationMin)} · ${fmt.money(s.price)}`}
                 >
                   <Plus className="size-3" />
                   {s.name}
@@ -327,7 +329,7 @@ export function PlanBuilderDialog({
               })}
             </span>
             <span className="text-section tabular-nums text-ink">
-              {formatMoney(total)}
+              {fmt.money(total)}
             </span>
           </div>
         </div>

@@ -7,7 +7,7 @@
  * and a register that transliterated its patients would be wrong in a real
  * clinic as well as in this one.
  */
-import type { Doctor } from "../types";
+import type { ActivityEntry, Doctor, ServicePopularity } from "../types";
 import type { Service } from "./schedule";
 import type { ArabicFields } from "./localize";
 
@@ -135,6 +135,7 @@ export const APPOINTMENT_SERVICE_AR: Record<string, string> = {
   "Wisdom tooth extraction": "خلع ضرس العقل",
   "Routine check-up & clean": "فحص دوري وتنظيف",
   "Teeth whitening": "تبييض الأسنان",
+  "Digital imaging & X-ray": "أشعة رقمية وتصوير",
   "Composite filling": "حشو تجميلي",
   "Root canal therapy": "علاج عصب",
   "Digital X-ray & imaging": "أشعة رقمية وتصوير",
@@ -210,4 +211,48 @@ export const SERVICE_CATEGORY_BLURB_AR: Record<string, string> = {
   Periodontics: "صحة اللثة والأنسجة الداعمة.",
   Paediatric: "رعاية مصمّمة للأطفال والمراهقين.",
   Diagnostics: "التصوير والفحوصات التي توجّه خطة العلاج.",
+};
+
+/**
+ * The dashboard activity feed, keyed by entry id like every other content
+ * map here.
+ *
+ * Each summary reads as a sentence whose subject is the actor rendered
+ * beside it, so the Arabic is phrased to follow a name rather than stand on
+ * its own. Patient and clinician names stay in Latin script, as they do
+ * everywhere else in this build. The payment amount is not in here: it is a
+ * number on the entry, formatted at render so it follows the clinic's
+ * currency like every other price.
+ */
+export const ACTIVITY_AR: ArabicFields<ActivityEntry> = {
+  e1: {
+    actor: "مساعد Luceat",
+    summary: "حجز موعدًا لـ Priya Raman",
+    detail: "استشارة قشور تجميلية · 11:00 مع Dr. Hart",
+  },
+  e2: {
+    summary: "دفع الفاتورة #INV-2291",
+    detail: "فيزا منتهية بـ 4417",
+  },
+  e3: {
+    summary: "أضاف ملاحظة إكلينيكية لـ Clara Whitfield",
+    detail: "تم تركيب التاج ومراجعة الإطباق",
+  },
+  e4: {
+    summary: "ألغى مراجعة ما بعد الجراحة الساعة 16:00",
+    detail: "السبب: سفر",
+  },
+  e5: {
+    actor: "الاستقبال",
+    summary: "أعاد جدولة Jonas Pettersen",
+    detail: "زراعة السن اتنقلت للساعة 13:45",
+  },
+};
+
+/** Service popularity on the dashboard, keyed by its own ids. */
+export const SERVICE_POPULARITY_AR: ArabicFields<ServicePopularity> = {
+  s1: { name: "فحص دوري وتنظيف" },
+  s2: { name: "تبييض الأسنان" },
+  s3: { name: "أشعة رقمية وتصوير" },
+  s4: { name: "علاج اللثة" },
 };

@@ -182,7 +182,7 @@ export function RecordsIndex() {
             <span className="block truncate">{dx[0].label}</span>
             {dx.length > 1 && (
               <span className="block text-[0.75rem] text-ink-faint">
-                +{dx.length - 1} more
+                {t("common.moreCount", { count: fmt.number(dx.length - 1) })}
               </span>
             )}
           </span>

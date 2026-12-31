@@ -30,7 +30,38 @@ export interface ClinicSettings {
   hours: Record<number, DayHours | null>;
   /** Granularity of offered appointment start times, in minutes. */
   slotMinutes: number;
+  /**
+   * ISO 4217 code. Drives every price the application prints, so a clinic
+   * that bills in Egyptian pounds changes this one field rather than
+   * waiting for the prices to be rewritten.
+   */
+  currency: string;
+  /**
+   * The branches the clinic runs.
+   *
+   * One entry is the common case, and the branch controls hide themselves
+   * rather than asking the user to pick from a list of one. Adding a second
+   * entry brings them back, so "we only have one branch, for now" needs no
+   * code change when "for now" ends.
+   */
+  branches: string[];
 }
+
+/**
+ * Currencies offered in settings.
+ *
+ * Any ISO 4217 code would format correctly; this list is just the ones a
+ * clinic using this build is likely to bill in, so the picker stays short.
+ */
+export const CURRENCY_OPTIONS = [
+  "USD",
+  "EGP",
+  "SAR",
+  "AED",
+  "KWD",
+  "EUR",
+  "GBP",
+];
 
 export const DEFAULT_SETTINGS: ClinicSettings = {
   name: "Luceat Dental",
@@ -47,6 +78,8 @@ export const DEFAULT_SETTINGS: ClinicSettings = {
     6: { open: 9, close: 14 }, // Saturday
   },
   slotMinutes: 15,
+  currency: "USD",
+  branches: ["Harbour Street", "Lindendal Clinic"],
 };
 
 /** Weekday names in the active language, Sunday-first. */
@@ -66,6 +99,7 @@ export const SLOT_OPTIONS = [10, 15, 20, 30, 60];
 const clone = (s: ClinicSettings): ClinicSettings => ({
   ...s,
   hours: { ...s.hours },
+  branches: [...s.branches],
 });
 
 let current: ClinicSettings = clone(DEFAULT_SETTINGS);
@@ -106,7 +140,10 @@ export function settingsEdited() {
     current.phone !== d.phone ||
     current.email !== d.email ||
     current.address !== d.address ||
-    current.slotMinutes !== d.slotMinutes
+    current.slotMinutes !== d.slotMinutes ||
+    current.currency !== d.currency ||
+    current.branches.length !== d.branches.length ||
+    current.branches.some((b, i) => b !== d.branches[i])
   )
     return true;
   return Object.keys(d.hours).some((k) => {

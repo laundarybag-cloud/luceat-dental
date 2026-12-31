@@ -8,6 +8,7 @@
 import { en, type MessageKey } from "@/locales/en";
 import { ar } from "@/locales/ar";
 import { LOCALE_META, getLocale, type Locale } from "./locale";
+import { getSettings } from "../settings";
 
 export type { MessageKey };
 export type Vars = Record<string, string | number>;
@@ -67,8 +68,61 @@ function numberFormat(locale: Locale, options: Intl.NumberFormatOptions) {
   return f;
 }
 
-/** "US$31,215" -> "$31,215", leaving any bidi marks in place. */
-const dollars = (formatted: string) => formatted.replace(/US\$/g, "$");
+/**
+ * Intl disambiguates the dollar and the pound against other countries'
+ * versions of them — "US$1,200", "UK£1,200" — even with `narrowSymbol`.
+ * That reads as a foreign-exchange rate rather than a price on an invoice,
+ * where the currency is never in doubt. Only these two need it: every other
+ * currency the settings offer renders correctly in both languages, so this
+ * map stays short rather than becoming a second, competing symbol table.
+ */
+const SYMBOL_FIX: Record<string, [RegExp, string]> = {
+  USD: [/US\$/g, "$"],
+  GBP: [/UK£/g, "£"],
+};
+
+const fixSymbol = (formatted: string, code: string) => {
+  const fix = SYMBOL_FIX[code];
+  return fix ? formatted.replace(fix[0], fix[1]) : formatted;
+};
+
+/**
+ * One amount in a named currency, for the settings picker, which has to
+ * show a currency the clinic has not chosen yet. Exported so that preview
+ * goes through the same symbol table as every real price.
+ */
+export const moneyIn = (value: number, code: string, locale: Locale = getLocale()) =>
+  fixSymbol(
+    numberFormat(locale, {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "narrowSymbol",
+      maximumFractionDigits: 0,
+    }).format(value),
+    code
+  );
+
+/**
+ * Money is formatted against whatever currency the clinic is set to, read
+ * at call time rather than captured at import, so changing it in settings
+ * reprices the whole interface without a reload.
+ */
+const asMoney = (
+  value: number,
+  locale: Locale,
+  options: Intl.NumberFormatOptions
+) => {
+  const code = getSettings().currency;
+  return fixSymbol(
+    numberFormat(locale, {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "narrowSymbol",
+      ...options,
+    }).format(value),
+    code
+  );
+};
 
 const atMidnight = (isoDate: string) =>
   new Date(isoDate.length === 10 ? `${isoDate}T00:00:00.000Z` : isoDate);
@@ -130,43 +184,24 @@ export const fmt = {
     }).format(value / 100),
 
   /**
-   * Both en-GB and ar-EG render USD as "US$" even with `narrowSymbol`,
-   * which reads as a foreign-exchange rate rather than a price. The clinic
-   * prices in dollars, so the symbol is normalised to "$" while grouping,
-   * decimals and digit direction stay locale-correct.
+   * Grouping, decimals and digit direction stay locale-correct; the
+   * currency itself comes from clinic settings.
    */
   money: (value: number, locale: Locale = getLocale()) =>
-    dollars(
-      numberFormat(locale, {
-        style: "currency",
-        currency: "USD",
-        currencyDisplay: "narrowSymbol",
-        maximumFractionDigits: 0,
-      }).format(value)
-    ),
+    asMoney(value, locale, { maximumFractionDigits: 0 }),
 
   moneyPrecise: (value: number, locale: Locale = getLocale()) =>
-    dollars(
-      numberFormat(locale, {
-        style: "currency",
-        currency: "USD",
-        currencyDisplay: "narrowSymbol",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(value)
-    ),
+    asMoney(value, locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
 
   /** $31.2k — compact, for chart axes where space is tight. */
   compactMoney: (value: number, locale: Locale = getLocale()) =>
-    dollars(
-      numberFormat(locale, {
-        style: "currency",
-        currency: "USD",
-        currencyDisplay: "narrowSymbol",
-        notation: "compact",
-        maximumFractionDigits: 1,
-      }).format(value)
-    ),
+    asMoney(value, locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }),
 
   /**
    * "45 min", "1 hr 30 min" — chair time.

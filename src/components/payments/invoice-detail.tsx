@@ -24,7 +24,7 @@ import {
   type PaymentMethod,
 } from "@/lib/mock/billing";
 import { doctorProfileById } from "@/lib/mock/doctors";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -37,7 +37,7 @@ import { RecordPaymentDialog, RefundDialog } from "./record-payment";
 import { useI18n } from "@/components/i18n/locale-context";
 
 export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const { can } = useRole();
   const [invoice, setInvoice] = React.useState(initial);
@@ -182,7 +182,9 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
             <Undo2 className="mt-px size-4 shrink-0" />
             <span>
               <span className="font-medium text-ink">
-                {formatMoney(invoice.refund.amount, true)} refunded
+                {t("pay.amountRefunded", {
+                  amount: fmt.moneyPrecise(invoice.refund.amount),
+                })}
               </span>{" "}
               on {fmtDate(invoice.refund.date)} — {invoice.refund.reason}
             </span>
@@ -192,7 +194,11 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
         {/* Lines */}
-        <Panel title={`Charges (${invoice.lines.length})`}>
+        <Panel
+          title={t("pay.chargesCount", {
+            count: fmt.number(invoice.lines.length),
+          })}
+        >
           <ul className="divide-y divide-line">
             {invoice.lines.map((line) => (
               <li key={line.id} className="flex items-start gap-3 py-3">
@@ -213,7 +219,7 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
                   </span>
                 </span>
                 <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
-                  {formatMoney(line.amount, true)}
+                  {fmt.moneyPrecise(line.amount)}
                 </span>
               </li>
             ))}
@@ -223,21 +229,21 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
             <div className="flex items-center justify-between">
               <dt className="text-ink-muted">{t("pay.subtotal")}</dt>
               <dd className="tabular-nums text-ink">
-                {formatMoney(subtotal, true)}
+                {fmt.moneyPrecise(subtotal)}
               </dd>
             </div>
             {invoice.discount && (
               <div className="flex items-center justify-between">
                 <dt className="text-ink-muted">{invoice.discount.label}</dt>
                 <dd className="tabular-nums text-status-completed">
-                  −{formatMoney(invoice.discount.amount, true)}
+                  −{fmt.moneyPrecise(invoice.discount.amount)}
                 </dd>
               </div>
             )}
             <div className="flex items-center justify-between border-t border-line pt-1.5">
               <dt className="font-medium text-ink">{t("pay.total")}</dt>
               <dd className="text-section tabular-nums text-ink">
-                {formatMoney(total, true)}
+                {fmt.moneyPrecise(total)}
               </dd>
             </div>
           </dl>
@@ -252,10 +258,13 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
                 balance > 0 ? "text-status-pending" : "text-ink"
               )}
             >
-              {formatMoney(balance, true)}
+              {fmt.moneyPrecise(balance)}
             </p>
             <p className="mt-1 text-[0.75rem] text-ink-muted">
-              {formatMoney(paid, true)} of {formatMoney(total, true)} received
+              {t("pay.receivedOf", {
+                paid: fmt.moneyPrecise(paid),
+                total: fmt.moneyPrecise(total),
+              })}
             </p>
             <Progress
               value={total ? (paid / total) * 100 : 0}
@@ -275,7 +284,11 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
             )}
           </Panel>
 
-          <Panel title={`Payments (${invoice.payments.length})`}>
+          <Panel
+            title={t("pay.paymentsCount", {
+              count: fmt.number(invoice.payments.length),
+            })}
+          >
             {invoice.payments.length ? (
               <ul className="divide-y divide-line">
                 {invoice.payments.map((p) => (
@@ -292,7 +305,7 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
                       </span>
                     </span>
                     <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
-                      {formatMoney(p.amount, true)}
+                      {fmt.moneyPrecise(p.amount)}
                     </span>
                   </li>
                 ))}

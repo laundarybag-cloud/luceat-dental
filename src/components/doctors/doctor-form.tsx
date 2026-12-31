@@ -10,12 +10,13 @@ import {
   type WeekSchedule,
 } from "@/lib/mock/doctors";
 
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
+import { useSettings } from "@/components/settings/settings-context";
 import {
   useDoctorsStore,
   useServicesStore,
@@ -55,13 +56,14 @@ export function DoctorFormDialog({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { create, update, nextId } = useDoctorsStore();
+  const settings = useSettings();
   const { items: services } = useServicesStore();
   const [name, setName] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [specialty, setSpecialty] = React.useState("");
-  const [branch, setBranch] = React.useState("Harbour Street");
+  const [branch, setBranch] = React.useState("");
   const [slot, setSlot] = React.useState("30");
   const [bio, setBio] = React.useState("");
   const [week, setWeek] = React.useState<WeekSchedule>(EMPTY_WEEK);
@@ -75,13 +77,13 @@ export function DoctorFormDialog({
     setEmail(doctor?.email ?? "");
     setPhone(doctor?.phone ?? "");
     setSpecialty(doctor?.specialty ?? "");
-    setBranch(doctor?.branch ?? "Harbour Street");
+    setBranch(doctor?.branch ?? settings.branches[0]);
     setSlot(String(doctor?.slotMinutes ?? 30));
     setBio(doctor?.bio ?? "");
     setWeek(doctor?.schedule ?? EMPTY_WEEK);
     setServiceIds(doctor?.serviceIds ?? []);
     setTouched(false);
-  }, [open, doctor]);
+  }, [settings.branches, open, doctor]);
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const missing = {
@@ -297,23 +299,21 @@ export function DoctorFormDialog({
                 }))}
               />
             </Field>
+            {/* One branch is not a choice, so it is not offered as one.
+                The clinician still gets it — see the effect below. */}
+            {settings.branches.length > 1 && (
             <Field label={t("doctorForm.branch")}>
               <Select
                 value={branch}
                 onValueChange={setBranch}
                 ariaLabel={t("doctorForm.branch")}
-                options={[
-                  {
-                    value: "Harbour Street",
-                    label: pickText("Harbour Street", BRANCH_AR),
-                  },
-                  {
-                    value: "Lindendal Clinic",
-                    label: pickText("Lindendal Clinic", BRANCH_AR),
-                  },
-                ]}
+                options={settings.branches.map((name: string) => ({
+                  value: name,
+                  label: pickText(name, BRANCH_AR),
+                }))}
               />
             </Field>
+            )}
             <Field
               label={t("doctorForm.defaultLength")}
               hint={t("doctorForm.defaultLengthHint")}
@@ -435,7 +435,7 @@ export function DoctorFormDialog({
                         ? "border-forest-400 bg-forest-50 text-forest-800"
                         : "border-line bg-surface text-ink-muted hover:border-line-strong"
                     )}
-                    title={`${s.durationMin} min · ${formatMoney(s.price)}`}
+                    title={`${s.durationMin} min · ${fmt.money(s.price)}`}
                   >
                     {s.name}
                   </button>

@@ -513,7 +513,9 @@ function Performance() {
                     </span>
                   </span>
                   <span className="shrink-0 text-small tabular-nums text-ink-muted">
-                    {u.uses} use{u.uses === 1 ? "" : "s"}
+                    {u.uses === 1
+                      ? t("assistant.usesOne")
+                      : t("assistant.usesMany", { count: fmt.number(u.uses) })}
                   </span>
                 </li>
               );

@@ -13,7 +13,12 @@ import type {
   ServicePopularity,
 } from "@/lib/types";
 import { withArabic } from "./localize";
-import { APPOINTMENT_SERVICE_AR, DOCTOR_AR } from "./content-ar";
+import {
+  ACTIVITY_AR,
+  APPOINTMENT_SERVICE_AR,
+  DOCTOR_AR,
+  SERVICE_POPULARITY_AR,
+} from "./content-ar";
 
 /** The clinic day this dashboard reports on. */
 export const REPORT_DATE = "2026-11-20"; // Friday
@@ -207,7 +212,7 @@ export const upcomingAppointments = appointments.filter((a) =>
   ["confirmed", "pending", "checked_in"].includes(a.status)
 );
 
-export const activity: ActivityEntry[] = [
+const ACTIVITY_EN: ActivityEntry[] = [
   {
     id: "e1",
     kind: "ai",
@@ -222,7 +227,8 @@ export const activity: ActivityEntry[] = [
     actor: "Daniel Okafor",
     avatar: "/images/patients/p02.jpg",
     summary: "paid invoice #INV-2291",
-    detail: "$1,240.00 · Visa ending 4417",
+    detail: "Visa ending 4417",
+    amount: 1240,
     at: at("09:31"),
   },
   {
@@ -253,8 +259,9 @@ export const activity: ActivityEntry[] = [
   },
 ];
 
+export const activity: ActivityEntry[] = withArabic(ACTIVITY_EN, ACTIVITY_AR);
 
-export const services: ServicePopularity[] = [
+const SERVICE_POPULARITY_EN: ServicePopularity[] = [
   {
     id: "s1",
     name: "Routine check-up & clean",
@@ -292,6 +299,11 @@ export const services: ServicePopularity[] = [
     trend: 6.1,
   },
 ];
+
+export const services: ServicePopularity[] = withArabic(
+  SERVICE_POPULARITY_EN,
+  SERVICE_POPULARITY_AR
+);
 
 /** Revenue and appointment volume, last 12 months. */
 export const revenueSeries = [

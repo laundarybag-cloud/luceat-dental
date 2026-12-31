@@ -33,7 +33,7 @@ import { NOW, TODAY, weekAppointments } from "@/lib/mock/schedule";
 import { clinicHeadline } from "@/lib/analytics";
 import { useNotifications } from "@/components/notifications/notification-context";
 import { useI18n } from "@/components/i18n/locale-context";
-import { cn, formatMoney, formatNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardBody,
@@ -480,7 +480,7 @@ export function AlertsPanel() {
 /* -------------------------------------------------- Doctor performance */
 
 export function DoctorPerformance() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   return (
     <Card className="flex h-full flex-col">
       <CardHeader>
@@ -528,7 +528,9 @@ export function DoctorPerformance() {
                 </Tooltip>
               </div>
               <p className="mt-1 truncate text-[0.6875rem] text-ink-faint">
-                {d.specialty} · {d.completed} completed · {d.room}
+                {d.specialty} ·{" "}
+                {t("dash.completedCount", { count: fmt.number(d.completed) })} ·{" "}
+                {d.room}
               </p>
             </div>
           </div>
@@ -541,7 +543,7 @@ export function DoctorPerformance() {
 /* ------------------------------------------------------ Popular services */
 
 export function PopularServices() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   // Bars are scaled against the top service so their lengths mean something.
   const maxBookings = Math.max(...services.map((s) => s.bookings));
   return (
@@ -572,7 +574,7 @@ export function PopularServices() {
                   data-metric
                   className="shrink-0 text-small font-semibold text-ink"
                 >
-                  {formatMoney(s.revenue)}
+                  {fmt.money(s.revenue)}
                 </span>
               </div>
               <div className="mt-1.5 flex items-center gap-3">
@@ -582,7 +584,7 @@ export function PopularServices() {
                   className="flex-1"
                 />
                 <span className="w-[5.5rem] shrink-0 text-end text-[0.75rem] tabular-nums text-ink-muted">
-                  {formatNumber(s.bookings)} booked
+                  {t("dash.bookedCount", { count: fmt.number(s.bookings) })}
                 </span>
                 <span
                   className={cn(
@@ -624,7 +626,7 @@ const ACTIVITY_ICON: Record<
 };
 
 export function ActivityFeed() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   return (
     <Card className="flex h-full flex-col">
       <CardHeader>
@@ -658,7 +660,12 @@ export function ActivityFeed() {
                   </p>
                   {e.detail && (
                     <p className="mt-0.5 truncate text-[0.75rem] text-ink-muted">
-                      {e.detail}
+                      {e.amount == null
+                        ? e.detail
+                        : t("dash.amountVia", {
+                            amount: fmt.moneyPrecise(e.amount),
+                            method: e.detail,
+                          })}
                     </p>
                   )}
                 </div>

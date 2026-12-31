@@ -9,16 +9,21 @@ import {
   Check,
   CircleAlert,
   Clock,
+  Coins,
   Globe,
   Info,
   Languages,
   RotateCcw,
+  MapPin,
+  Plus,
   ShieldCheck,
+  Trash2,
   Sparkles,
 } from "lucide-react";
 import {
   dayNames,
   DEFAULT_SETTINGS,
+  CURRENCY_OPTIONS,
   SLOT_OPTIONS,
   describeHours,
   formatHour,
@@ -43,8 +48,13 @@ import {
 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { useRole } from "@/components/access/role-context";
+import {
+  useDoctorsStore,
+  useUsersStore,
+} from "@/components/shell/admin-stores";
 import { useSettings } from "./settings-context";
 import { useI18n } from "@/components/i18n/locale-context";
+import { moneyIn } from "@/lib/i18n";
 import { roleKey, roleDescriptionKey, permissionKey, dayKey } from "@/lib/i18n/domain";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
@@ -92,8 +102,71 @@ function Live({ children }: { children: React.ReactNode }) {
 export function SettingsModule() {
   const toast = useToast();
   const settings = useSettings();
-  const { t, locale } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const { role, matrix, matrixEdited } = useRole();
+  const { items: doctors, update: updateDoctor } = useDoctorsStore();
+  const { items: staff, update: updateUser } = useUsersStore();
+
+  /**
+   * What one price looks like in a currency, so the picker shows the real
+   * symbol and grouping rather than a bare code. Goes through the shared
+   * formatter so the preview cannot drift from the prices it previews.
+   */
+  const sample = (code: string) => moneyIn(1200, code, locale);
+
+  const [branchErrors, setBranchErrors] = React.useState<
+    Record<number, string | undefined>
+  >({});
+
+  /** People still attached to a branch, which is what blocks removing it. */
+  const headcount = (branch: string) =>
+    doctors.filter((d) => d.branch === branch).length +
+    staff.filter((u) => u.branch === branch).length;
+
+  /**
+   * Renaming a branch carries the clinicians and staff with it. Leaving
+   * their records pointing at a name that no longer exists would quietly
+   * drop them out of every branch filter, which is worse than refusing the
+   * rename outright.
+   */
+  const renameBranch = (index: number, value: string) => {
+    const previous = settings.branches[index];
+    const next = [...settings.branches];
+    next[index] = value;
+    updateSettings({ branches: next });
+
+    const trimmed = value.trim();
+    const clash = settings.branches.some(
+      (b, i) => i !== index && b.trim() === trimmed
+    );
+    setBranchErrors((e) => ({
+      ...e,
+      [index]: !trimmed
+        ? t("settings.branches.emptyName")
+        : clash
+          ? t("settings.branches.duplicate")
+          : undefined,
+    }));
+    if (!trimmed || clash) return;
+
+    for (const d of doctors)
+      if (d.branch === previous) updateDoctor(d.id, { branch: value });
+    for (const u of staff)
+      if (u.branch === previous) updateUser(u.id, { branch: value });
+  };
+
+  const addBranch = () => {
+    const base = t("settings.branches.newName");
+    let name = base;
+    for (let n = 2; settings.branches.includes(name); n++) name = `${base} ${n}`;
+    updateSettings({ branches: [...settings.branches, name] });
+  };
+
+  const removeBranch = (index: number) => {
+    const next = settings.branches.filter((_, i) => i !== index);
+    updateSettings({ branches: next });
+    setBranchErrors({});
+  };
 
 
   const [draft, setDraft] = React.useState({
@@ -298,6 +371,97 @@ export function SettingsModule() {
                   )}
                 </div>
                 <Live>{t("settings.profile.live")}</Live>
+              </CardBody>
+            </Card>
+
+            {/* ------------------------------------------------- currency */}
+            <Card>
+              <CardHeader>
+                <CardTitle hint={t("settings.currency.hint")}>
+                  {t("settings.currency.title")}
+                </CardTitle>
+                <Coins className="size-4 text-ink-faint" />
+              </CardHeader>
+              <CardBody className="divide-y divide-line">
+                <Row
+                  title={t("settings.currency.label")}
+                  description={t("settings.currency.live")}
+                >
+                  <Select
+                    value={settings.currency}
+                    onValueChange={(v) => updateSettings({ currency: v })}
+                    ariaLabel={t("settings.currency.label")}
+                    className="w-40"
+                    options={CURRENCY_OPTIONS.map((code) => ({
+                      value: code,
+                      // The sample keeps the picker honest: the clinic sees
+                      // the symbol and digit grouping it will actually get,
+                      // in the language it is reading right now.
+                      label: `${code} · ${sample(code)}`,
+                    }))}
+                  />
+                </Row>
+              </CardBody>
+            </Card>
+
+            {/* ------------------------------------------------- branches */}
+            <Card>
+              <CardHeader>
+                <CardTitle hint={t("settings.branches.hint")}>
+                  {t("settings.branches.title")}
+                </CardTitle>
+                <MapPin className="size-4 text-ink-faint" />
+              </CardHeader>
+              <CardBody className="space-y-3">
+                {settings.branches.map((branch, i) => {
+                  const assigned = headcount(branch);
+                  const blocked = settings.branches.length === 1 || assigned > 0;
+                  return (
+                    <div key={i} className="flex items-end gap-2">
+                      <Field
+                        label={t("settings.branches.label", { n: i + 1 })}
+                        className="flex-1"
+                        error={branchErrors[i]}
+                      >
+                        <Input
+                          value={branch}
+                          onChange={(e) => renameBranch(i, e.target.value)}
+                          aria-label={t("settings.branches.label", { n: i + 1 })}
+                        />
+                      </Field>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mb-1 shrink-0"
+                        disabled={blocked}
+                        aria-label={t("settings.branches.remove", { name: branch })}
+                        title={
+                          assigned > 0
+                            ? t("settings.branches.inUse", {
+                                name: branch,
+                                count: fmt.number(assigned),
+                              })
+                            : undefined
+                        }
+                        onClick={() => removeBranch(i)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  );
+                })}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <Button variant="secondary" size="sm" onClick={addBranch}>
+                    <Plus className="size-4" />
+                    {t("settings.branches.add")}
+                  </Button>
+                  <Live>{t("settings.branches.live")}</Live>
+                </div>
+                {settings.branches.length === 1 && (
+                  <p className="text-[0.75rem] leading-5 text-ink-faint">
+                    {t("settings.branches.single")}
+                  </p>
+                )}
               </CardBody>
             </Card>
           </TabsContent>

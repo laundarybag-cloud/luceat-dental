@@ -15,10 +15,11 @@ import {
 } from "recharts";
 import { weekdaySeries } from "@/lib/mock/clinic";
 import { revenueReport } from "@/lib/analytics";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/primitives";
 import { useI18n } from "@/components/i18n/locale-context";
+import { fmt } from "@/lib/i18n";
 
 const axisProps = {
   stroke: "transparent",
@@ -51,7 +52,7 @@ function ChartTooltip({
             />
             <span className="flex-1 text-ink-muted">{p.name}</span>
             <span className="font-semibold tabular-nums text-ink">
-              {formatter ? formatter(p.value, p.dataKey) : formatNumber(p.value)}
+              {formatter ? formatter(p.value, p.dataKey) : fmt.number(p.value)}
             </span>
           </div>
         ))}

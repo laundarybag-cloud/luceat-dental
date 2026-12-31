@@ -63,7 +63,7 @@ export function ArticleEditor({
   onChange: (next: Article) => void;
   onAction: (action: WorkflowAction) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const { can } = useRole();
   const canApproveClinical = can("records.diagnosis.confirm");
@@ -428,7 +428,7 @@ export function ArticleEditor({
           </Panel>
 
           <Panel
-            title={`Attachments (${article.attachments.length})`}
+            title={t("kb.attachmentsCount", { count: fmt.number(article.attachments.length) })}
             action={
               <Button
                 variant="ghost"

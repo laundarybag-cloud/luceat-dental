@@ -5,7 +5,7 @@ import { Clock, ImageOff, MoreHorizontal, Pencil, Trash2, UserPlus, AlertTriangl
 import type { CatalogueEntry } from "@/lib/mock/catalogue";
 import { isBookable } from "@/lib/mock/catalogue";
 import { doctorProfileById } from "@/lib/mock/doctors";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AvatarStack } from "@/components/ui/avatar";
@@ -136,7 +136,7 @@ export function ServiceCard({
             )}
           </span>
           <span className="ms-auto text-small font-semibold tabular-nums text-ink">
-            {formatMoney(entry.price)}
+            {fmt.money(entry.price)}
           </span>
         </div>
 

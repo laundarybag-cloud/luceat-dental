@@ -16,7 +16,7 @@ import { PATIENT_STATUS_META } from "@/lib/mock/patients";
 import type { ToothRecord } from "@/lib/dental";
 import { doctorById } from "@/lib/mock/clinic";
 import { patientBalance } from "@/lib/mock/billing";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -140,7 +140,7 @@ export function PatientProfile({
                   ·{" "}
                   <span className="font-semibold text-status-pending">
                     {t("pt.amountOutstanding", {
-                      amount: formatMoney(patientBalance(patient.id)),
+                      amount: fmt.money(patientBalance(patient.id)),
                     })}
                   </span>
                 </>

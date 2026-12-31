@@ -23,7 +23,7 @@ import {
 } from "@/lib/mock/catalogue";
 import { doctorProfileById } from "@/lib/mock/doctors";
 import { weekAppointments } from "@/lib/mock/schedule";
-import { formatMoney } from "@/lib/utils";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -168,7 +168,7 @@ export function ServicesCatalogue() {
       sortBy: (s) => s.durationMin,
       cell: (s) => (
         <span className="tabular-nums">
-          {s.durationMin} min
+          {fmt.duration(s.durationMin)}
           {s.bufferMin > 0 && (
             <span className="text-ink-faint"> +{s.bufferMin}</span>
           )}
@@ -182,7 +182,7 @@ export function ServicesCatalogue() {
       sortBy: (s) => s.price,
       cell: (s) => (
         <span className="font-semibold tabular-nums text-ink">
-          {formatMoney(s.price)}
+          {fmt.money(s.price)}
         </span>
       ),
     },
@@ -344,7 +344,7 @@ export function ServicesCatalogue() {
         />
         <Stat
           label={t("services.averagePrice")}
-          value={formatMoney(avgPrice)}
+          value={fmt.money(avgPrice)}
           hint={t("services.acrossAll")}
         />
         <Stat
@@ -394,7 +394,10 @@ export function ServicesCatalogue() {
                   </span>
                 </button>
                 <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-muted">
-                  {c.active}/{c.total} active
+                  {t("svc.activeOfTotal", {
+                      active: fmt.number(c.active),
+                      total: fmt.number(c.total),
+                    })}
                 </span>
                 <Menu>
                   <MenuTrigger asChild>
@@ -430,7 +433,7 @@ export function ServicesCatalogue() {
                       }
                     >
                       <Trash2 />
-                      {c.total > 0 ? `In use by ${c.total}` : "Delete"}
+                      {c.total > 0 ? t("svc.inUseByCount", { count: fmt.number(c.total) }) : "Delete"}
                     </MenuItem>
                   </MenuContent>
                 </Menu>

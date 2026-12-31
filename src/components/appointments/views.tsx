@@ -497,6 +497,7 @@ export function MonthView({
   onSelect: (a: Appointment) => void;
   onPickDay: (date: string) => void;
 }) {
+  const { t, fmt } = useI18n();
   const cells = monthGrid(date);
   const month = date.slice(0, 7);
 
@@ -574,7 +575,7 @@ export function MonthView({
                       onClick={() => onPickDay(d)}
                       className="w-full rounded px-2 py-0.5 text-start text-[0.6875rem] font-medium text-forest-600 hover:bg-forest-50"
                     >
-                      +{total - list.length} more
+                      {t("common.moreCount", { count: fmt.number(total - list.length) })}
                     </button>
                   )}
                 </div>

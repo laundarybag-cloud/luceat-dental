@@ -29,7 +29,7 @@ import {
 } from "@/lib/mock/doctors";
 import { serviceById } from "@/lib/mock/schedule";
 import { endOf, formatTime } from "@/lib/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -134,7 +134,7 @@ export function DoctorProfileView({
               <span aria-hidden>·</span>
               <span className="flex items-center gap-1">
                 <Star className="size-3 fill-gold-300 text-gold-300" />
-                {doctor.rating} rating
+                {t("doctors.ratingValue", { value: fmt.number(doctor.rating) })}
               </span>
               <span aria-hidden>·</span>
               <span>Joined {fmtDate(doctor.joined)}</span>
@@ -379,7 +379,7 @@ export function DoctorProfileView({
                         {t("doctors.defaultSlot")}
                       </span>
                       <span className="font-semibold tabular-nums text-ink">
-                        {doctor.slotMinutes} min
+                        {fmt.duration(doctor.slotMinutes)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-small">
@@ -415,7 +415,7 @@ export function DoctorProfileView({
           {/* Services */}
           <TabsContent value="services">
             <Panel
-              title={`Assigned services (${assigned.length})`}
+              title={t("doctors.assignedServicesCount", { count: fmt.number(assigned.length) })}
               action={
                 <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
                   <Pencil />
@@ -437,10 +437,10 @@ export function DoctorProfileView({
                         </span>
                       </span>
                       <span className="shrink-0 tabular-nums text-ink-muted">
-                        {s.durationMin} min
+                        {fmt.duration(s.durationMin)}
                       </span>
                       <span className="w-20 shrink-0 text-end font-semibold tabular-nums text-ink">
-                        {formatMoney(s.price)}
+                        {fmt.money(s.price)}
                       </span>
                     </li>
                   ) : null
@@ -457,7 +457,7 @@ export function DoctorProfileView({
           {/* Appointments */}
           <TabsContent value="appointments">
             <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title={`Upcoming (${upcoming.length})`}>
+              <Panel title={t("doctors.upcomingCount", { count: fmt.number(upcoming.length) })}>
                 {upcoming.length ? (
                   <ul className="divide-y divide-line">
                     {upcoming.slice(0, 8).map((a) => (

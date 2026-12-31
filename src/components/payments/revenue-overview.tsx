@@ -27,10 +27,11 @@ import {
   reconciliation,
   refundedTotal,
 } from "@/lib/mock/billing";
-import { cn, formatCompactMoney, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/primitives";
 import { useI18n } from "@/components/i18n/locale-context";
+import { fmt } from "@/lib/i18n";
 
 const axisProps = {
   stroke: "transparent",
@@ -69,7 +70,7 @@ function MoneyTooltip({
             />
             <span className="flex-1 text-ink-muted">{p.name}</span>
             <span className="font-semibold tabular-nums text-ink">
-              {formatMoney(p.value)}
+              {fmt.money(p.value)}
             </span>
           </div>
         ))}
@@ -101,14 +102,14 @@ export function RevenueOverview() {
         {[
           {
             label: t("pay.collected"),
-            value: formatMoney(collected),
+            value: fmt.money(collected),
             hint: t("pay.collectionRate", {
               percent: fmt.percent(collectionRate, 0),
             }),
           },
           {
             label: t("pay.outstanding"),
-            value: formatMoney(outstanding),
+            value: fmt.money(outstanding),
             hint: t("pay.unpaidCount", {
               count: fmt.number(buckets.reduce((s, b) => s + b.count, 0)),
             }),
@@ -116,12 +117,12 @@ export function RevenueOverview() {
           },
           {
             label: t("plans.invoiced"),
-            value: formatMoney(invoicedTotal),
+            value: fmt.money(invoicedTotal),
             hint: t("pay.raisedCount", { count: fmt.number(recon.invoices) }),
           },
           {
             label: t("pay.refunded"),
-            value: formatMoney(refundedTotal),
+            value: fmt.money(refundedTotal),
             hint: refundedTotal
               ? t("pay.returnedToPatients")
               : t("pay.noRefunds"),
@@ -189,7 +190,7 @@ export function RevenueOverview() {
                     {...axisProps}
                     width={52}
                     tickMargin={8}
-                    tickFormatter={(v: number) => formatCompactMoney(v)}
+                    tickFormatter={(v: number) => fmt.compactMoney(v)}
                   />
                   <RTooltip
                     cursor={{ fill: "var(--color-forest-50)" }}
@@ -249,7 +250,7 @@ export function RevenueOverview() {
                             {payload[0].name}
                           </p>
                           <p className="text-[0.75rem] tabular-nums text-ink-muted">
-                            {formatMoney(payload[0].value as number)}
+                            {fmt.money(payload[0].value as number)}
                           </p>
                         </div>
                       ) : null
@@ -282,7 +283,7 @@ export function RevenueOverview() {
                     {mixTotal ? Math.round((m.amount / mixTotal) * 100) : 0}%
                   </span>
                   <span className="w-16 text-end font-medium tabular-nums text-ink">
-                    {formatMoney(m.amount)}
+                    {fmt.money(m.amount)}
                   </span>
                 </li>
               ))}
@@ -307,7 +308,7 @@ export function RevenueOverview() {
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-small text-ink">{t(b.labelKey)}</span>
                     <span className="text-small font-semibold tabular-nums text-ink">
-                      {formatMoney(b.amount)}
+                      {fmt.money(b.amount)}
                     </span>
                   </div>
                   <div className="mt-1.5 flex items-center gap-3">
@@ -334,7 +335,7 @@ export function RevenueOverview() {
             {discountsTotal > 0 && (
               <p className="border-t border-line pt-3 text-[0.75rem] text-ink-muted">
                 {t("pay.discountsTotal", {
-                  amount: formatMoney(discountsTotal),
+                  amount: fmt.money(discountsTotal),
                 })}
               </p>
             )}

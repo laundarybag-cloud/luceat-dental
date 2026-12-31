@@ -6,7 +6,7 @@ import { Plus, Search, SearchX } from "lucide-react";
 import { planIndex, type PlanIndexEntry } from "@/lib/mock/treatment-plans";
 import { doctorProfiles } from "@/lib/mock/doctors";
 import { PLAN_STATUS_META } from "@/lib/treatment";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -132,7 +132,7 @@ export function PlansIndex() {
       sortBy: (e) => e.summary.total,
       cell: (e) => (
         <span className="font-semibold tabular-nums text-ink">
-          {formatMoney(e.summary.total)}
+          {fmt.money(e.summary.total)}
         </span>
       ),
     },
@@ -144,7 +144,7 @@ export function PlansIndex() {
       sortBy: (e) => e.summary.remaining,
       cell: (e) => (
         <span className="tabular-nums text-ink-muted">
-          {formatMoney(e.summary.remaining)}
+          {fmt.money(e.summary.remaining)}
         </span>
       ),
     },
@@ -200,12 +200,12 @@ export function PlansIndex() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label={t("plans.planValue")}
-          value={formatMoney(value)}
+          value={fmt.money(value)}
           hint={t("plans.agreedAcross")}
         />
         <Stat
           label={t("plans.stillToInvoice")}
-          value={formatMoney(outstanding)}
+          value={fmt.money(outstanding)}
           hint={t("plans.sessionsNotDelivered")}
         />
         <Stat

@@ -1671,8 +1671,6 @@ export const ar: Record<MessageKey, string> = {
   "patients.register": "سجّل المريض",
   "patients.registeredBody": "أُضيف إلى السجل برقم {ref}. داخل الجلسة فقط — إعادة التحميل تُرجع القائمة الأصلية.",
   "patients.addedNow": "أُضيف الآن",
-  "patients.noProfileYet": "لا توجد صفحة ملف بعد",
-  "patients.noProfileYetBody": "{name} أُضيف في هذه الجلسة. صفحة ملفه تُبنى من السجلات المخزّنة، فتُفتح بعد ربط الباك إند.",
   "patientForm.sessionOnly": "محفوظ داخل هذه الجلسة فقط. لا شيء يُرسل إلى خادم، وإعادة التحميل تمسحه.",
   "patientForm.fullName": "الاسم الكامل",
   "patientForm.namePlaceholder": "كما هو في إثبات الهوية",
@@ -1715,4 +1713,80 @@ export const ar: Record<MessageKey, string> = {
 
   /* clinician column hint */
   "appt.bookedNoRoom": "{count} محجوز",
+
+  /* clinic configuration — currency and branches */
+  "settings.currency.title": "عملة الفوترة",
+  "settings.currency.hint": "بتطبّق على كل سعر في النظام",
+  "settings.currency.label": "العملة",
+  "settings.currency.live": "كل الأسعار والفواتير والتقارير بتتغيّر على طول.",
+  "settings.branches.title": "الفروع",
+  "settings.branches.hint": "أماكن استقبال المرضى",
+  "settings.branches.label": "فرع {n}",
+  "settings.branches.add": "إضافة فرع",
+  "settings.branches.remove": "حذف {name}",
+  "settings.branches.newName": "فرع جديد",
+  "settings.branches.single": "بفرع واحد، اختيار الفرع وفلتره بيفضلوا مخفيين في النظام كله. ضيف فرع تاني وهيرجعوا لوحدهم.",
+  "settings.branches.inUse": "لسه فيه {count} على {name}.",
+  "settings.branches.emptyName": "اكتب اسم الفرع.",
+  "settings.branches.duplicate": "فيه فرع بنفس الاسم.",
+  "settings.branches.live": "سجلات الأطباء والموظفين بتتغيّر مع تغيير الاسم على طول.",
+
+  /* patient profile route */
+  "patients.gone.title": "مفيش مريض بالرقم ده",
+  "patients.gone.body": "مفيش مريض مسجّل بالرقم ده. لو كان اتضاف في جلسة سابقة، تحديث الصفحة مسحه.",
+  "patients.gone.back": "رجوع لسجل المرضى",
+  "patients.sessionOnly.title": "أُضيف في الجلسة دي",
+  "patients.sessionOnly.body": "{name} لسه مالهوش تاريخ — لا مواعيد ولا مخطط أسنان ولا خطط ولا فواتير. كل اللي تحت هيتملّي مع إضافة السجلات.",
+
+  /* payment and refund dialogs */
+  "pay.recordTitle": "تسجيل دفعة — {invoice}",
+  "pay.recordDesc": "{patient} · متبقّي {amount}",
+  "pay.overBalance": "ده أكتر من المتبقّي ({amount}).",
+  "pay.fullBalance": "المتبقّي كامل {amount}",
+  "pay.halfBalance": "النص {amount}",
+  "pay.refundTitle": "استرداد {invoice}؟",
+  "pay.refundDesc": "{patient} · اتحصّل {amount} لحد دلوقتي",
+  "pay.amountRefunded": "{amount} مُستردّة",
+  "pay.receivedOf": "اتحصّل {paid} من {total}",
+
+  /* invoice panels */
+  "pay.chargesCount": "البنود ({count})",
+  "pay.paymentsCount": "الدفعات ({count})",
+
+  /* strings the first sweep missed — interpolated titles and hints */
+  "assistant.conversationRef": "محادثة {ref}",
+  "doctors.assignedServicesCount": "الخدمات المعيَّنة ({count})",
+  "doctors.upcomingCount": "القادمة ({count})",
+  "kb.attachmentsCount": "المرفقات ({count})",
+  "patients.previousNotesCount": "الملاحظات السابقة ({count})",
+  "plans.completedOn": "اكتملت في {date}",
+  "plans.scheduledOn": "محجوزة في {date}",
+  "plans.providesServices": "بيقدّم {count} خدمة",
+  "plans.runsFor": "مدتها {duration}",
+  "aria.downloadFile": "تنزيل {name}",
+  "records.conditionSince": "من {date}",
+  "records.diagnosesCount": "التشخيصات المسجّلة ({count})",
+  "reports.revenueByServiceCount": "الإيراد حسب الخدمة ({count})",
+  "svc.inUseByCount": "مستخدمة في {count}",
+
+  /* dashboard activity feed */
+  "dash.bookedCount": "{count} حجز",
+  "dash.amountVia": "{amount} · {method}",
+
+  /* clinician panel */
+  "dash.completedCount": "{count} مكتمل",
+
+  /* counts and units that bypassed the dictionary */
+  "common.moreCount": "+{count} غيرها",
+  "assistant.usesOne": "استخدام واحد",
+  "assistant.usesMany": "{count} استخدام",
+  "doctors.ratingValue": "تقييم {value}",
+  "plans.stepsProgress": "{done} من {total} خطوات",
+  "plans.sessionsOne": "جلسة واحدة",
+  "plans.sessionsMany": "{count} جلسات",
+  "pay.totalAmount": "الإجمالي {amount}",
+  "reports.invoicedCount": "{count} مُفوتر",
+  "svc.activeOfTotal": "{active}/{total} نشطة",
+  "users.accountsOne": "حساب واحد",
+  "users.accountsMany": "{count} حسابات",
 };

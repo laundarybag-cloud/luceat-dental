@@ -9,7 +9,7 @@ import {
   type PaymentMethod,
 } from "@/lib/mock/billing";
 import { TODAY } from "@/lib/mock/schedule";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function RecordPaymentDialog({
   onOpenChange: (open: boolean) => void;
   onRecorded: (amount: number, method: PaymentMethod, date: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const balance = invoice ? balanceOf(invoice) : 0;
   const [amount, setAmount] = React.useState("");
@@ -69,8 +69,11 @@ export function RecordPaymentDialog({
   return (
     <Dialog open={!!invoice} onOpenChange={onOpenChange}>
       <DialogContent
-        title={`Record a payment — ${invoice.number}`}
-        description={`${invoice.patientName} · ${formatMoney(balance, true)} outstanding`}
+        title={t("pay.recordTitle", { invoice: invoice.number })}
+        description={t("pay.recordDesc", {
+          patient: invoice.patientName,
+          amount: fmt.moneyPrecise(balance),
+        })}
         footer={
           <>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -86,7 +89,7 @@ export function RecordPaymentDialog({
                 toast({
                   tone: "success",
                   title: t("toast.amountReceived", {
-                    amount: formatMoney(value, true),
+                    amount: fmt.moneyPrecise(value),
                   }),
                   detail: t("toast.paymentRecordedDetail", {
                     invoice: invoice.number,
@@ -112,7 +115,7 @@ export function RecordPaymentDialog({
                 touched && invalid
                   ? t("v.amountAboveZero")
                   : overpaid
-                    ? `That is more than the ${formatMoney(balance, true)} owed.`
+                    ? t("pay.overBalance", { amount: fmt.moneyPrecise(balance) })
                     : undefined
               }
             >
@@ -156,7 +159,9 @@ export function RecordPaymentDialog({
                   onClick={() => setAmount(String(v))}
                   className="rounded-full border border-line bg-surface px-2.5 py-1 text-[0.75rem] font-medium tabular-nums text-ink-soft transition-colors hover:border-forest-300 hover:text-forest-700"
                 >
-                  {v === balance ? `Full balance ${formatMoney(v)}` : `Half ${formatMoney(v)}`}
+                  {v === balance
+                    ? t("pay.fullBalance", { amount: fmt.money(v) })
+                    : t("pay.halfBalance", { amount: fmt.money(v) })}
                 </button>
               ))}
           </div>
@@ -180,7 +185,7 @@ export function RecordPaymentDialog({
                 {remainingAfter === 0
                   ? t("hint.settlesInFull")
                   : t("pay.willRemainOutstanding", {
-                      amount: formatMoney(remainingAfter, true),
+                      amount: fmt.moneyPrecise(remainingAfter),
                     })}
               </p>
             )
@@ -201,7 +206,7 @@ export function RefundDialog({
   onOpenChange: (open: boolean) => void;
   onRefunded: (amount: number, reason: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const [reason, setReason] = React.useState("");
 
@@ -215,8 +220,11 @@ export function RefundDialog({
   return (
     <Dialog open={!!invoice} onOpenChange={onOpenChange}>
       <DialogContent
-        title={`Refund ${invoice.number}?`}
-        description={`${invoice.patientName} · ${formatMoney(paid, true)} received to date`}
+        title={t("pay.refundTitle", { invoice: invoice.number })}
+        description={t("pay.refundDesc", {
+          patient: invoice.patientName,
+          amount: fmt.moneyPrecise(paid),
+        })}
         footer={
           <>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -236,7 +244,7 @@ export function RefundDialog({
               }}
             >
               <Undo2 />
-              Refund {formatMoney(paid)}
+              Refund {fmt.money(paid)}
             </Button>
           </>
         }
@@ -250,8 +258,8 @@ export function RefundDialog({
           ) : (
             <p className="text-small text-ink-soft">
               {t("pay.refundExplainer", {
-                total: formatMoney(totalOf(invoice), true),
-                amount: formatMoney(paid, true),
+                total: fmt.moneyPrecise(totalOf(invoice)),
+                amount: fmt.moneyPrecise(paid),
               })}
             </p>
           )}
