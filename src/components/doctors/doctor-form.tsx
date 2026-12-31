@@ -16,6 +16,8 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
+import { useDoctorsStore } from "@/components/shell/admin-stores";
+import { changedFields } from "@/components/shell/session-collection";
 import { pickText } from "@/lib/mock/localize";
 import { BRANCH_AR, SPECIALTY_AR } from "@/lib/mock/content-ar";
 
@@ -47,8 +49,9 @@ export function DoctorFormDialog({
   onOpenChange: (open: boolean) => void;
   doctor?: DoctorProfile;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
+  const { create, update, nextId } = useDoctorsStore();
   const [name, setName] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -117,10 +120,49 @@ export function DoctorFormDialog({
   const submit = () => {
     setTouched(true);
     if (blocked) return;
+    const fields = {
+      name: name.trim(),
+      title: title.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      specialty: specialty.trim(),
+      branch,
+      slotMinutes: Number(slot),
+      bio: bio.trim(),
+      schedule: week,
+      serviceIds,
+    };
+
+    if (doctor) {
+      update(doctor.id, changedFields(doctor, fields));
+    } else {
+      const id = nextId("d");
+      create({
+        ...fields,
+        id,
+        ref: `LD-D${id.replace(/\D/g, "").padStart(3, "0")}`,
+        avatar: "",
+        // Nothing has been booked with them yet, whatever the rota says.
+        room: "",
+        completed: 0,
+        utilisation: 0,
+        rating: 0,
+        online: false,
+        joined: new Date().toISOString().slice(0, 10),
+        status: "active",
+        languages: [],
+        registration: "",
+        qualifications: [],
+        specialties: specialty.trim() ? [specialty.trim()] : [],
+      });
+    }
+
     toast({
-      tone: "info",
-      title: doctor ? t("doctors.changesNotSaved") : t("doctors.notCreated"),
-      detail: t("doctorForm.notStored"),
+      tone: "success",
+      title: doctor
+        ? t("doctors.saved", { name: fields.name })
+        : t("doctors.created", { name: fields.name }),
+      detail: t("common.sessionOnly"),
     });
     onOpenChange(false);
   };
@@ -278,7 +320,7 @@ export function DoctorFormDialog({
                 ariaLabel={t("doctorForm.defaultLength")}
                 options={["15", "20", "30", "45", "60", "90"].map((m) => ({
                   value: m,
-                  label: `${m} minutes`,
+                  label: fmt.duration(Number(m)),
                 }))}
               />
             </Field>

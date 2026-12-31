@@ -11,6 +11,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { RoleProvider } from "@/components/access/role-context";
 import { NotificationProvider } from "@/components/notifications/notification-context";
 import { PatientsProvider } from "@/components/patients/store";
+import { AdminStoresProvider } from "./admin-stores";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RoleProvider>
       <NotificationProvider>
       <PatientsProvider>
+      <AdminStoresProvider>
       <Sidebar
         collapsed={collapsed}
         onToggleCollapsed={toggleCollapsed}
@@ -70,6 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      </AdminStoresProvider>
       </PatientsProvider>
       </NotificationProvider>
       </RoleProvider>

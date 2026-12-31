@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useRole } from "@/components/access/role-context";
 import { useI18n } from "@/components/i18n/locale-context";
+import { useUsersStore } from "@/components/shell/admin-stores";
+import { changedFields } from "@/components/shell/session-collection";
 import { pickText } from "@/lib/mock/localize";
 import { BRANCH_AR } from "@/lib/mock/content-ar";
 
@@ -39,6 +41,7 @@ export function UserFormDialog({
   const { t } = useI18n();
   const toast = useToast();
   const { matrix } = useRole();
+  const { items, create, update, nextId } = useUsersStore();
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [role, setRole] = React.useState<Role>("receptionist");
@@ -55,17 +58,39 @@ export function UserFormDialog({
   }, [open, user]);
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const missing = { name: !name.trim(), email: !emailValid };
+  // Two accounts on one address cannot both be signed in to, so this is a
+  // real conflict rather than a formatting complaint.
+  const emailTaken = items.some(
+    (u) => u.id !== user?.id && u.email.toLowerCase() === email.trim().toLowerCase()
+  );
+  const missing = { name: !name.trim(), email: !emailValid || emailTaken };
   const blocked = Object.values(missing).some(Boolean);
   const granted = matrix[role];
 
   const submit = () => {
     setTouched(true);
     if (blocked) return;
+    const fields = { name: name.trim(), email: email.trim(), role, branch };
+
+    if (user) {
+      update(user.id, changedFields(user, fields));
+    } else {
+      create({
+        ...fields,
+        id: nextId("u"),
+        // An invited account is not an active one until they accept.
+        status: "invited",
+        twoFactor: false,
+        createdOn: new Date().toISOString().slice(0, 10),
+      });
+    }
+
     toast({
-      tone: "info",
-      title: user ? t("doctors.changesNotSaved") : t("users.invitationNotSent"),
-      detail: t("userForm.notStored"),
+      tone: "success",
+      title: user
+        ? t("users.saved", { name: fields.name })
+        : t("users.invited", { name: fields.name }),
+      detail: t("common.sessionOnly"),
     });
     onOpenChange(false);
   };
@@ -115,9 +140,11 @@ export function UserFormDialog({
               hint={user ? undefined : t("hint.invitationSentHere")}
               error={
                 touched && missing.email
-                  ? email.trim()
-                    ? t("v.notAnEmail")
-                    : t("v.workEmail")
+                  ? !email.trim()
+                    ? t("v.workEmail")
+                    : emailTaken
+                      ? t("v.accountEmailTaken")
+                      : t("v.notAnEmail")
                   : undefined
               }
             >
@@ -166,7 +193,7 @@ export function UserFormDialog({
           <div className="rounded-field border border-line bg-canvas p-3.5">
             <p className="flex items-center gap-2 text-small font-medium text-ink">
               <ShieldCheck className="size-4 text-forest-500" />
-              {t(ROLE_META[role].labelKey)} can
+              {t("users.roleCan", { role: t(ROLE_META[role].labelKey) })}
             </p>
             <p className="mt-0.5 text-[0.75rem] text-ink-muted">
               {t(ROLE_META[role].descriptionKey)}

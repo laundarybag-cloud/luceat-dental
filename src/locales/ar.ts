@@ -1698,4 +1698,18 @@ export const ar: Record<MessageKey, string> = {
 
   /* row menus */
   "aria.actionsFor": "إجراءات {name}",
+
+  /* admin modules saving in session */
+  "common.sessionOnly": "محفوظ داخل هذه الجلسة فقط — إعادة التحميل تُرجع البيانات الأصلية.",
+  "common.addedNow": "أُضيف الآن",
+  "common.editedNow": "عُدّل",
+  "svc.created": "أُضيفت {name} إلى الكتالوج",
+  "svc.saved": "تم تحديث {name}",
+  "doctors.created": "أُضيف {name} إلى الفريق",
+  "doctors.saved": "تم تحديث {name}",
+  "users.saved": "تم تحديث {name}",
+  "v.accountEmailTaken": "فيه حساب آخر مستخدم نفس البريد.",
+
+  /* role permission heading */
+  "users.roleCan": "يستطيع {role}",
 };

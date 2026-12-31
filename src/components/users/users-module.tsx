@@ -22,7 +22,6 @@ import { ROLES, ROLE_META } from "@/lib/access";
 import {
   USER_STATUS_META,
   accessHistory,
-  staffUsers,
   type HistoryKind,
   type StaffUser,
 } from "@/lib/mock/users";
@@ -51,6 +50,8 @@ import { fmtDate } from "@/components/patients/patients-register";
 import { PermissionMatrix } from "./permission-matrix";
 import { SuspendUserDialog, UserFormDialog } from "./user-form";
 import { useI18n } from "@/components/i18n/locale-context";
+import { SessionChip } from "@/components/ui/session-chip";
+import { useUsersStore } from "@/components/shell/admin-stores";
 import type { MessageKey } from "@/lib/i18n";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
@@ -188,6 +189,7 @@ function AccessHistory() {
 }
 
 function UsersList() {
+  const { items: sessionUsers, addedIds, editedIds } = useUsersStore();
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { matrix } = useRole();
@@ -200,7 +202,7 @@ function UsersList() {
 
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return staffUsers.filter((u) => {
+    return sessionUsers.filter((u) => {
       if (roleFilter !== "all" && u.role !== roleFilter) return false;
       if (status !== "all" && u.status !== status) return false;
       if (
@@ -211,7 +213,7 @@ function UsersList() {
         return false;
       return true;
     });
-  }, [query, roleFilter, status]);
+  }, [sessionUsers, query, roleFilter, status]);
 
   const columns: Column<StaffUser>[] = [
     {
@@ -224,6 +226,10 @@ function UsersList() {
           <span className="min-w-0">
             <span className="flex items-center gap-1.5">
               <span className="truncate font-medium text-ink">{u.name}</span>
+              <SessionChip
+                added={addedIds.has(u.id)}
+                edited={editedIds.has(u.id)}
+              />
               {u.doctorId && (
                 <Tooltip content={t("hint.alsoClinician")}>
                   <Stethoscope className="size-3 shrink-0 text-ink-faint" />
@@ -368,8 +374,8 @@ function UsersList() {
     },
   ];
 
-  const active = staffUsers.filter((u) => u.status === "active").length;
-  const noTwoFactor = staffUsers.filter(
+  const active = sessionUsers.filter((u) => u.status === "active").length;
+  const noTwoFactor = sessionUsers.filter(
     (u) => !u.twoFactor && u.status !== "suspended"
   ).length;
 
@@ -379,11 +385,11 @@ function UsersList() {
         <Stat
           label={t("users.activeAccounts")}
           value={String(active)}
-          hint={t("h.ofInTeam", { count: fmt.number(staffUsers.length) })}
+          hint={t("h.ofInTeam", { count: fmt.number(sessionUsers.length) })}
         />
         <Stat
           label={t("users.awaitingInvitation")}
-          value={String(staffUsers.filter((u) => u.status === "invited").length)}
+          value={String(sessionUsers.filter((u) => u.status === "invited").length)}
           hint={t("users.notYetSignedIn")}
         />
         <Stat
@@ -393,7 +399,7 @@ function UsersList() {
         />
         <Stat
           label={t("users.rolesInUse")}
-          value={String(new Set(staffUsers.map((u) => u.role)).size)}
+          value={String(new Set(sessionUsers.map((u) => u.role)).size)}
           hint={t("h.ofDefined", { count: fmt.number(ROLES.length) })}
         />
       </div>
@@ -485,6 +491,7 @@ function UsersList() {
 }
 
 export function UsersModule() {
+  const { items: sessionUsers } = useUsersStore();
   const { t, fmt } = useI18n();
   const [formOpen, setFormOpen] = React.useState(false);
 
@@ -495,7 +502,7 @@ export function UsersModule() {
           <h1 className="text-title text-ink">{t("users.title")}</h1>
           <p className="text-[0.75rem] text-ink-muted">
             {t("h.accountsAcrossRoles", {
-              count: fmt.number(staffUsers.length),
+              count: fmt.number(sessionUsers.length),
               roles: fmt.number(ROLES.length),
             })}
           </p>

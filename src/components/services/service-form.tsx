@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { CatalogueEntry } from "@/lib/mock/catalogue";
 import { categories } from "@/lib/mock/catalogue";
+import { SERVICE_CATEGORY_AR } from "@/lib/mock/content-ar";
 import { doctorProfiles } from "@/lib/mock/doctors";
 import { weekAppointments } from "@/lib/mock/schedule";
 import { cn, formatMoney } from "@/lib/utils";
@@ -21,6 +22,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { useToast } from "@/components/ui/toast";
 import { NoImageTile } from "./service-card";
 import { useI18n } from "@/components/i18n/locale-context";
+import { pickText } from "@/lib/mock/localize";
+import { useServicesStore } from "@/components/shell/admin-stores";
+import { changedFields } from "@/components/shell/session-collection";
 
 export function ServiceFormDialog({
   open,
@@ -33,8 +37,9 @@ export function ServiceFormDialog({
   entry?: CatalogueEntry;
   focusAssignments?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
+  const { create, update, nextId } = useServicesStore();
   const [name, setName] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [description, setDescription] = React.useState("");
@@ -78,10 +83,29 @@ export function ServiceFormDialog({
   const submit = () => {
     setTouched(true);
     if (blocked) return;
+    const fields = {
+      name: name.trim(),
+      category,
+      description: description.trim(),
+      durationMin: Number(duration),
+      bufferMin: Number(buffer),
+      price: priceNumber,
+      active,
+      doctorIds,
+    };
+
+    if (entry) {
+      update(entry.id, changedFields(entry, fields));
+    } else {
+      create({ id: nextId("sv"), image: "", ...fields });
+    }
+
     toast({
-      tone: "info",
-      title: entry ? t("doctors.changesNotSaved") : t("svc.notCreated"),
-      detail: t("serviceForm.notStored"),
+      tone: "success",
+      title: entry
+        ? t("svc.saved", { name: fields.name })
+        : t("svc.created", { name: fields.name }),
+      detail: t("common.sessionOnly"),
     });
     onOpenChange(false);
   };
@@ -171,8 +195,9 @@ export function ServiceFormDialog({
                   placeholder={t("common.selectPlaceholder")}
                   invalid={touched && missing.category}
                   options={categories.map((c) => ({
+                    // The stored value stays English; only the label turns.
                     value: c.name,
-                    label: c.name,
+                    label: pickText(c.name, SERVICE_CATEGORY_AR),
                   }))}
                 />
               </Field>
@@ -198,7 +223,7 @@ export function ServiceFormDialog({
                 ariaLabel={t("serviceForm.length")}
                 options={["15", "20", "30", "45", "60", "90", "120"].map((m) => ({
                   value: m,
-                  label: `${m} minutes`,
+                  label: fmt.duration(Number(m)),
                 }))}
               />
             </Field>
@@ -209,7 +234,7 @@ export function ServiceFormDialog({
                 ariaLabel={t("serviceForm.turnaround")}
                 options={["0", "5", "10", "15", "20", "30"].map((m) => ({
                   value: m,
-                  label: `${m} minutes`,
+                  label: fmt.duration(Number(m)),
                 }))}
               />
             </Field>

@@ -1698,6 +1698,20 @@ export const en = {
 
   /* row menus */
   "aria.actionsFor": "Actions for {name}",
+
+  /* admin modules saving in session */
+  "common.sessionOnly": "Held in this session only — a reload restores the fixture.",
+  "common.addedNow": "Added now",
+  "common.editedNow": "Edited",
+  "svc.created": "{name} added to the catalogue",
+  "svc.saved": "{name} updated",
+  "doctors.created": "{name} added to the team",
+  "doctors.saved": "{name} updated",
+  "users.saved": "{name} updated",
+  "v.accountEmailTaken": "Another account already uses this email.",
+
+  /* role permission heading */
+  "users.roleCan": "A {role} can",
 } as const;
 
 export type MessageKey = keyof typeof en;

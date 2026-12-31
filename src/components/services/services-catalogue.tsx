@@ -16,7 +16,6 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import {
-  catalogue,
   categories,
   categoryStats,
   isBookable,
@@ -46,6 +45,13 @@ import { useToast } from "@/components/ui/toast";
 import { ServiceCard, NoImageTile } from "./service-card";
 import { DeleteServiceDialog, ServiceFormDialog } from "./service-form";
 import { useI18n } from "@/components/i18n/locale-context";
+import { SessionChip } from "@/components/ui/session-chip";
+import { pickText } from "@/lib/mock/localize";
+import {
+  SERVICE_CATEGORY_AR,
+  SERVICE_CATEGORY_BLURB_AR,
+} from "@/lib/mock/content-ar";
+import { useServicesStore } from "@/components/shell/admin-stores";
 
 /** Bookings per service in the current week — derived, not invented. */
 const bookings = new Map<string, number>();
@@ -66,6 +72,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
 }
 
 export function ServicesCatalogue() {
+  const { items: sessionCatalogue, addedIds, editedIds } = useServicesStore();
   const { t, fmt } = useI18n();
   const toast = useToast();
   const [view, setView] = React.useState<"cards" | "table">("cards");
@@ -80,7 +87,7 @@ export function ServicesCatalogue() {
 
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return catalogue.filter((s) => {
+    return sessionCatalogue.filter((s) => {
       if (category !== "all" && s.category !== category) return false;
       if (status === "active" && !s.active) return false;
       if (status === "inactive" && s.active) return false;
@@ -94,7 +101,7 @@ export function ServicesCatalogue() {
         return false;
       return true;
     });
-  }, [query, category, status]);
+  }, [sessionCatalogue, query, category, status]);
 
   const reset = () => {
     setQuery("");
@@ -120,9 +127,9 @@ export function ServicesCatalogue() {
     setFormOpen(true);
   };
 
-  const unbookable = catalogue.filter((s) => !isBookable(s));
+  const unbookable = sessionCatalogue.filter((s) => !isBookable(s));
   const avgPrice =
-    catalogue.reduce((sum, s) => sum + s.price, 0) / catalogue.length;
+    sessionCatalogue.reduce((sum, s) => sum + s.price, 0) / sessionCatalogue.length;
 
   const columns: Column<CatalogueEntry>[] = [
     {
@@ -139,7 +146,13 @@ export function ServicesCatalogue() {
             )}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-medium text-ink">{s.name}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-medium text-ink">{s.name}</span>
+              <SessionChip
+                added={addedIds.has(s.id)}
+                edited={editedIds.has(s.id)}
+              />
+            </span>
             <span className="block truncate text-[0.75rem] text-ink-faint">
               {s.category}
             </span>
@@ -283,7 +296,7 @@ export function ServicesCatalogue() {
           <h1 className="text-title text-ink">{t("services.title")}</h1>
           <p className="text-[0.75rem] text-ink-muted">
             {t("services.subtitle", {
-              count: fmt.number(catalogue.length),
+              count: fmt.number(sessionCatalogue.length),
               categories: fmt.number(categories.length),
             })}
           </p>
@@ -317,8 +330,8 @@ export function ServicesCatalogue() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label={t("services.bookableNow")}
-          value={String(catalogue.filter(isBookable).length)}
-          hint={t("h.ofInCatalogue", { count: fmt.number(catalogue.length) })}
+          value={String(sessionCatalogue.filter(isBookable).length)}
+          hint={t("h.ofInCatalogue", { count: fmt.number(sessionCatalogue.length) })}
         />
         <Stat
           label={t("services.needsAttention")}
@@ -374,10 +387,10 @@ export function ServicesCatalogue() {
                   className="min-w-0 flex-1 text-start"
                 >
                   <span className="block truncate text-small font-medium text-ink">
-                    {c.name}
+                    {pickText(c.name, SERVICE_CATEGORY_AR)}
                   </span>
                   <span className="block truncate text-[0.75rem] text-ink-muted">
-                    {c.blurb}
+                    {pickText(c.name, SERVICE_CATEGORY_BLURB_AR)}
                   </span>
                 </button>
                 <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-muted">
@@ -445,7 +458,10 @@ export function ServicesCatalogue() {
             ariaLabel={t("aria.filterByCategory")}
             options={[
               { value: "all", label: t("services.allCategories") },
-              ...categories.map((c) => ({ value: c.name, label: c.name })),
+              ...categories.map((c) => ({
+                value: c.name,
+                label: pickText(c.name, SERVICE_CATEGORY_AR),
+              })),
             ]}
           />
           <Select

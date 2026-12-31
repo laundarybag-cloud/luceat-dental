@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   DOCTOR_STATUS_META,
-  doctorProfiles,
   summariseSchedule,
   weeklyHours,
   type DoctorProfile,
@@ -44,6 +43,8 @@ import {
 } from "@/components/ui/primitives";
 import { DoctorFormDialog } from "./doctor-form";
 import { useI18n } from "@/components/i18n/locale-context";
+import { SessionChip } from "@/components/ui/session-chip";
+import { useDoctorsStore } from "@/components/shell/admin-stores";
 import { pickText } from "@/lib/mock/localize";
 import { DOCTOR_TITLE_AR, BRANCH_AR } from "@/lib/mock/content-ar";
 
@@ -144,6 +145,7 @@ function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
 }
 
 export function DoctorsDirectory() {
+  const { items: sessionDoctors, addedIds, editedIds } = useDoctorsStore();
   const { t, fmt } = useI18n();
   const router = useRouter();
   const [view, setView] = React.useState<"cards" | "table">("cards");
@@ -154,13 +156,13 @@ export function DoctorsDirectory() {
   const [editing, setEditing] = React.useState<DoctorProfile | undefined>();
 
   const branches = React.useMemo(
-    () => Array.from(new Set(doctorProfiles.map((d) => d.branch))),
-    []
+    () => Array.from(new Set(sessionDoctors.map((d) => d.branch))),
+    [sessionDoctors]
   );
 
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return doctorProfiles.filter((d) => {
+    return sessionDoctors.filter((d) => {
       if (status !== "all" && d.status !== status) return false;
       if (branch !== "all" && d.branch !== branch) return false;
       if (
@@ -173,7 +175,7 @@ export function DoctorsDirectory() {
         return false;
       return true;
     });
-  }, [query, status, branch]);
+  }, [sessionDoctors, query, status, branch]);
 
   const reset = () => {
     setQuery("");
@@ -192,7 +194,13 @@ export function DoctorsDirectory() {
         <span className="flex min-w-0 items-center gap-3">
           <Avatar src={d.avatar} name={d.name} size="sm" />
           <span className="min-w-0">
-            <span className="block truncate font-medium text-ink">{d.name}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-medium text-ink">{d.name}</span>
+              <SessionChip
+                added={addedIds.has(d.id)}
+                edited={editedIds.has(d.id)}
+              />
+            </span>
             <span className="block truncate text-[0.75rem] text-ink-faint">
               {d.ref} · {d.title}
             </span>
@@ -331,9 +339,9 @@ export function DoctorsDirectory() {
           <p className="text-[0.75rem] text-ink-muted">
             {t("doctors.subtitle", {
               active: fmt.number(
-                doctorProfiles.filter((d) => d.status === "active").length
+                sessionDoctors.filter((d) => d.status === "active").length
               ),
-              total: fmt.number(doctorProfiles.length),
+              total: fmt.number(sessionDoctors.length),
               branches: fmt.number(branches.length),
             })}
           </p>

@@ -177,3 +177,37 @@ export const PLAN_STEP_AR: Record<string, string> = {
   "Root canal therapy": "علاج عصب",
   "Scale and polish": "تقليح وتلميع",
 };
+
+/**
+ * Treatment categories.
+ *
+ * The category *values* stay English because they are what a service record
+ * stores and what the filters compare on. Only the display passes through
+ * here, the same split the payment methods use.
+ */
+export const SERVICE_CATEGORY_AR: Record<string, string> = {
+  Preventive: "وقائي",
+  Cosmetic: "تجميلي",
+  Restorative: "ترميمي",
+  Endodontics: "علاج الجذور",
+  Prosthodontics: "تركيبات",
+  "Oral Surgery": "جراحة الفم",
+  Orthodontics: "تقويم",
+  Periodontics: "علاج اللثة",
+  Paediatric: "طب أسنان الأطفال",
+  Diagnostics: "تشخيص",
+};
+
+/** The one-line description under each category in the categories panel. */
+export const SERVICE_CATEGORY_BLURB_AR: Record<string, string> = {
+  Preventive: "رعاية دورية تُبعد المريض عن كرسي العلاج.",
+  Cosmetic: "علاجات اختيارية للمظهر والثقة.",
+  Restorative: "إصلاح الأسنان المتضررة أو المتسوّسة.",
+  Endodontics: "علاج العصب ونظام القنوات الجذرية.",
+  Prosthodontics: "التيجان والجسور والتعويضات الصناعية.",
+  "Oral Surgery": "الإجراءات الجراحية، ومنها الزراعة والخلع.",
+  Orthodontics: "تصحيح اصطفاف الأسنان والفكين.",
+  Periodontics: "صحة اللثة والأنسجة الداعمة.",
+  Paediatric: "رعاية مصمّمة للأطفال والمراهقين.",
+  Diagnostics: "التصوير والفحوصات التي توجّه خطة العلاج.",
+};
