@@ -72,7 +72,7 @@ export function PatientsRegister() {
   const { t, fmt } = useI18n();
   const router = useRouter();
   const toast = useToast();
-  const { patients, addedThisSession } = usePatients();
+  const { patients, addedThisSession, live, error } = usePatients();
   const [query, setQuery] = React.useState("");
   const [status, setStatus] = React.useState("all");
   const [doctor, setDoctor] = React.useState("all");
@@ -379,8 +379,23 @@ export function PatientsRegister() {
         />
       </Card>
 
+      {/*
+        A refused read and a clinic with no patients draw the same empty
+        table. Saying which is not a nicety: one of them means the register
+        is showing nothing while the staff believe they are looking at
+        everything.
+      */}
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg bg-status-cancelled-bg px-3 py-2 text-[0.8125rem] text-status-cancelled"
+        >
+          {t("patients.loadFailed")}
+        </p>
+      ) : null}
+
       <p className="text-[0.75rem] text-ink-muted">
-        {t("patients.sampleRecordsNote")}
+        {t(live ? "patients.liveNote" : "patients.sampleRecordsNote")}
       </p>
     </div>
   );

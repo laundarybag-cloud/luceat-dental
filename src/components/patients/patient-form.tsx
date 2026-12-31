@@ -10,6 +10,8 @@ import { useI18n } from "@/components/i18n/locale-context";
 import { useDoctorsStore } from "@/components/shell/admin-stores";
 import { pickText } from "@/lib/mock/localize";
 import { SPECIALTY_AR } from "@/lib/mock/content-ar";
+import { dbConfigured } from "@/lib/db/client";
+import { listClinicians, type StaffMember } from "@/lib/db/staff";
 import { usePatients, type Intake } from "./store";
 
 const EMPTY: Intake = {
@@ -57,8 +59,15 @@ export function PatientFormDialog({
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   };
 
-  const submit = () => {
-    const result = register(form);
+  const [saving, setSaving] = React.useState(false);
+
+  const submit = async () => {
+    // Guarded, because saving now means a round trip and a second click
+    // would be a second patient.
+    if (saving) return;
+    setSaving(true);
+    const result = await register(form);
+    setSaving(false);
     if (!result.ok) {
       const shown: Partial<Record<keyof Intake, string>> = {};
       for (const [field, key] of Object.entries(result.errors)) {
@@ -77,26 +86,51 @@ export function PatientFormDialog({
     onOpenChange(false);
   };
 
-  const clinicians = doctorProfiles
-    .filter((d) => d.status === "active")
-    .map((d) => ({
-      value: d.id,
-      label: d.name,
-      hint: pickText(d.specialty, SPECIALTY_AR),
-    }));
+  // Who the patient can be put under.
+  //
+  // With a database this has to be the staff table, not the fixture: the
+  // column is a foreign key, so a fixture name would be accepted by the
+  // form, validated, and then refused by the server on save. A dropdown
+  // that offers somebody the database has never heard of is a trap.
+  const [liveClinicians, setLiveClinicians] = React.useState<StaffMember[]>([]);
+
+  React.useEffect(() => {
+    if (!dbConfigured) return;
+    let on = true;
+    void listClinicians().then((r) => {
+      if (on && r.ok) setLiveClinicians(r.staff);
+    });
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  const clinicians = dbConfigured
+    ? liveClinicians.map((d) => ({
+        value: d.id,
+        label: d.fullName,
+        hint: d.specialty ?? "",
+      }))
+    : doctorProfiles
+        .filter((d) => d.status === "active")
+        .map((d) => ({
+          value: d.id,
+          label: d.name,
+          hint: pickText(d.specialty, SPECIALTY_AR),
+        }));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
         title={t("patients.add")}
-        description={t("patientForm.sessionOnly")}
+        description={t(dbConfigured ? "patientForm.live" : "patientForm.sessionOnly")}
         footer={
           <>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submit}>
+            <Button variant="primary" onClick={() => void submit()} disabled={saving}>
               <UserPlus />
               {t("patients.register")}
             </Button>

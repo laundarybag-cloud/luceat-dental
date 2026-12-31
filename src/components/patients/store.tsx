@@ -7,6 +7,12 @@ import { useI18n } from "@/components/i18n/locale-context";
 import type { MessageKey } from "@/lib/i18n";
 import { ageOn } from "@/lib/age";
 import { TODAY } from "@/lib/now";
+import { dbConfigured } from "@/lib/db/client";
+import {
+  listPatients,
+  createPatient,
+  type PatientSummary,
+} from "@/lib/db/patients";
 
 /**
  * In-memory patient register.
@@ -44,7 +50,17 @@ interface Store {
   patients: PatientRecord[];
   /** Ids added this session — the register marks these and does not link them. */
   addedThisSession: Set<string>;
-  register: (intake: Intake) => RegisterResult;
+  register: (intake: Intake) => Promise<RegisterResult>;
+  /**
+   * True when these are the clinic's real patients rather than the fixture.
+   * The register shows this, because a list of names gives no clue which
+   * it is and that is not a thing to leave anyone guessing about.
+   */
+  live: boolean;
+  /** Still fetching the first page. */
+  loading: boolean;
+  /** The database refused or could not be reached. */
+  error: string | null;
 }
 
 const Ctx = React.createContext<Store | null>(null);
@@ -79,17 +95,79 @@ export function usePatientLookup() {
   );
 }
 
+/**
+ * A row from the database in the shape the register draws.
+ *
+ * The clinical collections come back empty, and that is deliberate rather
+ * than unfinished: the chart, the plans, the prescriptions and the ledger
+ * are their own tables, and filling them from the fixture so the page
+ * looks complete would be showing one person's invented chart under
+ * another person's name. Empty is the truth until those tables are read.
+ */
+function fromDatabase(row: PatientSummary): PatientRecord {
+  return {
+    id: row.id,
+    ref: row.reference ?? row.id.slice(0, 8),
+    name: row.fullName,
+    avatar: "",
+    dateOfBirth: row.dateOfBirth ?? undefined,
+    phone: row.phone,
+    email: row.email ?? "",
+    gender: row.gender === "Male" ? "Male" : "Female",
+    address: row.address ?? "",
+    insurer: row.insurer ?? "",
+    registered: row.registeredOn,
+    status: (row.status as PatientRecord["status"]) ?? "new",
+    primaryDoctorId: row.primaryDentistId ?? "",
+    balance: 0,
+    allergies: [],
+    conditions: [],
+    medications: [],
+    chart: ALL_TEETH.map((fdi) => ({ fdi, condition: "healthy" as const })),
+    plans: [],
+    prescriptions: [],
+    documents: [],
+    ledger: [],
+    notes: [],
+  };
+}
+
 export function PatientsProvider({ children }: { children: React.ReactNode }) {
   const { locale } = useI18n();
   const [added, setAdded] = React.useState<PatientRecord[]>([]);
+  const [fromDb, setFromDb] = React.useState<PatientRecord[]>([]);
+  const [loading, setLoading] = React.useState(dbConfigured);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!dbConfigured) return;
+    let live = true;
+    void listPatients().then((result) => {
+      if (!live) return;
+      if (result.ok) {
+        setFromDb(result.patients.map(fromDatabase));
+        setError(null);
+      } else {
+        // Reported, not swallowed. An empty list and a refused read look
+        // identical on screen, and one of them means the clinic is being
+        // shown nothing while believing it has no patients.
+        setError(result.error);
+      }
+      setLoading(false);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const patients = React.useMemo(
-    () => [...added, ...patientRecords],
-    [added]
+    () =>
+      dbConfigured ? [...added, ...fromDb] : [...added, ...patientRecords],
+    [added, fromDb]
   );
 
   const register = React.useCallback(
-    (intake: Intake): RegisterResult => {
+    async (intake: Intake): Promise<RegisterResult> => {
       const errors: Partial<Record<keyof Intake, MessageKey>> = {};
 
       const name = intake.name.trim();
@@ -126,6 +204,32 @@ export function PatientsProvider({ children }: { children: React.ReactNode }) {
       if (!intake.primaryDoctorId) errors.primaryDoctorId = "v.clinicianRequired";
 
       if (Object.keys(errors).length) return { ok: false, errors };
+
+      // Everything above is the same question in both modes: is this
+      // intake sheet filled in properly? Only now does where it goes
+      // start to matter.
+      if (dbConfigured) {
+        const saved = await createPatient({
+          fullName: name,
+          phone,
+          dateOfBirth: dateOfBirth || null,
+          gender: intake.gender,
+          email: email || null,
+          address: intake.address.trim() || null,
+          insurer: intake.insurer.trim() || null,
+          primaryDentistId: intake.primaryDoctorId || null,
+        });
+
+        if (!saved.ok) {
+          // The database refused. The form keeps what was typed and says
+          // so, rather than reporting a save that did not happen.
+          return { ok: false, errors: { name: "v.saveFailed" } };
+        }
+
+        const patient = fromDatabase(saved.patient);
+        setAdded((all) => [patient, ...all]);
+        return { ok: true, patient };
+      }
 
       const seq = added.length + 1;
       const today = new Date().toISOString().slice(0, 10);
@@ -184,8 +288,15 @@ export function PatientsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = React.useMemo(
-    () => ({ patients, addedThisSession, register }),
-    [patients, addedThisSession, register]
+    () => ({
+      patients,
+      addedThisSession,
+      register,
+      live: dbConfigured,
+      loading,
+      error,
+    }),
+    [patients, addedThisSession, register, loading, error]
   );
 
   // `locale` is read so the provider re-renders on a language change; the

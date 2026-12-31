@@ -31,6 +31,7 @@ export interface PatientSummary {
   dateOfBirth: string | null;
   /** Computed by the database from the date of birth, never stored. */
   ageYears: number | null;
+  primaryDentistId: string | null;
 }
 
 /**
@@ -51,6 +52,7 @@ type ListRow = {
   registered_on: string;
   date_of_birth: string | null;
   age_years: number | null;
+  primary_dentist_id: string | null;
 };
 
 function toSummary(row: ListRow): PatientSummary {
@@ -67,6 +69,7 @@ function toSummary(row: ListRow): PatientSummary {
     registeredOn: String(row.registered_on),
     dateOfBirth: (row.date_of_birth as string) ?? null,
     ageYears: row.age_years == null ? null : Number(row.age_years),
+    primaryDentistId: row.primary_dentist_id ?? null,
   };
 }
 
@@ -78,7 +81,7 @@ export async function listPatients(): Promise<
   const { data, error } = await db()
     .from("patients_with_age")
     .select(
-      "id, reference, full_name, phone, email, gender, address, insurer, status, registered_on, date_of_birth, age_years"
+      "id, reference, full_name, phone, email, gender, address, insurer, status, registered_on, date_of_birth, age_years, primary_dentist_id"
     )
     .is("archived_at", null)
     .order("full_name");
@@ -95,6 +98,7 @@ export interface NewPatient {
   email: string | null;
   address: string | null;
   insurer: string | null;
+  primaryDentistId: string | null;
 }
 
 export async function createPatient(
@@ -110,6 +114,7 @@ export async function createPatient(
       email: patient.email,
       address: patient.address,
       insurer: patient.insurer,
+      primary_dentist_id: patient.primaryDentistId,
     })
     .select("id")
     .single();
@@ -123,11 +128,35 @@ export async function createPatient(
   const { data: fresh, error: readError } = await db()
     .from("patients_with_age")
     .select(
-      "id, reference, full_name, phone, email, gender, address, insurer, status, registered_on, date_of_birth, age_years"
+      "id, reference, full_name, phone, email, gender, address, insurer, status, registered_on, date_of_birth, age_years, primary_dentist_id"
     )
     .eq("id", data.id)
     .single();
 
-  if (readError) return { ok: false, error: readError.message };
+  if (readError) {
+    // The patient was created. Saying it failed here is the worst thing
+    // this function could do: the receptionist types them in again and
+    // the clinic has one person under two records. Report the success
+    // that happened, and let the register pick up the full row when it
+    // next reads the list.
+    return {
+      ok: true,
+      patient: {
+        id: data.id,
+        reference: null,
+        fullName: patient.fullName,
+        phone: patient.phone,
+        email: patient.email,
+        gender: patient.gender,
+        address: patient.address,
+        insurer: patient.insurer,
+        status: "new",
+        registeredOn: new Date().toISOString().slice(0, 10),
+        dateOfBirth: patient.dateOfBirth,
+        ageYears: null,
+        primaryDentistId: patient.primaryDentistId,
+      },
+    };
+  }
   return { ok: true, patient: toSummary(fresh as ListRow) };
 }

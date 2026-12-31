@@ -24,6 +24,11 @@ await db.exec(read('../004_function_search_path.sql'));
 await db.exec(read('../005_definer_function_access.sql'));
 await db.exec(read('../006_rls_on_reference_tables.sql'));
 await db.exec(read('../007_branch_timezone.sql'));
+await db.exec(read('../010_primary_dentist.sql'));
+// 011 rebuilds the age view. The view cases further down are what prove
+// the rebuild put security_invoker back: a dropped view loses it, and
+// without it the view reads straight past row level security again.
+await db.exec(read('../011_age_view_follows_the_table.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
