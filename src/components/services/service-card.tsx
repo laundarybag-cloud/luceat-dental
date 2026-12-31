@@ -94,7 +94,7 @@ export function ServiceCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Actions for ${entry.name}`}
+                aria-label={t("aria.actionsFor", { name: entry.name })}
                 className="-me-1 -mt-1 shrink-0"
               >
                 <MoreHorizontal />

@@ -1655,4 +1655,47 @@ export const ar: Record<MessageKey, string> = {
 
   /* empty slot in the day grid */
   "appt.bookWithAt": "احجز مع {doctor} الساعة {time}",
+
+  /* patient intake validation */
+  "v.patientName": "اكتب اسم المريض.",
+  "v.ageRequired": "اكتب السن.",
+  "v.ageRange": "اكتب سنًا بين 0 و120.",
+  "v.phoneRequired": "اكتب رقم الهاتف.",
+  "v.phoneShort": "الرقم ده أقصر من أن يكون رقم هاتف.",
+  "v.phoneTaken": "فيه مريض آخر مسجّل بنفس الرقم.",
+  "v.emailInvalid": "ده لا يبدو عنوان بريد إلكتروني.",
+  "v.emailTaken": "فيه مريض آخر مسجّل بنفس البريد.",
+  "v.clinicianRequired": "اختر الطبيب الذي سيتابعه.",
+
+  /* patient intake form */
+  "patients.register": "سجّل المريض",
+  "patients.registeredBody": "أُضيف إلى السجل برقم {ref}. داخل الجلسة فقط — إعادة التحميل تُرجع القائمة الأصلية.",
+  "patients.addedNow": "أُضيف الآن",
+  "patients.noProfileYet": "لا توجد صفحة ملف بعد",
+  "patients.noProfileYetBody": "{name} أُضيف في هذه الجلسة. صفحة ملفه تُبنى من السجلات المخزّنة، فتُفتح بعد ربط الباك إند.",
+  "patientForm.sessionOnly": "محفوظ داخل هذه الجلسة فقط. لا شيء يُرسل إلى خادم، وإعادة التحميل تمسحه.",
+  "patientForm.fullName": "الاسم الكامل",
+  "patientForm.namePlaceholder": "كما هو في إثبات الهوية",
+  "patientForm.age": "السن",
+  "patientForm.gender": "النوع",
+  "patientForm.phone": "الهاتف",
+  "patientForm.email": "البريد الإلكتروني",
+  "patientForm.emailOptional": "اختياري، لكنه لازم لتذكيرات المواعيد.",
+  "patientForm.address": "العنوان",
+  "patientForm.addressPlaceholder": "الشارع، المنطقة، المدينة",
+  "patientForm.insurer": "شركة التأمين",
+  "patientForm.insurerPlaceholder": "أو اتركه فارغًا للدفع الذاتي",
+  "patientForm.primaryClinician": "الطبيب المسؤول",
+  "patientForm.assignClinician": "عيّن طبيبًا…",
+  "patientForm.medicalHistory": "التاريخ الطبي",
+  "patientForm.historyHint": "واحد في كل سطر، أو مفصولة بفواصل. يراجعها الطبيب ويصنّفها في أول زيارة.",
+  "patientForm.allergies": "الحساسية",
+  "patientForm.allergiesPlaceholder": "البنسلين، اللاتكس…",
+  "patientForm.conditions": "الأمراض المزمنة",
+  "patientForm.conditionsPlaceholder": "السكري من النوع الثاني، ارتفاع ضغط الدم…",
+  "patientForm.medications": "الأدوية الحالية",
+  "patientForm.medicationsPlaceholder": "ميتفورمين، أملوديبين…",
+
+  /* row menus */
+  "aria.actionsFor": "إجراءات {name}",
 };

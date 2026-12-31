@@ -1655,6 +1655,49 @@ export const en = {
 
   /* empty slot in the day grid */
   "appt.bookWithAt": "Book {doctor} at {time}",
+
+  /* patient intake validation */
+  "v.patientName": "Enter the patient's name.",
+  "v.ageRequired": "Enter an age.",
+  "v.ageRange": "Enter an age between 0 and 120.",
+  "v.phoneRequired": "Enter a phone number.",
+  "v.phoneShort": "That is too short to be a phone number.",
+  "v.phoneTaken": "Another patient is already on this number.",
+  "v.emailInvalid": "That does not look like an email address.",
+  "v.emailTaken": "Another patient is already on this email.",
+  "v.clinicianRequired": "Choose the clinician who will see them.",
+
+  /* patient intake form */
+  "patients.register": "Register patient",
+  "patients.registeredBody": "Added to the register as {ref}. Session only — a reload restores the fixture list.",
+  "patients.addedNow": "Added now",
+  "patients.noProfileYet": "No profile page yet",
+  "patients.noProfileYetBody": "{name} was added in this session. Their profile page is built from stored records, so it opens once the backend is connected.",
+  "patientForm.sessionOnly": "Held in this session only. Nothing is sent to a server and a reload clears it.",
+  "patientForm.fullName": "Full name",
+  "patientForm.namePlaceholder": "As it appears on their ID",
+  "patientForm.age": "Age",
+  "patientForm.gender": "Gender",
+  "patientForm.phone": "Phone",
+  "patientForm.email": "Email",
+  "patientForm.emailOptional": "Optional, but needed for appointment reminders.",
+  "patientForm.address": "Address",
+  "patientForm.addressPlaceholder": "Street, area, city",
+  "patientForm.insurer": "Insurer",
+  "patientForm.insurerPlaceholder": "Or leave blank for self-funded",
+  "patientForm.primaryClinician": "Primary clinician",
+  "patientForm.assignClinician": "Assign a clinician…",
+  "patientForm.medicalHistory": "Medical history",
+  "patientForm.historyHint": "One per line, or separated by commas. A clinician reviews and grades these at the first visit.",
+  "patientForm.allergies": "Allergies",
+  "patientForm.allergiesPlaceholder": "Penicillin, latex…",
+  "patientForm.conditions": "Conditions",
+  "patientForm.conditionsPlaceholder": "Type 2 diabetes, hypertension…",
+  "patientForm.medications": "Current medications",
+  "patientForm.medicationsPlaceholder": "Metformin, amlodipine…",
+
+  /* row menus */
+  "aria.actionsFor": "Actions for {name}",
 } as const;
 
 export type MessageKey = keyof typeof en;

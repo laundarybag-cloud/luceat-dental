@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import {
   PATIENT_STATUS_META,
-  patientRecords,
   type PatientRecord,
   type PatientStatus,
 } from "@/lib/mock/patients";
@@ -28,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Avatar } from "@/components/ui/avatar";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { PatientFormDialog } from "./patient-form";
+import { usePatients } from "./store";
 import { EmptyState } from "@/components/ui/primitives";
 import {
   Menu,
@@ -70,13 +71,15 @@ export function PatientsRegister() {
   const { t, fmt } = useI18n();
   const router = useRouter();
   const toast = useToast();
+  const { patients, addedThisSession } = usePatients();
   const [query, setQuery] = React.useState("");
   const [status, setStatus] = React.useState("all");
   const [doctor, setDoctor] = React.useState("all");
+  const [formOpen, setFormOpen] = React.useState(false);
 
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return patientRecords.filter((p) => {
+    return patients.filter((p) => {
       if (status !== "all" && p.status !== status) return false;
       if (doctor !== "all" && p.primaryDoctorId !== doctor) return false;
       if (
@@ -89,7 +92,24 @@ export function PatientsRegister() {
         return false;
       return true;
     });
-  }, [query, status, doctor]);
+  }, [patients, query, status, doctor]);
+
+  /**
+   * A patient added this session exists only in React state. The profile route
+   * is rendered on the server from the fixture, so following the link would
+   * 404 — say why instead.
+   */
+  const openProfile = (p: PatientRecord) => {
+    if (addedThisSession.has(p.id)) {
+      toast({
+        tone: "info",
+        title: t("patients.noProfileYet"),
+        detail: t("patients.noProfileYetBody", { name: p.name }),
+      });
+      return;
+    }
+    router.push(`/patients/${p.id}`);
+  };
 
   const activeFilters =
     (status !== "all" ? 1 : 0) + (doctor !== "all" ? 1 : 0) + (query.trim() ? 1 : 0);
@@ -109,7 +129,14 @@ export function PatientsRegister() {
         <span className="flex min-w-0 items-center gap-3">
           <Avatar src={p.avatar} name={p.name} size="sm" />
           <span className="min-w-0">
-            <span className="block truncate font-medium text-ink">{p.name}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-medium text-ink">{p.name}</span>
+              {addedThisSession.has(p.id) && (
+                <span className="shrink-0 rounded-full bg-forest-50 px-1.5 py-0.5 text-[0.6875rem] font-medium leading-4 text-forest-700">
+                  {t("patients.addedNow")}
+                </span>
+              )}
+            </span>
             <span className="block truncate text-[0.75rem] tabular-nums text-ink-faint">
               {t("patients.refAge", {
                 ref: p.ref,
@@ -211,14 +238,14 @@ export function PatientsRegister() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for ${p.name}`}
+              aria-label={t("aria.actionsFor", { name: p.name })}
               onClick={(e) => e.stopPropagation()}
             >
               <MoreHorizontal />
             </Button>
           </MenuTrigger>
           <MenuContent>
-            <MenuItem onClick={() => router.push(`/patients/${p.id}`)}>
+            <MenuItem onClick={() => openProfile(p)}>
               <FileHeart /> {t("patients.openChart")}
             </MenuItem>
             <MenuItem onClick={() => router.push("/appointments")}>
@@ -244,9 +271,9 @@ export function PatientsRegister() {
           <h1 className="text-title text-ink">{t("patients.title")}</h1>
           <p className="text-[0.75rem] text-ink-muted">
             {t("patients.subtitle", {
-              count: fmt.number(patientRecords.length),
+              count: fmt.number(patients.length),
               overdue: fmt.number(
-                patientRecords.filter((p) => p.status === "overdue").length
+                patients.filter((p) => p.status === "overdue").length
               ),
             })}
           </p>
@@ -268,13 +295,7 @@ export function PatientsRegister() {
         <Button
           variant="primary"
           size="md"
-          onClick={() =>
-            toast({
-              tone: "info",
-              title: t("patients.intakeNeedsBackend"),
-              detail: t("patients.intakeNeedsBackendBody"),
-            })
-          }
+          onClick={() => setFormOpen(true)}
         >
           <UserPlus />
           {t("patients.add")}
@@ -329,12 +350,14 @@ export function PatientsRegister() {
         </div>
       </Card>
 
+      <PatientFormDialog open={formOpen} onOpenChange={setFormOpen} />
+
       <Card className="overflow-hidden">
         <DataTable
           rows={rows}
           columns={columns}
           getRowId={(p) => p.id}
-          onRowClick={(p) => router.push(`/patients/${p.id}`)}
+          onRowClick={openProfile}
           caption={t("patients.caption")}
           pageSize={10}
           empty={

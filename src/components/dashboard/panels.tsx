@@ -291,7 +291,7 @@ function AppointmentRow({ appt }: { appt: Appointment }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions for ${appt.patient.name}`}
+            aria-label={t("aria.actionsFor", { name: appt.patient.name })}
             className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
           >
             <MoreHorizontal />

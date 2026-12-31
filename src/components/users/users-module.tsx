@@ -319,7 +319,7 @@ function UsersList() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for ${u.name}`}
+              aria-label={t("aria.actionsFor", { name: u.name })}
               onClick={(e) => e.stopPropagation()}
             >
               <MoreHorizontal />

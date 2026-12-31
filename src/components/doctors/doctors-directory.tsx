@@ -276,7 +276,7 @@ export function DoctorsDirectory() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for ${d.name}`}
+              aria-label={t("aria.actionsFor", { name: d.name })}
               onClick={(e) => e.stopPropagation()}
             >
               <MoreHorizontal />

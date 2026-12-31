@@ -234,7 +234,7 @@ export function ServicesCatalogue() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for ${s.name}`}
+              aria-label={t("aria.actionsFor", { name: s.name })}
               onClick={(e) => e.stopPropagation()}
             >
               <MoreHorizontal />
@@ -388,7 +388,7 @@ export function ServicesCatalogue() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Actions for ${c.name}`}
+                      aria-label={t("aria.actionsFor", { name: c.name })}
                     >
                       <MoreHorizontal />
                     </Button>
