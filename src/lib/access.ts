@@ -16,6 +16,7 @@ export type Role =
   | "super_admin"
   | "clinic_owner"
   | "doctor"
+  | "assistant"
   | "receptionist"
   | "accountant"
   | "ai_manager";
@@ -50,6 +51,11 @@ export const ROLE_META: Record<
     descriptionKey: "role.doctor.description",
     chip: "bg-status-checkedin-bg text-status-checkedin",
   },
+  assistant: {
+    labelKey: "role.assistant",
+    descriptionKey: "role.assistant.description",
+    chip: "bg-status-checkedin-bg text-status-checkedin",
+  },
   receptionist: {
     labelKey: "role.receptionist",
     descriptionKey: "role.receptionist.desc2",
@@ -78,6 +84,14 @@ const MATRIX: Record<Role, Permission[]> = {
     "records.audit.view",
     "billing.view",
     "schedule.manage",
+  ],
+  // The chairside assistant reads and nothing else. This matches what the
+  // database grants: can_write_clinical() in 002 names only owner and
+  // dentist, so an Add note button here would be a button the server
+  // refuses. The interface should not offer what the rules forbid.
+  assistant: [
+    "records.view",
+    "records.documents.view",
   ],
   clinic_owner: [
     "records.view",
@@ -113,6 +127,7 @@ export const ROLES: Role[] = [
   "super_admin",
   "clinic_owner",
   "doctor",
+  "assistant",
   "receptionist",
   "accountant",
   "ai_manager",

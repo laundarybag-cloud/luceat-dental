@@ -338,13 +338,27 @@ export const ar: Record<MessageKey, string> = {
   "role.dentist": "طبيب أسنان",
   "role.assistant": "مساعد طبيب",
   "role.receptionist": "موظف استقبال",
+  "auth.title": "Luceat Dental",
+  "auth.subtitle": "سجّل دخولك للعيادة.",
+  "auth.email": "البريد الإلكتروني",
+  "auth.password": "كلمة المرور",
+  "auth.signIn": "دخول",
+  "auth.signingIn": "جارٍ الدخول…",
+  "auth.signOut": "خروج",
+  "auth.failed": "البريد أو كلمة المرور غير صحيحة.",
+  "auth.notStaff.title": "هذا الحساب ليس ضمن طاقم العيادة.",
+  "auth.notStaff.body":
+    "الحساب موجود، لكن لم يُربط به أحد من العيادة. يُضيف المالك الموظفين من وحدة المستخدمين.",
+  "auth.loading": "نتحقق من هويتك…",
+  "auth.demoBadge": "بيانات تجريبية",
+  "auth.demoNote": "لا توجد قاعدة بيانات متصلة، فكل رقم هنا بيان تجريبي.",
   "role.accountant": "محاسب",
   "role.super_admin.description":
     "إدارة المنصة والتدقيق. يمكنه قراءة السجلات الإكلينيكية لا كتابتها.",
   "role.clinic_owner.description": "صلاحية كاملة على الجانبين الإكلينيكي والمالي لهذه العيادة.",
   "role.dentist.description": "المخططات والملاحظات والتشخيصات لمرضاه الذين يعالجهم.",
   "role.assistant.description":
-    "يساعد الطبيب على الكرسي: يقرأ السجلات ويضيف ملاحظات.",
+    "يساعد الطبيب على الكرسي: يقرأ السجلات ولا يكتب فيها.",
   "role.receptionist.description":
     "يدير الاستقبال: الحجز والفوترة، دون تفاصيل إكلينيكية.",
   "role.accountant.description": "الفواتير والمدفوعات والتقارير المالية فقط.",

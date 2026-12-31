@@ -335,6 +335,20 @@ export const en = {
   "role.dentist": "Dentist",
   "role.assistant": "Dental Assistant",
   "role.receptionist": "Receptionist",
+  "auth.title": "Luceat Dental",
+  "auth.subtitle": "Sign in to the clinic.",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.signIn": "Sign in",
+  "auth.signingIn": "Signing in…",
+  "auth.signOut": "Sign out",
+  "auth.failed": "That email and password did not match.",
+  "auth.notStaff.title": "This login is not on the clinic's staff list.",
+  "auth.notStaff.body":
+    "The account exists, but nobody at the clinic has been linked to it. An owner adds staff from the Users module.",
+  "auth.loading": "Checking who you are…",
+  "auth.demoBadge": "Demo data",
+  "auth.demoNote": "No database is connected, so every figure here is a fixture.",
   "role.accountant": "Accountant",
   "role.super_admin.description":
     "Platform administration and auditing. Can read clinical records but not author them.",
@@ -342,7 +356,7 @@ export const en = {
   "role.dentist.description":
     "Charts, notes and diagnoses for the patients they treat.",
   "role.assistant.description":
-    "Supports the clinician at the chair: can read records and add notes.",
+    "Supports the clinician at the chair: reads records, authors nothing.",
   "role.receptionist.description":
     "Runs the front desk: scheduling and billing, no clinical detail.",
   "role.accountant.description": "Invoices, payments and financial reporting only.",

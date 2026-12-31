@@ -24,6 +24,8 @@ export type Matrix = Record<Role, Permission[]>;
 const RoleContext = React.createContext<{
   role: Role;
   setRole: (role: Role) => void;
+  /** True when the role came from a staff row, so it cannot be switched. */
+  roleLocked: boolean;
   can: (permission: Permission) => boolean;
   /** The live matrix. Module 12 edits this and every gate follows. */
   matrix: Matrix;
@@ -42,19 +44,42 @@ export function useRole() {
 const defaultMatrix = (): Matrix =>
   Object.fromEntries(ROLES.map((r) => [r, [...permissionsFor(r)]])) as Matrix;
 
-export function RoleProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRoleState] = React.useState<Role>("clinic_owner");
+export function RoleProvider({
+  children,
+  /**
+   * Set once somebody has signed in: their role comes from their staff row
+   * and is not theirs to change. A receptionist cannot decide to be the
+   * owner, and the database would refuse them even if the menu let them
+   * try. When absent the demo switcher works as it always has.
+   */
+  lockedRole,
+}: {
+  children: React.ReactNode;
+  lockedRole?: Role;
+}) {
+  const [role, setRoleState] = React.useState<Role>(
+    lockedRole ?? "clinic_owner"
+  );
   const [matrix, setMatrix] = React.useState<Matrix>(defaultMatrix);
 
   React.useEffect(() => {
+    if (lockedRole) {
+      setRoleState(lockedRole);
+      return;
+    }
     const stored = window.localStorage.getItem("luceat:role") as Role | null;
     if (stored && ROLES.includes(stored)) setRoleState(stored);
-  }, []);
+  }, [lockedRole]);
 
-  const setRole = React.useCallback((next: Role) => {
-    window.localStorage.setItem("luceat:role", next);
-    setRoleState(next);
-  }, []);
+  const setRole = React.useCallback(
+    (next: Role) => {
+      // Refused rather than ignored, so a caller cannot believe it worked.
+      if (lockedRole) return;
+      window.localStorage.setItem("luceat:role", next);
+      setRoleState(next);
+    },
+    [lockedRole]
+  );
 
   const setPermission = React.useCallback(
     (target: Role, permission: Permission, allowed: boolean) => {
@@ -88,6 +113,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
     () => ({
       role,
       setRole,
+      roleLocked: Boolean(lockedRole),
       // Reads the live matrix, not the shipped constant, so editing a
       // permission in Module 12 immediately changes what every gate allows.
       can: (p: Permission) => matrix[role].includes(p),
@@ -96,7 +122,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       resetMatrix,
       matrixEdited,
     }),
-    [role, setRole, matrix, setPermission, resetMatrix, matrixEdited]
+    [role, setRole, lockedRole, matrix, setPermission, resetMatrix, matrixEdited]
   );
 
   return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;

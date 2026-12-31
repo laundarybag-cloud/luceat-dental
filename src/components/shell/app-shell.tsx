@@ -9,11 +9,53 @@ import { LocaleProvider } from "@/components/i18n/locale-context";
 import { TooltipProvider } from "@/components/ui/primitives";
 import { ToastProvider } from "@/components/ui/toast";
 import { RoleProvider } from "@/components/access/role-context";
+import { AuthProvider, useAuth } from "@/components/auth/auth-context";
+import {
+  SignInScreen,
+  NotStaffScreen,
+  CheckingScreen,
+} from "@/components/auth/sign-in";
 import { NotificationProvider } from "@/components/notifications/notification-context";
 import { PatientsProvider } from "@/components/patients/store";
 import { AdminStoresProvider } from "./admin-stores";
 
+/**
+ * Decides whether to show the clinic at all.
+ *
+ * In demo mode it shows it, as it always did. With a database configured it
+ * shows a sign-in screen first, and hands the role from the staff row to
+ * RoleProvider so every permission gate in the app follows what the
+ * database would actually allow, rather than a menu choice.
+ */
+function Gate({ children }: { children: React.ReactNode }) {
+  const { status, staff } = useAuth();
+
+  if (status === "loading") return <CheckingScreen />;
+  if (status === "signed-out") return <SignInScreen />;
+  if (status === "not-staff") return <NotStaffScreen />;
+
+  return (
+    <RoleProvider lockedRole={staff?.uiRole}>
+      <ShellChrome>{children}</ShellChrome>
+    </RoleProvider>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <LocaleProvider>
+      <TooltipProvider delayDuration={200}>
+        <ToastProvider>
+          <AuthProvider>
+            <Gate>{children}</Gate>
+          </AuthProvider>
+        </ToastProvider>
+      </TooltipProvider>
+    </LocaleProvider>
+  );
+}
+
+function ShellChrome({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
@@ -44,10 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <LocaleProvider>
-    <TooltipProvider delayDuration={200}>
-      <ToastProvider>
-      <RoleProvider>
+    <>
       <NotificationProvider>
       <PatientsProvider>
       <AdminStoresProvider>
@@ -75,9 +114,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </AdminStoresProvider>
       </PatientsProvider>
       </NotificationProvider>
-      </RoleProvider>
-      </ToastProvider>
-    </TooltipProvider>
-    </LocaleProvider>
+    </>
   );
 }
