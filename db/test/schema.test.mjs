@@ -17,7 +17,11 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 
 const db = await PGlite.create({ extensions: { btree_gist, pgcrypto } });
-await db.exec(readFileSync(new URL('../001_core.sql', import.meta.url), 'utf8'));
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+await db.exec(read('001_core.sql'));
+// 007 changes how the opening-hours trigger reads a time, so the rules
+// this file checks are only the real ones with it applied.
+await db.exec(read('007_branch_timezone.sql'));
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra='') => { cond ? pass++ : fail++; console.log(`${cond?'  ok  ':'  FAIL'}  ${name}${extra?' — '+extra:''}`); };
@@ -36,8 +40,12 @@ const accepts = async (name, sql) => {
 
 // ---- fixtures ----
 await db.exec(`
-  INSERT INTO branches (id, name) VALUES
-    ('11111111-1111-1111-1111-111111111111','Maadi');
+  -- This branch is deliberately on UTC so that every case below can go on
+  -- saying what it means: '13:45' is 13:45 at the clinic. The branch that
+  -- is actually in Cairo is in the time zone section at the end, which is
+  -- where the difference between the two is the point.
+  INSERT INTO branches (id, name, timezone) VALUES
+    ('11111111-1111-1111-1111-111111111111','Maadi','UTC');
   INSERT INTO chairs (id, branch_id, name) VALUES
     ('22222222-2222-2222-2222-222222222221','11111111-1111-1111-1111-111111111111','Operatory 1'),
     ('22222222-2222-2222-2222-222222222222','11111111-1111-1111-1111-111111111111','Operatory 2');
@@ -154,6 +162,85 @@ await refuses('a refund recorded as positive', `INSERT INTO payments (invoice_id
 await accepts('a refund as a negative amount',  `INSERT INTO payments (invoice_id,patient_id,amount,method,is_refund) VALUES ('66666666-6666-6666-6666-666666666661',${P1},-50,'cash',true)`);
 const bal = await db.query(`SELECT total,received,outstanding FROM invoice_balances WHERE invoice_id='66666666-6666-6666-6666-666666666661'`);
 ok('the balance adds up', Number(bal.rows[0].outstanding)===100, JSON.stringify(bal.rows[0]));
+
+// A branch in Cairo, opening 09:00–17:00 the way the receptionist says it.
+// Every booking below is written in UTC, because that is what arrives from
+// a browser, and the question each one asks is whether the database agrees
+// about what time it is at the clinic.
+//
+// Before 007 this whole section would have been two hours out: the trigger
+// compared a UTC clock against hours written in Cairo wall time, so it
+// refused the morning and allowed the evening.
+console.log('\n== what time it is at the branch ==');
+await db.exec(`
+  INSERT INTO branches (id, name, timezone) VALUES
+    ('11111111-1111-1111-1111-11111111cafe','Heliopolis','Africa/Cairo');
+  INSERT INTO chairs (id, branch_id, name) VALUES
+    ('22222222-2222-2222-2222-22222222cafe','11111111-1111-1111-1111-11111111cafe','Cairo chair');
+  -- Mondays, 09:00 to 17:00 local
+  INSERT INTO opening_sessions (branch_id, weekday, opens_at, closes_at) VALUES
+    ('11111111-1111-1111-1111-11111111cafe',1,'09:00','17:00');
+`);
+const CB = "'11111111-1111-1111-1111-11111111cafe'";
+const CC = "'22222222-2222-2222-2222-22222222cafe'";
+let cairoId = 0;
+const cairo = (from, to) =>
+  `INSERT INTO appointments (id,patient_id,dentist_id,chair_id,branch_id,starts_at,ends_at)
+   VALUES ('88888888-0000-0000-0000-${String(++cairoId).padStart(12,'0')}',
+           ${P1},${D1},${CC},${CB},'${from}','${to}')`;
+
+// Winter: Cairo is UTC+2. 2027-01-04 is a Monday.
+await accepts('10:00 Cairo in January (08:00Z), inside 09:00–17:00',
+  cairo('2027-01-04 08:00Z','2027-01-04 08:30Z'));
+await refuses('08:00 Cairo in January (06:00Z), before opening',
+  cairo('2027-01-04 06:00Z','2027-01-04 06:30Z'), 'outside opening hours');
+await refuses('18:00 Cairo in January (16:00Z), after closing',
+  cairo('2027-01-04 16:00Z','2027-01-04 16:30Z'), 'outside opening hours');
+// 16:00Z would have been accepted before 007, and 08:00Z refused. If this
+// section ever passes with the old trigger, it is testing nothing.
+
+// Summer: Cairo is UTC+3, so the same wall-clock hour is a different
+// instant. This is the case a hard-coded '+02' would get wrong, which is
+// why the column holds a zone name and not an offset. 2027-07-05 is a Monday.
+await accepts('10:00 Cairo in July (07:00Z), summer time',
+  cairo('2027-07-05 07:00Z','2027-07-05 07:30Z'));
+await refuses('08:30 Cairo in July (05:30Z), still before opening',
+  cairo('2027-07-05 05:30Z','2027-07-05 06:00Z'), 'outside opening hours');
+
+// The two branches disagree about what time it is, in one database.
+await accepts('the UTC branch still books its own 10:00 as 10:00Z',
+  appt('88888888-0000-0000-0000-000000009001',P1,D2,C2,'2026-11-16 10:00Z','2026-11-16 10:30Z'));
+
+// Two branches, two zones, one database. Run on the real server this case
+// first came back refused as a clinician double-booking, because the same
+// dentist was already booked at the Cairo branch for that very instant —
+// which is correct, and a reminder that a dentist cannot be in two cities
+// at once. Hence a dentist of their own here, so the case tests the hours
+// and nothing else.
+await db.exec(`
+  INSERT INTO branches (id,name,timezone) VALUES
+    ('11111111-1111-1111-1111-11111111dabe','Dubai','Asia/Dubai');
+  INSERT INTO chairs (id,branch_id,name) VALUES
+    ('22222222-2222-2222-2222-22222222dabe','11111111-1111-1111-1111-11111111dabe','Dubai chair');
+  INSERT INTO staff (id,full_name,role) VALUES
+    ('33333333-3333-3333-3333-33333333dabe','Dr Dubai','dentist');
+  INSERT INTO opening_sessions (branch_id,weekday,opens_at,closes_at) VALUES
+    ('11111111-1111-1111-1111-11111111dabe',1,'09:00','17:00');
+`);
+await accepts('Dubai reads the same 08:00Z as 12:00, which is inside its hours',
+  `INSERT INTO appointments (patient_id,dentist_id,chair_id,branch_id,starts_at,ends_at)
+   VALUES (${P1},'33333333-3333-3333-3333-33333333dabe',
+           '22222222-2222-2222-2222-22222222dabe','11111111-1111-1111-1111-11111111dabe',
+           '2027-01-11 08:00Z','2027-01-11 08:30Z')`);
+await refuses('Dubai reads 14:00Z as 18:00, which is after it closed',
+  `INSERT INTO appointments (patient_id,dentist_id,chair_id,branch_id,starts_at,ends_at)
+   VALUES (${P1},'33333333-3333-3333-3333-33333333dabe',
+           '22222222-2222-2222-2222-22222222dabe','11111111-1111-1111-1111-11111111dabe',
+           '2027-01-11 14:00Z','2027-01-11 14:30Z')`, 'outside opening hours');
+
+await refuses('a branch cannot be given a zone that does not exist',
+  `UPDATE branches SET timezone='Africa/Qahira' WHERE id=${CB}`,
+  'is not a time zone name');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -23,6 +23,7 @@ await db.exec(read('../003_supabase_defaults.sql'));
 await db.exec(read('../004_function_search_path.sql'));
 await db.exec(read('../005_definer_function_access.sql'));
 await db.exec(read('../006_rls_on_reference_tables.sql'));
+await db.exec(read('../007_branch_timezone.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
@@ -38,7 +39,11 @@ const ID = { owner:'aaaaaaaa-0000-0000-0000-000000000001',
              leaver:'aaaaaaaa-0000-0000-0000-000000000006' };
 
 await db.exec(`
-  INSERT INTO branches (id,name) VALUES ('${B}','Maadi');
+  -- Spelled out rather than left to the default, because the booking
+  -- times below are written in UTC and read in Cairo: 10:00Z is 12:00 at
+  -- the clinic. That is the whole point of 007 and not a thing to leave
+  -- to a reader's assumption.
+  INSERT INTO branches (id,name,timezone) VALUES ('${B}','Maadi','Africa/Cairo');
   INSERT INTO chairs (id,branch_id,name) VALUES ('${CH}','${B}','Operatory 1');
   INSERT INTO opening_sessions (branch_id,weekday,opens_at,closes_at)
     VALUES ('${B}',1,'09:00','21:00');
