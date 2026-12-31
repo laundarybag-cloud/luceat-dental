@@ -20,6 +20,9 @@ await db.exec(read('_supabase_stub.sql'));
 await db.exec(read('../001_core.sql'));
 await db.exec(read('../002_auth_and_policies.sql'));
 await db.exec(read('../003_supabase_defaults.sql'));
+await db.exec(read('../004_function_search_path.sql'));
+await db.exec(read('../005_definer_function_access.sql'));
+await db.exec(read('../006_rls_on_reference_tables.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
