@@ -18,7 +18,6 @@ import {
   type PatientRecord,
   type PatientStatus,
 } from "@/lib/mock/patients";
-import { doctorById } from "@/lib/mock/clinic";
 import { patientBalance } from "@/lib/mock/billing";
 import { formatTime } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
@@ -39,6 +38,7 @@ import {
 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
+import { useClinician } from "./clinicians";
 import { getLocale, LOCALE_META } from "@/lib/i18n/locale";
 import { ageOf } from "@/lib/age";
 
@@ -73,10 +73,28 @@ export function PatientsRegister() {
   const router = useRouter();
   const toast = useToast();
   const { patients, addedThisSession, live, error } = usePatients();
+  const clinician = useClinician();
   const [query, setQuery] = React.useState("");
   const [status, setStatus] = React.useState("all");
   const [doctor, setDoctor] = React.useState("all");
   const [formOpen, setFormOpen] = React.useState(false);
+
+  // Built from the clinicians the register's own patients are actually
+  // under, rather than a fixed list. A filter that offers six names the
+  // clinic has never employed narrows the list to nothing and leaves the
+  // user wondering where their patients went.
+  const clinicianFilters = React.useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const p of patients) {
+      const id = p.primaryDoctorId;
+      if (!id || seen.has(id)) continue;
+      const c = clinician(id);
+      if (c) seen.set(id, c.name);
+    }
+    return [...seen]
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([value, label]) => ({ value, label }));
+  }, [patients, clinician]);
 
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -165,9 +183,9 @@ export function PatientsRegister() {
       id: "doctor",
       header: t("patients.primaryClinician"),
       hideBelow: "xl",
-      sortBy: (p) => doctorById(p.primaryDoctorId)?.name ?? "",
+      sortBy: (p) => clinician(p.primaryDoctorId)?.name ?? "",
       cell: (p) => {
-        const d = doctorById(p.primaryDoctorId);
+        const d = clinician(p.primaryDoctorId);
         return d ? (
           <span className="flex items-center gap-2">
             <Avatar src={d.avatar} name={d.name} size="xs" />
@@ -332,17 +350,7 @@ export function PatientsRegister() {
             ariaLabel={t("aria.filterByPrimaryClinician")}
             options={[
               { value: "all", label: t("appt.allClinicians") },
-              ...[
-                "d1",
-                "d2",
-                "d3",
-                "d4",
-                "d5",
-                "d6",
-              ].map((id) => ({
-                value: id,
-                label: doctorById(id)?.name ?? id,
-              })),
+              ...clinicianFilters,
             ]}
           />
         </div>

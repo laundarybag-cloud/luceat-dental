@@ -42,6 +42,7 @@ import { Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { fmtDate } from "./patients-register";
 import { useI18n } from "@/components/i18n/locale-context";
+import { useClinician } from "./clinicians";
 import { ageOf } from "@/lib/age";
 import { pickText } from "@/lib/mock/localize";
 import { CHAIR_AR } from "@/lib/mock/content-ar";
@@ -98,7 +99,8 @@ export function OverviewTab({
   appointments: Appointment[];
 }) {
   const { t, fmt } = useI18n();
-  const doctor = doctorById(patient.primaryDoctorId);
+  const clinician = useClinician();
+  const doctor = clinician(patient.primaryDoctorId);
   const openInvoices = invoicesForPatient(patient.id).filter(
     (i) => !i.refund && balanceOf(i) > 0
   ).length;

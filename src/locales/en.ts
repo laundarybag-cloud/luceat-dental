@@ -1460,6 +1460,7 @@ export const en = {
   /* explanatory notes — records, chart and audit */
   "users.matrixNotProtection": "This matrix governs what the interface shows. It becomes a security boundary only once the backend checks the same permissions on every request — until then, treat it as configuration, not protection.",
   "users.sampleHistoryNote": "This sample history is illustrative. Real entries are written server-side and cannot be edited or deleted from this screen.",
+  "pt.liveRecordNote": "A record in the clinic's own database. Clinical sections stay empty until those parts of the system are connected, and no entry here constitutes a diagnosis.",
   "pt.sampleRecordNote": "Sample clinical record held in this browser session. Nothing is stored or transmitted, and no entry here constitutes a diagnosis.",
   "chart.pickAnyTooth": "Pick any tooth in the arch to see its history and record a finding.",
   "records.accessLogged": "Every access to a clinical record is logged. This sample log is illustrative; real entries are written server-side.",
@@ -1745,6 +1746,7 @@ export const en = {
 
   /* patient profile route */
   "patients.gone.title": "No such patient",
+  "patients.gone.bodyLive": "No patient is registered under this number. The link may be out of date, or the record may have been archived.",
   "patients.gone.body": "No patient is registered under this reference. If they were added in an earlier session, reloading the page cleared them.",
   "patients.gone.back": "Back to the register",
   "patients.sessionOnly.title": "Added in this session",

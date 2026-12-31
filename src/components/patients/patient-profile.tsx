@@ -36,6 +36,8 @@ import {
   TreatmentPlansTab,
 } from "./profile-tabs";
 import { useI18n } from "@/components/i18n/locale-context";
+import { dbConfigured } from "@/lib/db/client";
+import { useClinician } from "./clinicians";
 import type { MessageKey } from "@/lib/i18n";
 import { ageOf } from "@/lib/age";
 
@@ -61,7 +63,8 @@ export function PatientProfile({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const [chart, setChart] = React.useState<ToothRecord[]>(patient.chart);
-  const doctor = doctorById(patient.primaryDoctorId);
+  const clinician = useClinician();
+  const doctor = clinician(patient.primaryDoctorId);
   const meta = PATIENT_STATUS_META[patient.status];
   // Must match what the Clinical alerts panel actually lists, medications
   // included — a header saying "0 alerts" above a listed drug is a lie.
@@ -231,7 +234,7 @@ export function PatientProfile({
       </Tabs>
 
       <p className="text-[0.75rem] text-ink-muted">
-        {t("pt.sampleRecordNote")}
+        {t(dbConfigured ? "pt.liveRecordNote" : "pt.sampleRecordNote")}
       </p>
     </div>
   );

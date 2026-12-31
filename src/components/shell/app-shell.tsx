@@ -17,6 +17,7 @@ import {
 } from "@/components/auth/sign-in";
 import { NotificationProvider } from "@/components/notifications/notification-context";
 import { PatientsProvider } from "@/components/patients/store";
+import { CliniciansProvider } from "@/components/patients/clinicians";
 import { AdminStoresProvider } from "./admin-stores";
 
 /**
@@ -89,6 +90,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
     <>
       <NotificationProvider>
       <PatientsProvider>
+        <CliniciansProvider>
       <AdminStoresProvider>
       <Sidebar
         collapsed={collapsed}
@@ -112,6 +114,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
       </div>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
       </AdminStoresProvider>
+        </CliniciansProvider>
       </PatientsProvider>
       </NotificationProvider>
     </>

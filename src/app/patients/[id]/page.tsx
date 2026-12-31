@@ -22,7 +22,16 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const patient = patientById(id);
+
+  // Only the fixture is readable from the server, so with a database
+  // connected this would put an invented patient's name in the tab and in
+  // the browser's history for a record the clinic does not have.
+  const live = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+  const patient = live ? undefined : patientById(id);
+
   return {
     title: patient
       ? `${patient.name} — Luceat Dental`

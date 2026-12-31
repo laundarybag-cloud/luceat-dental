@@ -8,6 +8,7 @@ import type { PatientRecord } from "@/lib/mock/patients";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/components/i18n/locale-context";
+import { dbConfigured } from "@/lib/db/client";
 import { usePatientLookup } from "./store";
 import { PatientProfile } from "./patient-profile";
 
@@ -24,6 +25,15 @@ import { PatientProfile } from "./patient-profile";
  * must agree, and they cannot: the server has the fixture and the client has
  * the session. Painting the server's answer first would flash "no such
  * patient" at someone who just registered one.
+ *
+ * The fixture fallback is refused outright once a database is configured.
+ * The server renders this route from the fixture either way, so without that
+ * refusal /patients/pt1 draws a complete invented record -- a named person,
+ * a diagnosis, a prescription, an outstanding balance -- inside a clinical
+ * system whose register correctly says it holds nobody. There is no way for
+ * whoever opens that link to tell it is not a patient of theirs. Showing
+ * nobody is the only honest answer when the clinic's own records are what
+ * the app is reading.
  */
 export function PatientProfileRoute({
   id,
@@ -42,7 +52,7 @@ export function PatientProfileRoute({
 
   if (!mounted) return null;
 
-  const patient = lookup(id) ?? fallback;
+  const patient = lookup(id) ?? (dbConfigured ? undefined : fallback);
 
   if (!patient) {
     return (
@@ -51,7 +61,7 @@ export function PatientProfileRoute({
         <div className="space-y-1">
           <p className="font-semibold text-ink">{t("patients.gone.title")}</p>
           <p className="mx-auto max-w-sm text-small text-ink-muted">
-            {t("patients.gone.body")}
+            {t(dbConfigured ? "patients.gone.bodyLive" : "patients.gone.body")}
           </p>
         </div>
         <Button asChild variant="secondary" size="sm">
