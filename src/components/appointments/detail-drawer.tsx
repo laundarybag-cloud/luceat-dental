@@ -18,8 +18,11 @@ import {
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n";
 import { doctorById } from "@/lib/mock/clinic";
-import { doctorProfileById } from "@/lib/mock/doctors";
-import { serviceById } from "@/lib/mock/schedule";
+import {
+  useDoctorLookup,
+  useServiceLookup,
+} from "@/components/shell/admin-stores";
+
 import {
   availableSlots,
   dayKey,
@@ -94,6 +97,8 @@ export function AppointmentDrawer({
   onEdit: (a: Appointment) => void;
 }) {
   const { t, fmt } = useI18n();
+  const lookupDoctor = useDoctorLookup();
+  const lookupService = useServiceLookup();
   const { appointments, setStatus, reschedule, restore } = useAppointments();
   const toast = useToast();
   const [rescheduling, setRescheduling] = React.useState(false);
@@ -109,7 +114,7 @@ export function AppointmentDrawer({
 
   const slots = React.useMemo(() => {
     if (!appt || !rescheduling) return [];
-    const profile = doctorProfileById(appt.doctorId);
+    const profile = lookupDoctor(appt.doctorId);
     return availableSlots(
       appointments,
       appt.doctorId,
@@ -119,12 +124,12 @@ export function AppointmentDrawer({
       profile?.schedule,
       profile?.name
     );
-  }, [appointments, appt, rescheduling]);
+  }, [appointments, appt, lookupDoctor, rescheduling]);
 
   if (!appt) return null;
 
   const doctor = doctorById(appt.doctorId);
-  const service = appt.serviceId ? serviceById(appt.serviceId) : undefined;
+  const service = appt.serviceId ? lookupService(appt.serviceId) : undefined;
   const next = NEXT_STATUS[appt.status];
 
   const advance = () => {

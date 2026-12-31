@@ -28,6 +28,31 @@ export const useDoctorsStore = () => use(DoctorsCtx, "useDoctorsStore");
 export const useServicesStore = () => use(ServicesCtx, "useServicesStore");
 export const useUsersStore = () => use(UsersCtx, "useUsersStore");
 
+/**
+ * Session-aware id lookups.
+ *
+ * The fixture's own `doctorProfileById` / `catalogueById` cannot see a record
+ * added this session, so anything that resolves an id — the appointment grid,
+ * the detail drawer, an invoice line — would get `undefined` for a booking
+ * made against one. Several of those call sites assert non-null, so this is
+ * the difference between a new clinician working and the page throwing.
+ */
+export function useDoctorLookup() {
+  const { items } = useDoctorsStore();
+  return React.useCallback(
+    (id: string) => items.find((d) => d.id === id),
+    [items]
+  );
+}
+
+export function useServiceLookup() {
+  const { items } = useServicesStore();
+  return React.useCallback(
+    (id: string) => items.find((s) => s.id === id),
+    [items]
+  );
+}
+
 export function AdminStoresProvider({
   children,
 }: {

@@ -7,6 +7,7 @@
  */
 import type { Doctor } from "@/lib/types";
 import { doctors as baseDoctors } from "./clinic";
+import { mergeRecord } from "./localize";
 import { getLocale, LOCALE_META } from "../i18n/locale";
 import type { MessageKey } from "../i18n";
 
@@ -211,12 +212,20 @@ const PROFILE_DATA: Record<
   },
 };
 
-export const doctorProfiles: DoctorProfile[] = baseDoctors.map((d, i) => ({
-  ...d,
-  ref: `DR-${String(201 + i).padStart(3, "0")}`,
-  bio: BIOS[d.id],
-  ...PROFILE_DATA[d.id],
-}));
+/**
+ * Profiles are derived from the clinic list, which carries getters for the
+ * localized `room` and `specialty`. Spreading it here froze both in English
+ * at import, so every screen reading a profile had to re-translate them by
+ * hand — and the appointment grid, which did not, showed "Operatory 1" beside
+ * Arabic text. mergeRecord keeps the getters.
+ */
+export const doctorProfiles: DoctorProfile[] = baseDoctors.map((d, i) =>
+  mergeRecord<DoctorProfile>(d as DoctorProfile, {
+    ref: `DR-${String(201 + i).padStart(3, "0")}`,
+    bio: BIOS[d.id],
+    ...PROFILE_DATA[d.id],
+  })
+);
 
 export const doctorProfileById = (id: string) =>
   doctorProfiles.find((d) => d.id === id);

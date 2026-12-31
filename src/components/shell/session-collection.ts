@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { mergeRecord } from "@/lib/mock/localize";
 
 /**
  * Session state for a fixture-backed list.
@@ -13,32 +14,7 @@ import * as React from "react";
  * `mergeRecord` below.
  */
 
-/**
- * Apply a patch without flattening the record.
- *
- * Catalogue and service records carry *getters* for their localized fields
- * (see lib/mock/localize.ts) — spreading one copies whatever the getter
- * returns right now and freezes that language in. So copy the property
- * descriptors instead, and define the patched keys as plain values. Only the
- * fields the form actually edited stop following the language, which is
- * correct: a name typed in Arabic is that name, not a translation of one.
- */
-export function mergeRecord<T extends object>(base: T, patch: Partial<T>): T {
-  const out = Object.create(
-    Object.getPrototypeOf(base) as object
-  ) as T;
-  Object.defineProperties(out, Object.getOwnPropertyDescriptors(base));
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined) continue;
-    Object.defineProperty(out, key, {
-      value,
-      writable: true,
-      enumerable: true,
-      configurable: true,
-    });
-  }
-  return out;
-}
+export { mergeRecord } from "@/lib/mock/localize";
 
 /**
  * Only the fields the form actually changed.

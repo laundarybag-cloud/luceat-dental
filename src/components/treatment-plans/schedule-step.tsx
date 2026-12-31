@@ -9,8 +9,12 @@ import {
   Info,
 } from "lucide-react";
 import type { TreatmentStep } from "@/lib/mock/patients";
-import { doctorProfileById, doctorProfiles } from "@/lib/mock/doctors";
-import { serviceById, weekAppointments } from "@/lib/mock/schedule";
+import {
+  useDoctorLookup,
+  useDoctorsStore,
+  useServiceLookup,
+} from "@/components/shell/admin-stores";
+import { weekAppointments } from "@/lib/mock/schedule";
 import { catalogueById } from "@/lib/mock/catalogue";
 import {
   availableSlots,
@@ -49,6 +53,9 @@ export function ScheduleStepDialog({
   onScheduled: (stepId: string, startISO: string, doctorId: string) => void;
 }) {
   const { t, fmt } = useI18n();
+  const lookupDoctor = useDoctorLookup();
+  const lookupService = useServiceLookup();
+  const { items: sessionDoctors } = useDoctorsStore();
   const toast = useToast();
   const [doctorId, setDoctorId] = React.useState(defaultDoctorId);
   const [date, setDate] = React.useState("2026-11-23");
@@ -58,30 +65,30 @@ export function ScheduleStepDialog({
     if (!step) return;
     // The plan's own clinician may not provide this particular treatment —
     // fall back to one who does rather than preselecting an invalid option.
-    const planDoctor = doctorProfileById(defaultDoctorId);
+    const planDoctor = lookupDoctor(defaultDoctorId);
     const providesIt =
       planDoctor?.status === "active" &&
       planDoctor.serviceIds.includes(step.serviceId);
-    const fallback = doctorProfiles.find(
+    const fallback = sessionDoctors.find(
       (d) => d.status === "active" && d.serviceIds.includes(step.serviceId)
     );
     setDoctorId(providesIt ? defaultDoctorId : (fallback?.id ?? ""));
     setDate("2026-11-23");
     setTime("");
-  }, [step, defaultDoctorId]);
+  }, [step, defaultDoctorId, lookupDoctor, sessionDoctors]);
 
-  const service = step ? serviceById(step.serviceId) : undefined;
+  const service = step ? lookupService(step.serviceId) : undefined;
   const entry = step ? catalogueById(step.serviceId) : undefined;
   const durationMin = service?.durationMin ?? 30;
-  const profile = doctorProfileById(doctorId);
+  const profile = lookupDoctor(doctorId);
 
   // Only clinicians who actually provide this treatment.
   const eligible = React.useMemo(
     () =>
-      doctorProfiles.filter(
+      sessionDoctors.filter(
         (d) => !step || d.serviceIds.includes(step.serviceId)
       ),
-    [step]
+    [step, sessionDoctors]
   );
 
   const slots = React.useMemo(() => {
@@ -176,10 +183,10 @@ export function ScheduleStepDialog({
             <Field
               label={t("appt.form.clinician")}
               hint={
-                eligible.length < doctorProfiles.length
+                eligible.length < sessionDoctors.length
                   ? t("plans.providesThis", {
                       eligible: String(eligible.length),
-                      total: String(doctorProfiles.length),
+                      total: String(sessionDoctors.length),
                     })
                   : undefined
               }

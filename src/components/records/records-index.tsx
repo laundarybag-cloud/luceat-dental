@@ -11,7 +11,8 @@ import {
   Sparkles,
   Stethoscope,
 } from "lucide-react";
-import { patientRecords } from "@/lib/mock/patients";
+import { usePatients } from "@/components/patients/store";
+import type { PatientRecord } from "@/lib/mock/patients";
 import { clinicalRecords, recordFor } from "@/lib/mock/records";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -25,7 +26,7 @@ import { RoleSwitcher } from "@/components/access/role-context";
 import { AccessGate, EnforcementNotice } from "./access-gate";
 import { useI18n } from "@/components/i18n/locale-context";
 
-type Row = (typeof patientRecords)[number];
+type Row = PatientRecord;
 
 function Flag({
   icon,
@@ -68,13 +69,14 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
 
 export function RecordsIndex() {
   const { t, fmt } = useI18n();
+  const { patients: sessionPatients } = usePatients();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState("all");
 
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return patientRecords.filter((p) => {
+    return sessionPatients.filter((p) => {
       const rec = recordFor(p.id);
       if (filter === "allergies" && p.allergies.length === 0) return false;
       if (filter === "suggestions" && !rec?.suggestions.length) return false;
@@ -85,9 +87,9 @@ export function RecordsIndex() {
         return false;
       return true;
     });
-  }, [query, filter]);
+  }, [sessionPatients, query, filter]);
 
-  const withAllergies = patientRecords.filter((p) => p.allergies.length).length;
+  const withAllergies = sessionPatients.filter((p) => p.allergies.length).length;
   const pendingSuggestions = clinicalRecords.filter(
     (r) => r.suggestions.length
   ).length;
@@ -231,7 +233,7 @@ export function RecordsIndex() {
           <h1 className="text-title text-ink">{t("records.title")}</h1>
           <p className="text-[0.75rem] text-ink-muted">
             {t("records.subtitle", {
-              count: fmt.number(patientRecords.length),
+              count: fmt.number(sessionPatients.length),
             })}
           </p>
         </div>
@@ -245,7 +247,7 @@ export function RecordsIndex() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat
               label={t("records.short")}
-              value={String(patientRecords.length)}
+              value={String(sessionPatients.length)}
               hint={t("records.everyPatient")}
             />
             <Stat

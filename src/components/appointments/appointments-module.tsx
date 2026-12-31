@@ -11,8 +11,13 @@ import {
   X,
 } from "lucide-react";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
-import { doctors } from "@/lib/mock/clinic";
-import { TODAY, patients, services } from "@/lib/mock/schedule";
+
+import { TODAY } from "@/lib/mock/schedule";
+import {
+  useDoctorsStore,
+  useServicesStore,
+} from "@/components/shell/admin-stores";
+import { usePatients } from "@/components/patients/store";
 import {
   addDays,
   addMonths,
@@ -47,7 +52,7 @@ const STATUSES: AppointmentStatus[] = [
   "no_show",
 ];
 
-const doctorsById = new Map(doctors.map((d) => [d.id, d]));
+
 
 function Toolbar({
   view,
@@ -83,6 +88,8 @@ function Toolbar({
   onCreate: () => void;
 }) {
   const { t } = useI18n();
+  const { items: sessionDoctors } = useDoctorsStore();
+  const { items: sessionServices } = useServicesStore();
   const [filtersOpen, setFiltersOpen] = React.useState(false);
 
   const step = (dir: number) =>
@@ -183,7 +190,7 @@ function Toolbar({
               ariaLabel={t("aria.filterByClinician")}
               options={[
                 { value: "all", label: t("appt.allClinicians") },
-                ...doctors.map((d) => ({
+                ...sessionDoctors.map((d) => ({
                   value: d.id,
                   label: d.name,
                   hint: d.specialty,
@@ -196,7 +203,7 @@ function Toolbar({
               ariaLabel={t("aria.filterByService")}
               options={[
                 { value: "all", label: t("appt.allServices") },
-                ...services.map((s) => ({ value: s.id, label: s.name })),
+                ...sessionServices.map((s) => ({ value: s.id, label: s.name })),
               ]}
             />
           </div>
@@ -266,6 +273,7 @@ function Summary({ list }: { list: Appointment[] }) {
 
 function Module() {
   const { t } = useI18n();
+  const { items: sessionDoctors } = useDoctorsStore();
   const { appointments } = useAppointments();
 
   const [view, setView] = React.useState<View>("day");
@@ -325,7 +333,15 @@ function Module() {
   }, [filtered, view, cursor]);
 
   const visibleDoctors =
-    doctorId === "all" ? doctors : doctors.filter((d) => d.id === doctorId);
+    doctorId === "all"
+      ? sessionDoctors
+      : sessionDoctors.filter((d) => d.id === doctorId);
+
+  // Rebuilt per render, so a clinician added this session resolves in the grid.
+  const doctorsById = React.useMemo(
+    () => new Map(sessionDoctors.map((d) => [d.id, d])),
+    [sessionDoctors]
+  );
 
   const openCreate = (seedValue: FormSeed = {}) => {
     setSeed(seedValue);
@@ -417,6 +433,8 @@ function Module() {
 }
 
 export function AppointmentsModule() {
+  const { patients } = usePatients();
+  const { items: services } = useServicesStore();
   return (
     <AppointmentsProvider patients={patients} services={services}>
       <Module />

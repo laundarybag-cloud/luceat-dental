@@ -4,7 +4,7 @@ import * as React from "react";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 import { weekAppointments } from "@/lib/mock/schedule";
 import { findAvailabilityProblem, findConflict, findHoursProblem } from "@/lib/schedule";
-import { doctorProfileById } from "@/lib/mock/doctors";
+import { useDoctorLookup } from "@/components/shell/admin-stores";
 import { useI18n } from "@/components/i18n/locale-context";
 
 /**
@@ -56,6 +56,7 @@ export function AppointmentsProvider({
   services: { id: string; name: string; durationMin: number }[];
 }) {
   const { t } = useI18n();
+  const lookupDoctor = useDoctorLookup();
   const [appointments, setAppointments] =
     React.useState<Appointment[]>(weekAppointments);
 
@@ -68,7 +69,7 @@ export function AppointmentsProvider({
       if (hours) return t(hours.reason.key, hours.reason.vars);
 
       // The clinician's own rota: working days, hours and break.
-      const doctor = doctorProfileById(candidate.doctorId);
+      const doctor = lookupDoctor(candidate.doctorId);
       if (doctor && doctor.status !== "active") {
         return t(
           doctor.status === "leave" ? "v.doctorOnLeave" : "v.doctorInactive",
@@ -86,7 +87,7 @@ export function AppointmentsProvider({
       if (clash) return t(clash.reason.key, clash.reason.vars);
       return null;
     },
-    [t]
+    [lookupDoctor, t]
   );
 
   const save = React.useCallback<Store["save"]>(

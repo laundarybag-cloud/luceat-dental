@@ -69,3 +69,29 @@ export function withArabic<T extends { id: string }>(
 export function pickText(english: string, arabic: Record<string, string>) {
   return getLocale() === "ar" ? (arabic[english] ?? english) : english;
 }
+
+/**
+ * Build a derived record without flattening its getters.
+ *
+ * THE ONE RULE above says spreading a localized record freezes it. Anything
+ * that derives a richer record from one — a profile from a doctor, a session
+ * edit from a catalogue entry — has to copy the property descriptors instead
+ * and define only its own fields as plain values.
+ */
+export function mergeRecord<T extends object>(
+  base: T,
+  extra: Record<string, unknown>
+): T {
+  const out = Object.create(Object.getPrototypeOf(base) as object) as T;
+  Object.defineProperties(out, Object.getOwnPropertyDescriptors(base));
+  for (const [key, value] of Object.entries(extra)) {
+    if (value === undefined) continue;
+    Object.defineProperty(out, key, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return out;
+}

@@ -9,14 +9,17 @@ import {
   type DoctorProfile,
   type WeekSchedule,
 } from "@/lib/mock/doctors";
-import { services } from "@/lib/mock/schedule";
+
 import { cn, formatMoney } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
-import { useDoctorsStore } from "@/components/shell/admin-stores";
+import {
+  useDoctorsStore,
+  useServicesStore,
+} from "@/components/shell/admin-stores";
 import { changedFields } from "@/components/shell/session-collection";
 import { pickText } from "@/lib/mock/localize";
 import { BRANCH_AR, SPECIALTY_AR } from "@/lib/mock/content-ar";
@@ -52,6 +55,7 @@ export function DoctorFormDialog({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { create, update, nextId } = useDoctorsStore();
+  const { items: services } = useServicesStore();
   const [name, setName] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [email, setEmail] = React.useState("");

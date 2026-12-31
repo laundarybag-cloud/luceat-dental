@@ -4,7 +4,7 @@ import * as React from "react";
 import { AlertTriangle, CalendarCheck, Clock } from "lucide-react";
 import type { Appointment } from "@/lib/types";
 import { doctors } from "@/lib/mock/clinic";
-import { patients, services, serviceById } from "@/lib/mock/schedule";
+
 import {
   availableSlots,
   dayKey,
@@ -13,8 +13,16 @@ import {
   findHoursProblem,
   formatTime,
 } from "@/lib/schedule";
-import { doctorProfileById } from "@/lib/mock/doctors";
-import { catalogueById } from "@/lib/mock/catalogue";
+import type { DoctorProfile } from "@/lib/mock/doctors";
+import type { CatalogueEntry } from "@/lib/mock/catalogue";
+import type { PatientRecord } from "@/lib/mock/patients";
+import {
+  useDoctorLookup,
+  useDoctorsStore,
+  useServiceLookup,
+  useServicesStore,
+} from "@/components/shell/admin-stores";
+import { usePatients } from "@/components/patients/store";
 import { cn, formatMoney } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -24,8 +32,12 @@ import { useAppointments, type Draft } from "./store";
 import { fmt as i18nFmt } from "@/lib/i18n";
 import { useI18n, type Translator } from "@/components/i18n/locale-context";
 
-/** Built per render: the hints are translated. */
-const doctorOptions = (t: Translator) =>
+/**
+ * Built per render: the hints are translated, and the lists come from the
+ * session stores so a clinician, service or patient added elsewhere in this
+ * session can be booked here.
+ */
+const doctorOptions = (t: Translator, doctors: DoctorProfile[]) =>
   doctors.map((d) => ({
     value: d.id,
     label: d.name,
@@ -34,12 +46,15 @@ const doctorOptions = (t: Translator) =>
 
 /** Options narrow to what this clinician actually provides. */
 /** Needs the translator passed in: it runs outside the component. */
-function serviceOptionsFor(doctorId: string, t: Translator) {
-  const profile = doctorProfileById(doctorId);
+function serviceOptionsFor(
+  doctorId: string,
+  t: Translator,
+  services: CatalogueEntry[],
+  profile: DoctorProfile | undefined
+) {
   return services.map((s) => {
-    const entry = catalogueById(s.id);
     const offered = !profile || profile.serviceIds.includes(s.id);
-    const withdrawn = entry ? !entry.active : false;
+    const withdrawn = !s.active;
     return {
       value: s.id,
       label: s.name,
@@ -53,7 +68,7 @@ function serviceOptionsFor(doctorId: string, t: Translator) {
   });
 }
 
-const patientOptions = (t: Translator) =>
+const patientOptions = (t: Translator, patients: PatientRecord[]) =>
   patients.map((p) => ({
     value: p.id,
     label: p.name,
@@ -76,6 +91,11 @@ export function AppointmentFormDialog({
   seed: FormSeed;
 }) {
   const { t, fmt } = useI18n();
+  const { items: sessionDoctors } = useDoctorsStore();
+  const { items: sessionServices } = useServicesStore();
+  const { patients: sessionPatients } = usePatients();
+  const lookupDoctor = useDoctorLookup();
+  const lookupService = useServiceLookup();
   const { appointments, save } = useAppointments();
   const toast = useToast();
   const editing = seed.appointment;
@@ -102,7 +122,7 @@ export function AppointmentFormDialog({
     setTouched(false);
   }, [open, seed]);
 
-  const service = serviceById(serviceId);
+  const service = lookupService(serviceId);
   const durationMin = service?.durationMin ?? 30;
   const start = date && time ? `${date}T${time}:00.000Z` : "";
 
@@ -126,7 +146,7 @@ export function AppointmentFormDialog({
         kind: "hours" as const,
         message: t(hours.reason.key, hours.reason.vars),
       };
-    const profile = doctorProfileById(doctorId);
+    const profile = lookupDoctor(doctorId);
     if (profile && profile.status !== "active") {
       return {
         ok: false as const,
@@ -152,12 +172,21 @@ export function AppointmentFormDialog({
     if (clash)
       return { ok: false as const, kind: "clash" as const, message: t(clash.reason.key, clash.reason.vars) };
     return { ok: true as const, kind: "free" as const, message: t("hint.chairFree") };
-  }, [appointments, doctorId, durationMin, editing?.id, hasMissing, start, t]);
+  }, [
+    appointments,
+    doctorId,
+    durationMin,
+    editing?.id,
+    hasMissing,
+    lookupDoctor,
+    start,
+    t,
+  ]);
 
   // Suggestions when the chosen time will not work.
   const suggestions = React.useMemo(() => {
     if (!doctorId || !date || !service || availability?.ok !== false) return [];
-    const profile = doctorProfileById(doctorId);
+    const profile = lookupDoctor(doctorId);
     return availableSlots(
       appointments,
       doctorId,
@@ -174,6 +203,7 @@ export function AppointmentFormDialog({
     doctorId,
     durationMin,
     editing?.id,
+    lookupDoctor,
     service,
   ]);
 
@@ -250,7 +280,7 @@ export function AppointmentFormDialog({
             <Select
               value={patientId}
               onValueChange={setPatientId}
-              options={patientOptions(t)}
+              options={patientOptions(t, sessionPatients)}
               placeholder={t("appt.form.patientPlaceholder")}
               invalid={touched && missing.patientId}
               ariaLabel={t("col.patient")}
@@ -265,7 +295,7 @@ export function AppointmentFormDialog({
             <Select
               value={doctorId}
               onValueChange={setDoctorId}
-              options={doctorOptions(t)}
+              options={doctorOptions(t, sessionDoctors)}
               placeholder={t("appt.form.clinicianPlaceholder")}
               invalid={touched && missing.doctorId}
               ariaLabel={t("col.clinician")}
@@ -285,7 +315,12 @@ export function AppointmentFormDialog({
             <Select
               value={serviceId}
               onValueChange={setServiceId}
-              options={serviceOptionsFor(doctorId, t)}
+              options={serviceOptionsFor(
+                doctorId,
+                t,
+                sessionServices,
+                lookupDoctor(doctorId)
+              )}
               placeholder={t("appt.form.servicePlaceholder")}
               invalid={touched && missing.serviceId}
               ariaLabel={t("col.service")}

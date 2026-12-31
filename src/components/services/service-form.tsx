@@ -12,7 +12,7 @@ import {
 import type { CatalogueEntry } from "@/lib/mock/catalogue";
 import { categories } from "@/lib/mock/catalogue";
 import { SERVICE_CATEGORY_AR } from "@/lib/mock/content-ar";
-import { doctorProfiles } from "@/lib/mock/doctors";
+
 import { weekAppointments } from "@/lib/mock/schedule";
 import { cn, formatMoney } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
@@ -23,7 +23,10 @@ import { useToast } from "@/components/ui/toast";
 import { NoImageTile } from "./service-card";
 import { useI18n } from "@/components/i18n/locale-context";
 import { pickText } from "@/lib/mock/localize";
-import { useServicesStore } from "@/components/shell/admin-stores";
+import {
+  useDoctorsStore,
+  useServicesStore,
+} from "@/components/shell/admin-stores";
 import { changedFields } from "@/components/shell/session-collection";
 
 export function ServiceFormDialog({
@@ -40,6 +43,7 @@ export function ServiceFormDialog({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { create, update, nextId } = useServicesStore();
+  const { items: doctorProfiles } = useDoctorsStore();
   const [name, setName] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [description, setDescription] = React.useState("");

@@ -7,7 +7,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
-import { doctorProfiles } from "@/lib/mock/doctors";
+import { useDoctorsStore } from "@/components/shell/admin-stores";
 import { pickText } from "@/lib/mock/localize";
 import { SPECIALTY_AR } from "@/lib/mock/content-ar";
 import { usePatients, type Intake } from "./store";
@@ -38,6 +38,7 @@ export function PatientFormDialog({
   const { t } = useI18n();
   const toast = useToast();
   const { register } = usePatients();
+  const { items: doctorProfiles } = useDoctorsStore();
   const [form, setForm] = React.useState<Intake>(EMPTY);
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof Intake, string>>

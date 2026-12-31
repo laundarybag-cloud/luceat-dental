@@ -18,7 +18,8 @@ import {
 import { DEFAULT_SETTINGS, gridSpan } from "@/lib/settings";
 import { useSettings } from "@/components/settings/settings-context";
 import { NOW, TODAY } from "@/lib/mock/schedule";
-import { doctorProfileById, DOCTOR_STATUS_META } from "@/lib/mock/doctors";
+import { DOCTOR_STATUS_META } from "@/lib/mock/doctors";
+import { useDoctorLookup } from "@/components/shell/admin-stores";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/primitives";
@@ -138,6 +139,7 @@ export function DayView({
   onCreateAt: (doctorId: string, start: string) => void;
 }) {
   const { t, fmt } = useI18n();
+  const lookupDoctor = useDoctorLookup();
   const grid = useGrid();
   const hours = clinicHoursFor(date);
   const forDay = appointments.filter((a) => dayKey(a.start) === date);
@@ -174,10 +176,14 @@ export function DayView({
                     {d.name.replace("Dr. ", "Dr ")}
                   </p>
                   <p className="truncate text-[0.6875rem] text-ink-faint">
-                    {t("appt.bookedInRoom", {
-                      count: fmt.number(count),
-                      room: d.room,
-                    })}
+                    {/* A clinician added this session has no room yet, and
+                        a dangling separator reads like a bug. */}
+                    {d.room
+                      ? t("appt.bookedInRoom", {
+                          count: fmt.number(count),
+                          room: d.room,
+                        })
+                      : t("appt.bookedNoRoom", { count: fmt.number(count) })}
                   </p>
                 </div>
               </div>
@@ -191,7 +197,7 @@ export function DayView({
           {doctors.map((d) => {
             const list = forDay.filter((a) => a.doctorId === d.id);
             const lanes = assignLanes(list);
-            const profile = doctorProfileById(d.id);
+            const profile = lookupDoctor(d.id);
             const offToday =
               profile &&
               (profile.status !== "active" ||

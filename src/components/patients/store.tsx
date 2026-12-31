@@ -68,6 +68,15 @@ const splitList = (raw: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+/** Session-aware patient lookup — see the note on useDoctorLookup. */
+export function usePatientLookup() {
+  const { patients } = usePatients();
+  return React.useCallback(
+    (id: string) => patients.find((p) => p.id === id),
+    [patients]
+  );
+}
+
 export function PatientsProvider({ children }: { children: React.ReactNode }) {
   const { locale } = useI18n();
   const [added, setAdded] = React.useState<PatientRecord[]>([]);

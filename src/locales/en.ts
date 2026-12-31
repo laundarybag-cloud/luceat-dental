@@ -1712,6 +1712,9 @@ export const en = {
 
   /* role permission heading */
   "users.roleCan": "A {role} can",
+
+  /* clinician column hint */
+  "appt.bookedNoRoom": "{count} booked",
 } as const;
 
 export type MessageKey = keyof typeof en;

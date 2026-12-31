@@ -1712,4 +1712,7 @@ export const ar: Record<MessageKey, string> = {
 
   /* role permission heading */
   "users.roleCan": "يستطيع {role}",
+
+  /* clinician column hint */
+  "appt.bookedNoRoom": "{count} محجوز",
 };

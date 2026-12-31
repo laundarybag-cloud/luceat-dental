@@ -13,7 +13,7 @@ import {
   type Invoice,
   type InvoiceStatus,
 } from "@/lib/mock/billing";
-import { doctorProfiles } from "@/lib/mock/doctors";
+import { useDoctorsStore } from "@/components/shell/admin-stores";
 import { cn, formatMoney } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import { useI18n } from "@/components/i18n/locale-context";
 
 function InvoiceList() {
   const { t } = useI18n();
+  const { items: sessionDoctors } = useDoctorsStore();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
   const [status, setStatus] = React.useState("all");
@@ -199,7 +200,7 @@ function InvoiceList() {
             ariaLabel={t("aria.filterByClinician")}
             options={[
               { value: "all", label: t("appt.allClinicians") },
-              ...doctorProfiles.map((d) => ({ value: d.id, label: d.name })),
+              ...sessionDoctors.map((d) => ({ value: d.id, label: d.name })),
             ]}
           />
         </div>
