@@ -61,7 +61,12 @@ CREATE FUNCTION can_write_money()     RETURNS boolean LANGUAGE sql STABLE
 --
 -- RLS filters rows; it does not grant access to a table. Both are needed,
 -- and `anon` — the key shipped in the browser before anyone logs in —
--- gets nothing at all.
+-- is named nowhere below.
+--
+-- Being named nowhere is not the same as having nothing, which is what
+-- this comment used to claim. On a real Supabase project anon already
+-- held a blanket grant on every table before this file ran. 003 takes
+-- it away, and must run after this one.
 -- ------------------------------------------------------------------ --
 
 GRANT USAGE ON SCHEMA public TO authenticated;

@@ -19,6 +19,7 @@ const db = await PGlite.create({ extensions: { btree_gist, pgcrypto } });
 await db.exec(read('_supabase_stub.sql'));
 await db.exec(read('../001_core.sql'));
 await db.exec(read('../002_auth_and_policies.sql'));
+await db.exec(read('../003_supabase_defaults.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
@@ -162,9 +163,27 @@ await canSee('reception', `SELECT * FROM audit_log`, 'reception cannot', false);
 await canDo('owner', `INSERT INTO audit_log (action,table_name) VALUES ('x','y')`,
   'and nobody can write to it through the API', false);
 
+// A view runs as whoever owns it unless it is told otherwise, and these
+// views are owned by the same role that owns the tables — so by default
+// they read straight past row level security. On the live server this was
+// not theory: `anon` saw 0 rows in `patients` and 1 in `patients_with_age`,
+// which is every patient's name, phone and age through the browser key.
+// Every section above tests a table. None of them tested a view, which is
+// exactly why it went unseen.
+console.log('\n== the views, which are a second door onto the same rows ==');
+for (const v of ['patients_with_age', 'tooth_current_state', 'invoice_balances']) {
+  await canSee('00000000-0000-0000-0000-000000000000', `SELECT * FROM ${v}`,
+    `a login with no staff row sees nothing in ${v}`, false);
+}
+await canSee('owner', `SELECT * FROM patients_with_age`,
+  'while the owner still sees the patient', true);
+await canSee('dentist', `SELECT * FROM invoice_balances`,
+  'and a dentist still cannot see money, through the view either', false);
+
 console.log('\n== the anon key, which ships in the browser ==');
 await db.exec('RESET ROLE');
-for (const t of ['patients','appointments','clinical_notes','invoices','staff']) {
+for (const t of ['patients','appointments','clinical_notes','invoices','staff',
+                 'patients_with_age','tooth_current_state','invoice_balances']) {
   await db.exec('SET ROLE anon');
   let blocked;
   try { await db.query(`SELECT * FROM ${t}`); blocked = false; }
