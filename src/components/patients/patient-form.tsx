@@ -14,7 +14,7 @@ import { usePatients, type Intake } from "./store";
 
 const EMPTY: Intake = {
   name: "",
-  age: "",
+  dateOfBirth: "",
   gender: "Female",
   phone: "",
   email: "",
@@ -122,18 +122,17 @@ export function PatientFormDialog({
             </Field>
 
             <Field
-              label={t("patientForm.age")}
-              required
-              htmlFor="pt-age"
-              error={errors.age}
+              label={t("patients.dateOfBirth")}
+              hint={t("patientForm.dobHint")}
+              htmlFor="pt-dob"
+              error={errors.dateOfBirth}
             >
               <Input
-                id="pt-age"
-                value={form.age}
-                onChange={(e) => set("age", e.target.value)}
-                inputMode="numeric"
-                placeholder="34"
-                invalid={!!errors.age}
+                id="pt-dob"
+                type="date"
+                value={form.dateOfBirth}
+                onChange={(e) => set("dateOfBirth", e.target.value)}
+                invalid={!!errors.dateOfBirth}
               />
             </Field>
 

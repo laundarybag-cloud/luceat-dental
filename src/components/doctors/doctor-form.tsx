@@ -23,7 +23,7 @@ import {
 } from "@/components/shell/admin-stores";
 import { changedFields } from "@/components/shell/session-collection";
 import { pickText } from "@/lib/mock/localize";
-import { BRANCH_AR, SPECIALTY_AR } from "@/lib/mock/content-ar";
+import { BRANCH_AR, SPECIALTY_AR, CHAIR_AR } from "@/lib/mock/content-ar";
 
 const toTime = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -64,6 +64,7 @@ export function DoctorFormDialog({
   const [phone, setPhone] = React.useState("");
   const [specialty, setSpecialty] = React.useState("");
   const [branch, setBranch] = React.useState("");
+  const [room, setRoom] = React.useState("");
   const [slot, setSlot] = React.useState("30");
   const [bio, setBio] = React.useState("");
   const [week, setWeek] = React.useState<WeekSchedule>(EMPTY_WEEK);
@@ -78,12 +79,13 @@ export function DoctorFormDialog({
     setPhone(doctor?.phone ?? "");
     setSpecialty(doctor?.specialty ?? "");
     setBranch(doctor?.branch ?? settings.branches[0]);
+    setRoom(doctor?.room || settings.chairs[0]);
     setSlot(String(doctor?.slotMinutes ?? 30));
     setBio(doctor?.bio ?? "");
     setWeek(doctor?.schedule ?? EMPTY_WEEK);
     setServiceIds(doctor?.serviceIds ?? []);
     setTouched(false);
-  }, [settings.branches, open, doctor]);
+  }, [settings.branches, settings.chairs, open, doctor]);
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const missing = {
@@ -148,8 +150,9 @@ export function DoctorFormDialog({
         id,
         ref: `LD-D${id.replace(/\D/g, "").padStart(3, "0")}`,
         avatar: "",
-        // Nothing has been booked with them yet, whatever the rota says.
-        room: "",
+        // A chair is a bookable resource now, so a clinician without one
+        // would have their bookings occupy nothing and collide with nobody.
+        room,
         completed: 0,
         utilisation: 0,
         rating: 0,
@@ -296,6 +299,17 @@ export function DoctorFormDialog({
                 options={Object.keys(SPECIALTY_AR).map((name) => ({
                   value: name,
                   label: pickText(name, SPECIALTY_AR),
+                }))}
+              />
+            </Field>
+            <Field label={t("doctors.usualChair")}>
+              <Select
+                value={room}
+                onValueChange={setRoom}
+                ariaLabel={t("doctors.usualChair")}
+                options={settings.chairs.map((name: string) => ({
+                  value: name,
+                  label: pickText(name, CHAIR_AR),
                 }))}
               />
             </Field>

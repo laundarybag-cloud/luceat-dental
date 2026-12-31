@@ -39,6 +39,9 @@ import { Separator } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { useAppointments } from "./store";
 import { useI18n } from "@/components/i18n/locale-context";
+import { ageOf } from "@/lib/age";
+import { pickText } from "@/lib/mock/localize";
+import { CHAIR_AR } from "@/lib/mock/content-ar";
 
 function Row({
   icon,
@@ -122,7 +125,10 @@ export function AppointmentDrawer({
       appt.durationMin,
       appt.id,
       profile?.schedule,
-      profile?.name
+      profile?.name,
+      // Moving an appointment keeps it in its own chair, so the times
+      // offered are the ones that chair is actually free.
+      appt.chair ?? profile?.room
     );
   }, [appointments, appt, lookupDoctor, rescheduling]);
 
@@ -232,7 +238,15 @@ export function AppointmentDrawer({
               {appt.patient.name}
             </p>
             <p dir="ltr" className="truncate text-start text-small text-ink-muted">
-              Age {appt.patient.age} · {appt.patient.phone}
+              {(() => {
+                const age = ageOf(appt.patient);
+                return age === undefined
+                  ? appt.patient.phone
+                  : t("appt.ageAndPhone", {
+                      age: fmt.number(age),
+                      phone: appt.patient.phone,
+                    });
+              })()}
             </p>
             <div className="mt-2">
               <StatusBadge status={appt.status} />
@@ -261,7 +275,11 @@ export function AppointmentDrawer({
                 <Avatar src={doctor.avatar} name={doctor.name} size="xs" />
               )}
               {doctor?.name}
-              <span className="text-ink-muted">· {doctor?.room}</span>
+              {(appt.chair ?? doctor?.room) && (
+                <span className="text-ink-muted">
+                  · {pickText(appt.chair ?? doctor?.room ?? "", CHAIR_AR)}
+                </span>
+              )}
             </span>
           </Row>
 

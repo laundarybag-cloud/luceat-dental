@@ -15,12 +15,14 @@ import {
   weekDays,
   weekdayIndex,
 } from "@/lib/schedule";
+import { birthDateForAge } from "@/lib/age";
 import { withArabic } from "./localize";
 import { APPOINTMENT_SERVICE_AR, SERVICE_AR } from "./content-ar";
 
-/** The clinic "now" every view is rendered against. */
-export const NOW = "2026-11-20T10:20:00.000Z";
-export const TODAY = NOW.slice(0, 10);
+// Re-exported so the many modules already reading the clinic's today from
+// here keep working; it lives in lib/now to stay out of the import cycle.
+export { NOW, TODAY } from "@/lib/now";
+import { NOW, TODAY } from "@/lib/now";
 
 export interface Service {
   id: string;
@@ -74,7 +76,7 @@ export const patients: Patient[] = NAMES.map((name, i) => ({
   id: `pt${i + 1}`,
   name,
   avatar: AVATARS[i % AVATARS.length],
-  age: 22 + ((i * 7) % 45),
+  dateOfBirth: birthDateForAge(22 + ((i * 7) % 45), i * 29),
   phone: `+1 415 ${String(200 + i * 13).padStart(3, "0")} ${String(
     1000 + i * 377
   ).slice(0, 4)}`,
@@ -100,8 +102,12 @@ function buildWeek(): Appointment[] {
   const nowMs = new Date(NOW).getTime();
 
   for (const date of weekDays(TODAY)) {
-    const hours = clinicHoursFor(date);
-    if (!hours) continue;
+    const sessions = clinicHoursFor(date);
+    if (!sessions.length) continue;
+    // The generator fills the day from first opening to last closing; it
+    // produces the shipped week, which has one session a day.
+    const dayFirstOpen = Math.min(...sessions.map((h) => h.open));
+    const dayLastClose = Math.max(...sessions.map((h) => h.close));
 
     for (const doctor of doctorProfiles) {
       // A clinician on leave takes no bookings at all.
@@ -110,8 +116,8 @@ function buildWeek(): Appointment[] {
       // Their own rota, clamped to the clinic's opening hours.
       const rota = doctor.schedule[weekdayIndex(date)];
       if (!rota) continue;
-      const dayOpen = Math.max(hours.open * 60, rota.start);
-      const dayClose = Math.min(hours.close * 60, rota.end);
+      const dayOpen = Math.max(dayFirstOpen * 60, rota.start);
+      const dayClose = Math.min(dayLastClose * 60, rota.end);
 
       let minute = dayOpen + Math.floor(rand() * 3) * 15;
 
@@ -157,6 +163,11 @@ function buildWeek(): Appointment[] {
         const patient = patients[Math.floor(rand() * patients.length)];
         const candidate = {
           doctorId: doctor.id,
+          // Their usual chair. The shipped week gives each clinician their
+          // own, so this adds no conflicts the clinician check did not
+          // already catch — it is the UI that can now put two of them in
+          // one chair, and now gets told.
+          chair: doctor.room,
           start,
           durationMin: service.durationMin,
         };
@@ -167,6 +178,7 @@ function buildWeek(): Appointment[] {
             id: `ap${++seq}`,
             patient,
             doctorId: doctor.id,
+            chair: doctor.room,
             service: service.name,
             serviceId: service.id,
             start,

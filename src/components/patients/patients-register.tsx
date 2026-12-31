@@ -40,6 +40,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
 import { getLocale, LOCALE_META } from "@/lib/i18n/locale";
+import { ageOf } from "@/lib/age";
 
 /** Built per call: a formatter captured at import would keep the old locale. */
 const shortDate = () =>
@@ -130,10 +131,15 @@ export function PatientsRegister() {
               )}
             </span>
             <span className="block truncate text-[0.75rem] tabular-nums text-ink-faint">
-              {t("patients.refAge", {
-                ref: p.ref,
-                age: fmt.number(p.age),
-              })}
+              {(() => {
+                const age = ageOf(p);
+                return age === undefined
+                  ? p.ref
+                  : t("patients.refAge", {
+                      ref: p.ref,
+                      age: fmt.number(age),
+                    });
+              })()}
             </span>
           </span>
         </span>

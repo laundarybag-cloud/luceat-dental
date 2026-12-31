@@ -31,6 +31,8 @@ import {
   assignLanes,
 } from "./appointment-chip";
 import { useI18n } from "@/components/i18n/locale-context";
+import { pickText } from "@/lib/mock/localize";
+import { CHAIR_AR } from "@/lib/mock/content-ar";
 
 /**
  * The grid spans the widest hours the clinic is ever open, read live from
@@ -141,10 +143,10 @@ export function DayView({
   const { t, fmt } = useI18n();
   const lookupDoctor = useDoctorLookup();
   const grid = useGrid();
-  const hours = clinicHoursFor(date);
+  const sessions = clinicHoursFor(date);
   const forDay = appointments.filter((a) => dayKey(a.start) === date);
 
-  if (!hours) {
+  if (!sessions.length) {
     return (
       <div className="h-80">
         <ClosedDay date={date} />
@@ -181,7 +183,7 @@ export function DayView({
                     {d.room
                       ? t("appt.bookedInRoom", {
                           count: fmt.number(count),
-                          room: d.room,
+                          room: pickText(d.room, CHAIR_AR),
                         })
                       : t("appt.bookedNoRoom", { count: fmt.number(count) })}
                   </p>
@@ -224,8 +226,11 @@ export function DayView({
                   { length: (grid.end - grid.start) / 30 },
                   (_, i) => {
                     const min = grid.start + i * 30;
-                    const open =
-                      min >= hours.open * 60 && min < hours.close * 60;
+                    // Open only inside a session: the gap between the
+                    // morning and evening shift must not offer slots.
+                    const open = sessions.some(
+                      (h) => min >= h.open * 60 && min < h.close * 60
+                    );
                     if (!open) return null;
                     return (
                       <button
@@ -348,7 +353,7 @@ export function WeekView({
         <div className="flex">
           <HourRail />
           {days.map((d) => {
-            const hours = clinicHoursFor(d);
+            const sessions = clinicHoursFor(d);
             const list = appointments.filter((a) => dayKey(a.start) === d);
             const lanes = assignLanes(list);
             return (
@@ -360,7 +365,7 @@ export function WeekView({
                   d === TODAY && "bg-forest-50/30"
                 )}
               >
-                {hours ? (
+                {sessions.length ? (
                   <>
                     <HourLines />
                     <NowLine date={d} />
@@ -418,7 +423,7 @@ function WeekAgenda({
           const list = appointments
             .filter((a) => dayKey(a.start) === d)
             .sort((a, b) => a.start.localeCompare(b.start));
-          const closed = !clinicHoursFor(d);
+          const closed = clinicHoursFor(d).length === 0;
           const isToday = d === TODAY;
 
           return (
@@ -530,7 +535,7 @@ export function MonthView({
             const inMonth = d.startsWith(month);
             const list = (byDay.get(d) ?? []).slice(0, 3);
             const total = byDay.get(d)?.length ?? 0;
-            const closed = !clinicHoursFor(d);
+            const closed = clinicHoursFor(d).length === 0;
             const isToday = d === TODAY;
 
             return (

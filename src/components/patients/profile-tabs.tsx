@@ -42,6 +42,9 @@ import { Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { fmtDate } from "./patients-register";
 import { useI18n } from "@/components/i18n/locale-context";
+import { ageOf } from "@/lib/age";
+import { pickText } from "@/lib/mock/localize";
+import { CHAIR_AR } from "@/lib/mock/content-ar";
 
 /* ------------------------------------------------------------- helpers */
 
@@ -119,7 +122,15 @@ export function OverviewTab({
               patient.gender === "Female" ? "gender.female" : "gender.male"
             )}
           />
-          <DefRow label={t("patients.age")} value={`${patient.age}`} />
+          <DefRow
+            label={t("patients.age")}
+            value={(() => {
+              const age = ageOf(patient);
+              return age === undefined
+                ? t("patients.ageUnknown")
+                : fmt.number(age);
+            })()}
+          />
           <DefRow
             label={t("patients.phone")}
             value={
@@ -418,7 +429,7 @@ export function AppointmentsTab({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-small text-ink">{a.service}</p>
                 <p className="truncate text-[0.75rem] text-ink-muted">
-                  {d?.name} · {d?.room}
+                  {d?.name} · {pickText(d?.room ?? "", CHAIR_AR)}
                 </p>
               </div>
               <StatusBadge status={a.status} />

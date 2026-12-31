@@ -1376,10 +1376,7 @@ export const ar: Record<MessageKey, string> = {
   "aria.dismiss": "إخفاء",
 
   /* booking validation — shown when a slot is refused */
-  "v.chairTaken": "{patient} محجوز بالفعل من {from} إلى {to}",
   "v.clinicClosedOn": "العيادة مغلقة أيام {day}.",
-  "v.clinicOpensAt": "العيادة تفتح الساعة {time} في هذا اليوم.",
-  "v.pastClosing": "هذا الموعد يتجاوز وقت الإغلاق الساعة {time}.",
   "v.doctorDoesNotWork": "{doctor} لا يعمل أيام {day}.",
   "v.doctorWorksHours": "{doctor} يعمل من {from} إلى {to} في هذا اليوم.",
   "v.doctorBreak": "هذا الموعد يقع في استراحة {doctor} (من {from} إلى {to}).",
@@ -1658,8 +1655,6 @@ export const ar: Record<MessageKey, string> = {
 
   /* patient intake validation */
   "v.patientName": "اكتب اسم المريض.",
-  "v.ageRequired": "اكتب السن.",
-  "v.ageRange": "اكتب سنًا بين 0 و120.",
   "v.phoneRequired": "اكتب رقم الهاتف.",
   "v.phoneShort": "الرقم ده أقصر من أن يكون رقم هاتف.",
   "v.phoneTaken": "فيه مريض آخر مسجّل بنفس الرقم.",
@@ -1674,7 +1669,6 @@ export const ar: Record<MessageKey, string> = {
   "patientForm.sessionOnly": "محفوظ داخل هذه الجلسة فقط. لا شيء يُرسل إلى خادم، وإعادة التحميل تمسحه.",
   "patientForm.fullName": "الاسم الكامل",
   "patientForm.namePlaceholder": "كما هو في إثبات الهوية",
-  "patientForm.age": "السن",
   "patientForm.gender": "النوع",
   "patientForm.phone": "الهاتف",
   "patientForm.email": "البريد الإلكتروني",
@@ -1789,4 +1783,47 @@ export const ar: Record<MessageKey, string> = {
   "svc.activeOfTotal": "{active}/{total} نشطة",
   "users.accountsOne": "حساب واحد",
   "users.accountsMany": "{count} حسابات",
+
+  /* age derived from date of birth */
+  "patients.ageUnknown": "غير مسجّل",
+  "patients.dateOfBirth": "تاريخ الميلاد",
+  "appt.ageAndPhone": "العمر {age} · {phone}",
+  "patientForm.dobHint": "العمر بيتحسب منه، فبيفضل صح مع مرور السنين.",
+  "v.dobFuture": "التاريخ ده في المستقبل.",
+  "v.dobTooOld": "راجع السنة — ده هيخليه فوق 120 سنة.",
+
+  /* opening sessions */
+  "v.outsideHours": "العيادة مفتوحة {hours} يوم {day}.",
+  "settings.hours.addSession": "إضافة فترة",
+  "settings.hours.removeSession": "حذف فترة {from}–{to}",
+  "settings.hours.sessionsHint": "فترتين وبينهم مسافة: كده بتتوصف عيادة بتقفل بعد الضهر.",
+  "settings.hours.overlap": "الفترة دي متداخلة مع اللي قبلها.",
+
+  /* chairs as bookable resources */
+  "v.clinicianBusy": "{patient} محجوز بالفعل من {from} إلى {to}",
+  "v.chairBusy": "{chair} محجوزة — {patient} عليها من {from} إلى {to}",
+  "v.chairRequired": "اختار كرسي.",
+  "appt.chair": "الكرسي",
+  "settings.chairs.title": "كراسي العلاج",
+  "settings.chairs.body": "الحجز بياخد كرسي مع الطبيب، علشان الجدول يعرف إمتى مفيش مكان للمريض اللي بعده.",
+  "settings.chairs.add": "إضافة كرسي",
+  "settings.chairs.remove": "حذف {name}",
+  "settings.chairs.inUse": "{name} بيشتغل عليها {n} من الفريق.",
+  "settings.chairs.last": "العيادة لازم يكون فيها كرسي واحد على الأقل.",
+  "settings.chairs.duplicate": "فيه كرسي بالاسم ده بالفعل.",
+  "settings.chairs.empty": "الكرسي لازم يكون ليه اسم.",
+  "settings.chairs.newName": "كرسي جديد",
+
+  /* chair labels */
+  "doctors.usualChair": "الكرسي المعتاد",
+  "doctors.joined": "تاريخ الالتحاق",
+
+  /* chair label */
+  "settings.chairs.label": "الكرسي {n}",
+
+  /* closed word */
+  "settings.hours.closedWord": "مقفولة",
+
+  /* joined line */
+  "doctors.joinedOn": "التحق في {date}",
 };

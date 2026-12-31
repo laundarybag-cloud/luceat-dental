@@ -5,6 +5,8 @@ import { ALL_TEETH } from "@/lib/dental";
 import { patientRecords, type PatientRecord } from "@/lib/mock/patients";
 import { useI18n } from "@/components/i18n/locale-context";
 import type { MessageKey } from "@/lib/i18n";
+import { ageOn } from "@/lib/age";
+import { TODAY } from "@/lib/now";
 
 /**
  * In-memory patient register.
@@ -21,7 +23,7 @@ import type { MessageKey } from "@/lib/i18n";
 
 export interface Intake {
   name: string;
-  age: string;
+  dateOfBirth: string;
   gender: PatientRecord["gender"];
   phone: string;
   email: string;
@@ -93,10 +95,15 @@ export function PatientsProvider({ children }: { children: React.ReactNode }) {
       const name = intake.name.trim();
       if (!name) errors.name = "v.patientName";
 
-      const age = Number(intake.age);
-      if (!intake.age.trim()) errors.age = "v.ageRequired";
-      else if (!Number.isInteger(age) || age < 0 || age > 120)
-        errors.age = "v.ageRange";
+      // Optional on purpose: patients brought over from paper often have
+      // only a name and a number, and a required field would be filled in
+      // with something invented just to get past it.
+      const dateOfBirth = intake.dateOfBirth.trim();
+      if (dateOfBirth) {
+        if (dateOfBirth > TODAY) errors.dateOfBirth = "v.dobFuture";
+        else if (ageOn(dateOfBirth, TODAY) > 120)
+          errors.dateOfBirth = "v.dobTooOld";
+      }
 
       const phone = intake.phone.trim();
       if (!phone) errors.phone = "v.phoneRequired";
@@ -130,7 +137,7 @@ export function PatientsProvider({ children }: { children: React.ReactNode }) {
         name,
         // No photo on file: Avatar falls back to their initials.
         avatar: "",
-        age,
+        dateOfBirth: dateOfBirth || undefined,
         phone,
         email,
         gender: intake.gender,

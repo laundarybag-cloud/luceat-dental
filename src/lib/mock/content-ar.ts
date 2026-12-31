@@ -48,12 +48,12 @@ export const SERVICE_DESCRIPTION_AR: Record<string, string> = {
 
 /** Specialty and operatory. The clinicians' names are left as written. */
 export const DOCTOR_AR: ArabicFields<Doctor> = {
-  d1: { specialty: "تركيبات", room: "غرفة العلاج 1" },
-  d2: { specialty: "جراحة الفم", room: "غرفة العلاج 3" },
-  d3: { specialty: "تقويم", room: "غرفة العلاج 2" },
-  d4: { specialty: "علاج الجذور", room: "غرفة العلاج 4" },
-  d5: { specialty: "طب أسنان الأطفال", room: "غرفة العلاج 5" },
-  d6: { specialty: "علاج اللثة", room: "غرفة العلاج 6" },
+  d1: { specialty: "تركيبات" },
+  d2: { specialty: "جراحة الفم" },
+  d3: { specialty: "تقويم" },
+  d4: { specialty: "علاج الجذور" },
+  d5: { specialty: "طب أسنان الأطفال" },
+  d6: { specialty: "علاج اللثة" },
 };
 
 /** Job titles on the clinician profile, matched on the English title. */
@@ -255,4 +255,19 @@ export const SERVICE_POPULARITY_AR: ArabicFields<ServicePopularity> = {
   s2: { name: "تبييض الأسنان" },
   s3: { name: "أشعة رقمية وتصوير" },
   s4: { name: "علاج اللثة" },
+};
+
+/**
+ * Treatment chairs.
+ *
+ * One map rather than a room name repeated inside each clinician's entry,
+ * which is what it was before the chair became a resource of its own.
+ */
+export const CHAIR_AR: Record<string, string> = {
+  "Operatory 1": "غرفة العلاج 1",
+  "Operatory 2": "غرفة العلاج 2",
+  "Operatory 3": "غرفة العلاج 3",
+  "Operatory 4": "غرفة العلاج 4",
+  "Operatory 5": "غرفة العلاج 5",
+  "Operatory 6": "غرفة العلاج 6",
 };

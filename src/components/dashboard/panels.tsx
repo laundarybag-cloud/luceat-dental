@@ -55,6 +55,8 @@ import {
   Progress,
   Tooltip,
 } from "@/components/ui/primitives";
+import { pickText } from "@/lib/mock/localize";
+import { CHAIR_AR } from "@/lib/mock/content-ar";
 
 /** Fixed UTC formatter so server and client output match exactly. */
 /** Built per call: a formatter captured at import would keep the old locale. */
@@ -530,7 +532,7 @@ export function DoctorPerformance() {
               <p className="mt-1 truncate text-[0.6875rem] text-ink-faint">
                 {d.specialty} ·{" "}
                 {t("dash.completedCount", { count: fmt.number(d.completed) })} ·{" "}
-                {d.room}
+                {pickText(d.room, CHAIR_AR)}
               </p>
             </div>
           </div>

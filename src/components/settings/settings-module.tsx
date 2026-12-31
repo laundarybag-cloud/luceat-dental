@@ -15,6 +15,7 @@ import {
   Languages,
   RotateCcw,
   MapPin,
+  Armchair,
   Plus,
   ShieldCheck,
   Trash2,
@@ -207,20 +208,90 @@ export function SettingsModule() {
     });
   };
 
-  const changeDay = (day: number, patch: Partial<DayHours> | null) => {
-    if (patch === null) {
-      setDayHours(day, null);
-      return;
-    }
-    const existing = settings.hours[day] ?? { open: 9, close: 17 };
-    const merged = { ...existing, ...patch };
+  /** Edit one session of a day. */
+  const changeSession = (day: number, index: number, patch: Partial<DayHours>) => {
+    const sessions = [...(settings.hours[day] ?? [])];
+    const merged = { ...sessions[index], ...patch };
     // Closing before opening would make every booking that day invalid with
     // no way to see why, so the pair is kept in order here.
     if (merged.close <= merged.open) {
       merged.close = Math.min(24, merged.open + 1);
     }
-    setDayHours(day, merged);
+    sessions[index] = merged;
+    setDayHours(day, sessions);
   };
+
+  const closeDay = (day: number) => setDayHours(day, []);
+
+  /**
+   * Open a closed day, or add a second session to an open one.
+   *
+   * A new session starts after the last one ends, because the only reason
+   * to add one is to describe a shift that comes later in the day.
+   */
+  const addSession = (day: number) => {
+    const sessions = settings.hours[day] ?? [];
+    if (!sessions.length) {
+      setDayHours(day, [{ open: 9, close: 17 }]);
+      return;
+    }
+    const last = sessions[sessions.length - 1];
+    if (last.close >= 23) return;
+    const open = Math.min(23, last.close + 1);
+    setDayHours(day, [...sessions, { open, close: Math.min(24, open + 4) }]);
+  };
+
+  const [chairErrors, setChairErrors] = React.useState<
+    Record<number, string | undefined>
+  >({});
+
+  /** Clinicians whose usual chair this is, which is what blocks removing it. */
+  const chairUsers = (chair: string) =>
+    doctors.filter((d) => d.room === chair).length;
+
+  const renameChair = (index: number, value: string) => {
+    const previous = settings.chairs[index];
+    const next = [...settings.chairs];
+    next[index] = value;
+    updateSettings({ chairs: next });
+
+    const clash = settings.chairs.some((c, i) => i !== index && c === value);
+    setChairErrors((prev) => ({
+      ...prev,
+      [index]: !value.trim()
+        ? t("settings.chairs.empty")
+        : clash
+          ? t("settings.chairs.duplicate")
+          : undefined,
+    }));
+
+    // A clinician's usual chair is a reference to this name, so it moves
+    // with it rather than silently pointing at a chair that is gone.
+    if (value.trim() && !clash) {
+      for (const d of doctors) {
+        if (d.room === previous) updateDoctor(d.id, { room: value });
+      }
+    }
+  };
+
+  const addChair = () => {
+    const base = t("settings.chairs.newName");
+    let name = base;
+    let n = 2;
+    while (settings.chairs.includes(name)) name = `${base} ${n++}`;
+    updateSettings({ chairs: [...settings.chairs, name] });
+  };
+
+  const removeChair = (index: number) => {
+    updateSettings({ chairs: settings.chairs.filter((_, i) => i !== index) });
+    setChairErrors({});
+  };
+
+  const removeSession = (day: number, index: number) =>
+    setDayHours(
+      day,
+      (settings.hours[day] ?? []).filter((_, i) => i !== index)
+    );
 
   const edited = settingsEdited();
 
@@ -464,13 +535,68 @@ export function SettingsModule() {
                 )}
               </CardBody>
             </Card>
+
+            {/* --------------------------------------------------- chairs */}
+            <Card>
+              <CardHeader>
+                <CardTitle hint={t("settings.chairs.body")}>
+                  {t("settings.chairs.title")}
+                </CardTitle>
+                <Armchair className="size-4 text-ink-faint" />
+              </CardHeader>
+              <CardBody className="space-y-3">
+                {settings.chairs.map((chair, i) => {
+                  const users = chairUsers(chair);
+                  const blocked = settings.chairs.length === 1 || users > 0;
+                  return (
+                    <div key={i} className="flex items-end gap-2">
+                      <Field
+                        label={t("settings.chairs.label", { n: i + 1 })}
+                        className="flex-1"
+                        error={chairErrors[i]}
+                      >
+                        <Input
+                          value={chair}
+                          onChange={(e) => renameChair(i, e.target.value)}
+                          aria-label={t("settings.chairs.label", { n: i + 1 })}
+                        />
+                      </Field>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mb-1 shrink-0"
+                        disabled={blocked}
+                        aria-label={t("settings.chairs.remove", { name: chair })}
+                        title={
+                          users > 0
+                            ? t("settings.chairs.inUse", {
+                                name: chair,
+                                n: fmt.number(users),
+                              })
+                            : settings.chairs.length === 1
+                              ? t("settings.chairs.last")
+                              : undefined
+                        }
+                        onClick={() => removeChair(i)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  );
+                })}
+                <Button variant="secondary" size="sm" onClick={addChair}>
+                  <Plus className="size-4" />
+                  {t("settings.chairs.add")}
+                </Button>
+              </CardBody>
+            </Card>
           </TabsContent>
 
           {/* ------------------------------------------------- scheduling */}
           <TabsContent value="scheduling" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle hint={describeHours(settings)}>
+                <CardTitle hint={describeHours(settings, t("settings.hours.closedWord"))}>
                   {t("settings.hours.title")}
                 </CardTitle>
                 <Clock className="size-4 text-ink-faint" />
@@ -488,37 +614,77 @@ export function SettingsModule() {
                       </span>
 
                       <Button
-                        variant={hours ? "secondary" : "primary"}
+                        variant={hours.length ? "secondary" : "primary"}
                         size="sm"
                         onClick={() =>
-                          changeDay(day, hours ? null : { open: 9, close: 17 })
+                          hours.length ? closeDay(day) : addSession(day)
                         }
                         className="w-24 justify-center"
                       >
-                        {hours ? t("settings.hours.open") : t("settings.hours.closed")}
+                        {hours.length
+                          ? t("settings.hours.open")
+                          : t("settings.hours.closed")}
                       </Button>
 
-                      {hours ? (
+                      {hours.length ? (
                         <span className="flex flex-wrap items-center gap-2">
-                          <Select
-                            value={String(hours.open)}
-                            onValueChange={(v) =>
-                              changeDay(day, { open: Number(v) })
-                            }
-                            ariaLabel={t("settings.hours.openingTime", { day: t(dayKey(day)) })}
-                            className="w-28"
-                            options={HOUR_OPTIONS.slice(0, 24)}
-                          />
-                          <span className="text-small text-ink-faint">{t("settings.hours.to")}</span>
-                          <Select
-                            value={String(hours.close)}
-                            onValueChange={(v) =>
-                              changeDay(day, { close: Number(v) })
-                            }
-                            ariaLabel={t("settings.hours.closingTime", { day: t(dayKey(day)) })}
-                            className="w-28"
-                            options={HOUR_OPTIONS.slice(1)}
-                          />
+                          {hours.map((session, i) => (
+                            <span key={i} className="flex items-center gap-2">
+                              {i > 0 && (
+                                <span className="text-small text-ink-faint">·</span>
+                              )}
+                              <Select
+                                value={String(session.open)}
+                                onValueChange={(v) =>
+                                  changeSession(day, i, { open: Number(v) })
+                                }
+                                ariaLabel={t("settings.hours.openingTime", {
+                                  day: t(dayKey(day)),
+                                })}
+                                className="w-28"
+                                options={HOUR_OPTIONS.slice(0, 24)}
+                              />
+                              <span className="text-small text-ink-faint">
+                                {t("settings.hours.to")}
+                              </span>
+                              <Select
+                                value={String(session.close)}
+                                onValueChange={(v) =>
+                                  changeSession(day, i, { close: Number(v) })
+                                }
+                                ariaLabel={t("settings.hours.closingTime", {
+                                  day: t(dayKey(day)),
+                                })}
+                                className="w-28"
+                                options={HOUR_OPTIONS.slice(1)}
+                              />
+                              {/* The first session is the day itself; only a
+                                  second one can be taken away on its own. */}
+                              {i > 0 && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={t("settings.hours.removeSession", {
+                                    from: formatHour(session.open),
+                                    to: formatHour(session.close),
+                                  })}
+                                  onClick={() => removeSession(day, i)}
+                                >
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              )}
+                            </span>
+                          ))}
+                          {hours.length < 2 && hours[hours.length - 1].close < 23 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => addSession(day)}
+                            >
+                              <Plus className="size-4" />
+                              {t("settings.hours.addSession")}
+                            </Button>
+                          )}
                         </span>
                       ) : (
                         <span className="text-[0.75rem] text-ink-faint">

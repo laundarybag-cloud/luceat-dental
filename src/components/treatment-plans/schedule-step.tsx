@@ -100,7 +100,8 @@ export function ScheduleStepDialog({
       durationMin,
       undefined,
       profile?.schedule,
-      profile?.name
+      profile?.name,
+      profile?.room
     );
   }, [step, date, doctorId, durationMin, profile]);
 
@@ -108,7 +109,8 @@ export function ScheduleStepDialog({
 
   const problem = React.useMemo(() => {
     if (!start || !step) return null;
-    const candidate = { doctorId, start, durationMin };
+    // Their usual chair, matching what the slot suggestions assumed.
+    const candidate = { doctorId, chair: profile?.room, start, durationMin };
     if (profile && profile.status !== "active")
       return t("v.notTakingBookings", { doctor: profile.name });
     const hours = findHoursProblem(candidate);

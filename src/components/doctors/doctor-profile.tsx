@@ -46,7 +46,7 @@ import { fmtDate } from "@/components/patients/patients-register";
 import { DoctorFormDialog } from "./doctor-form";
 import { useI18n } from "@/components/i18n/locale-context";
 import { pickText } from "@/lib/mock/localize";
-import { DOCTOR_TITLE_AR, BRANCH_AR, LANGUAGE_AR } from "@/lib/mock/content-ar";
+import { DOCTOR_TITLE_AR, BRANCH_AR, LANGUAGE_AR, CHAIR_AR } from "@/lib/mock/content-ar";
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -137,7 +137,7 @@ export function DoctorProfileView({
                 {t("doctors.ratingValue", { value: fmt.number(doctor.rating) })}
               </span>
               <span aria-hidden>·</span>
-              <span>Joined {fmtDate(doctor.joined)}</span>
+              <span>{t("doctors.joinedOn", { date: fmtDate(doctor.joined) })}</span>
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -214,8 +214,8 @@ export function DoctorProfileView({
                     [t("doctors.staffId"), doctor.ref],
                     [t("doctorForm.jobTitle"), doctor.title],
                     [t("doctorForm.branch"), doctor.branch],
-                    ["Operatory", doctor.room],
-                    ["Joined", fmtDate(doctor.joined)],
+                    [t("doctors.usualChair"), pickText(doctor.room, CHAIR_AR)],
+                    [t("doctors.joined"), fmtDate(doctor.joined)],
                   ].map(([k, v]) => (
                     <div
                       key={k}

@@ -24,7 +24,12 @@ export interface Patient {
   id: string;
   name: string;
   avatar: string;
-  age: number;
+  /**
+   * ISO date. Optional because patients migrated from paper often arrive
+   * with a name and a phone number and nothing else. Use `ageOf` from
+   * lib/age to read an age from it.
+   */
+  dateOfBirth?: string;
   phone: string;
 }
 
@@ -32,6 +37,11 @@ export interface Appointment {
   id: string;
   patient: Patient;
   doctorId: string;
+  /**
+   * The chair the appointment occupies. Optional only because historic
+   * records may not say; a new booking always picks one.
+   */
+  chair?: string;
   /** Display name, denormalised so lists need no second lookup. */
   service: string;
   serviceId?: string;

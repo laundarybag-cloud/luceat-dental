@@ -101,7 +101,7 @@ export interface PatientRecord {
   ref: string;
   name: string;
   avatar: string;
-  age: number;
+  dateOfBirth?: string;
   phone: string;
   email: string;
   gender: "Female" | "Male";
@@ -441,7 +441,7 @@ function buildPatient(
     ref: `LD-${String(4100 + index).padStart(4, "0")}`,
     name: base.name,
     avatar: base.avatar,
-    age: base.age,
+    dateOfBirth: base.dateOfBirth,
     phone: base.phone,
     email: `${first}.${last}@${pick(rand, EMAIL_HOSTS)}`,
     gender: index % 2 === 0 ? "Female" : "Male",

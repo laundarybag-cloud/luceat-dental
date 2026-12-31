@@ -34,6 +34,8 @@ import { Panel } from "@/components/patients/profile-tabs";
 import { fmtDate } from "@/components/patients/patients-register";
 import { ScheduleStepDialog } from "./schedule-step";
 import { useI18n } from "@/components/i18n/locale-context";
+import { pickText } from "@/lib/mock/localize";
+import { CHAIR_AR } from "@/lib/mock/content-ar";
 
 const STEP_ICON = {
   done: CheckCircle2,
@@ -451,7 +453,7 @@ export function PlanDetail({
                     {doctor.name}
                   </Link>
                   <p className="truncate text-[0.75rem] text-ink-muted">
-                    {doctor.specialty} · {doctor.room}
+                    {doctor.specialty} · {pickText(doctor.room, CHAIR_AR)}
                   </p>
                 </div>
               </div>

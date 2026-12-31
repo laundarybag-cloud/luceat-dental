@@ -46,6 +46,7 @@ import { fmtDate } from "@/components/patients/patients-register";
 import { AccessGate, EnforcementNotice } from "./access-gate";
 import { AssistantObservations } from "./assistant-observations";
 import { useI18n } from "@/components/i18n/locale-context";
+import { ageOf } from "@/lib/age";
 
 function SafetyRail({ patient }: { patient: PatientRecord }) {
   const { t } = useI18n();
@@ -309,7 +310,10 @@ export function RecordWorkspace({
                         ? "gender.female"
                         : "gender.male"
                     )}
-                    , {fmt.number(patient.age)}
+                    {(() => {
+                      const age = ageOf(patient);
+                      return age === undefined ? "" : `, ${fmt.number(age)}`;
+                    })()}
                   </span>
                   <span aria-hidden>·</span>
                   <span>

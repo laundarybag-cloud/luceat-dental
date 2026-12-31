@@ -1376,10 +1376,7 @@ export const en = {
   "aria.dismiss": "Dismiss",
 
   /* booking validation — shown when a slot is refused */
-  "v.chairTaken": "{patient} is already booked {from}–{to}",
   "v.clinicClosedOn": "The clinic is closed on {day}s.",
-  "v.clinicOpensAt": "The clinic opens at {time} that day.",
-  "v.pastClosing": "That would run past closing at {time}.",
   "v.doctorDoesNotWork": "{doctor} does not work {day}s.",
   "v.doctorWorksHours": "{doctor} works {from}–{to} that day.",
   "v.doctorBreak": "That runs into {doctor}'s break ({from}–{to}).",
@@ -1658,8 +1655,6 @@ export const en = {
 
   /* patient intake validation */
   "v.patientName": "Enter the patient's name.",
-  "v.ageRequired": "Enter an age.",
-  "v.ageRange": "Enter an age between 0 and 120.",
   "v.phoneRequired": "Enter a phone number.",
   "v.phoneShort": "That is too short to be a phone number.",
   "v.phoneTaken": "Another patient is already on this number.",
@@ -1674,7 +1669,6 @@ export const en = {
   "patientForm.sessionOnly": "Held in this session only. Nothing is sent to a server and a reload clears it.",
   "patientForm.fullName": "Full name",
   "patientForm.namePlaceholder": "As it appears on their ID",
-  "patientForm.age": "Age",
   "patientForm.gender": "Gender",
   "patientForm.phone": "Phone",
   "patientForm.email": "Email",
@@ -1789,6 +1783,49 @@ export const en = {
   "svc.activeOfTotal": "{active}/{total} active",
   "users.accountsOne": "1 account",
   "users.accountsMany": "{count} accounts",
+
+  /* age derived from date of birth */
+  "patients.ageUnknown": "Not recorded",
+  "patients.dateOfBirth": "Date of birth",
+  "appt.ageAndPhone": "Age {age} · {phone}",
+  "patientForm.dobHint": "The age is worked out from this, so it stays right as the years pass.",
+  "v.dobFuture": "That date is in the future.",
+  "v.dobTooOld": "Check the year — that would make them over 120.",
+
+  /* opening sessions */
+  "v.outsideHours": "The clinic is open {hours} on {day}.",
+  "settings.hours.addSession": "Add a session",
+  "settings.hours.removeSession": "Remove the {from}–{to} session",
+  "settings.hours.sessionsHint": "Two sessions with a gap between them is how a clinic that closes in the afternoon is described.",
+  "settings.hours.overlap": "This session overlaps the one before it.",
+
+  /* chairs as bookable resources */
+  "v.clinicianBusy": "{patient} is already booked {from}–{to}",
+  "v.chairBusy": "{chair} is taken — {patient} is in it {from}–{to}",
+  "v.chairRequired": "Pick a chair.",
+  "appt.chair": "Chair",
+  "settings.chairs.title": "Treatment chairs",
+  "settings.chairs.body": "A booking takes a chair as well as a clinician, so the schedule can tell when there is nowhere to put the next patient.",
+  "settings.chairs.add": "Add a chair",
+  "settings.chairs.remove": "Remove {name}",
+  "settings.chairs.inUse": "{name} is where {n} of the team work.",
+  "settings.chairs.last": "A clinic needs at least one chair.",
+  "settings.chairs.duplicate": "There is already a chair with that name.",
+  "settings.chairs.empty": "A chair needs a name.",
+  "settings.chairs.newName": "New chair",
+
+  /* chair labels */
+  "doctors.usualChair": "Usual chair",
+  "doctors.joined": "Joined",
+
+  /* chair label */
+  "settings.chairs.label": "Chair {n}",
+
+  /* closed word */
+  "settings.hours.closedWord": "closed",
+
+  /* joined line */
+  "doctors.joinedOn": "Joined {date}",
 } as const;
 
 export type MessageKey = keyof typeof en;

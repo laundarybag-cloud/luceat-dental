@@ -31,6 +31,10 @@ import { useToast } from "@/components/ui/toast";
 import { useAppointments, type Draft } from "./store";
 import { fmt as i18nFmt } from "@/lib/i18n";
 import { useI18n, type Translator } from "@/components/i18n/locale-context";
+import { ageOf } from "@/lib/age";
+import { useSettings } from "@/components/settings/settings-context";
+import { pickText } from "@/lib/mock/localize";
+import { CHAIR_AR } from "@/lib/mock/content-ar";
 
 /**
  * Built per render: the hints are translated, and the lists come from the
@@ -41,7 +45,10 @@ const doctorOptions = (t: Translator, doctors: DoctorProfile[]) =>
   doctors.map((d) => ({
     value: d.id,
     label: d.name,
-    hint: t("h.specialtyRoom", { specialty: d.specialty, room: d.room }),
+    hint: t("h.specialtyRoom", {
+      specialty: d.specialty,
+      room: pickText(d.room, CHAIR_AR),
+    }),
   }));
 
 /** Options narrow to what this clinician actually provides. */
@@ -72,7 +79,12 @@ const patientOptions = (t: Translator, patients: PatientRecord[]) =>
   patients.map((p) => ({
     value: p.id,
     label: p.name,
-    hint: t("h.ageAndPhone", { age: String(p.age), phone: p.phone }),
+    hint: (() => {
+      const age = ageOf(p);
+      return age === undefined
+        ? p.phone
+        : t("h.ageAndPhone", { age: String(age), phone: p.phone });
+    })(),
   }));
 
 export interface FormSeed {
@@ -105,6 +117,8 @@ export function AppointmentFormDialog({
   const [serviceId, setServiceId] = React.useState("");
   const [date, setDate] = React.useState("");
   const [time, setTime] = React.useState("");
+  const settings = useSettings();
+  const [chair, setChair] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [touched, setTouched] = React.useState(false);
 
@@ -118,9 +132,20 @@ export function AppointmentFormDialog({
     const iso = a?.start ?? seed.start ?? "";
     setDate(iso ? dayKey(iso) : "");
     setTime(iso ? iso.slice(11, 16) : "");
+    setChair(a?.chair ?? "");
     setNotes(a?.notes ?? "");
     setTouched(false);
   }, [open, seed]);
+
+  /**
+   * Follow the clinician's usual chair until the user picks one.
+   *
+   * Reception almost always wants the chair that clinician works at; the
+   * point of the control is to let them override it for the day the
+   * operatory is already in use, not to make them choose every time.
+   */
+  const usualChair = lookupDoctor(doctorId)?.room ?? "";
+  const effectiveChair = chair || usualChair;
 
   const service = lookupService(serviceId);
   const durationMin = service?.durationMin ?? 30;
@@ -138,7 +163,13 @@ export function AppointmentFormDialog({
   // Live availability check — the same rules the store enforces on save.
   const availability = React.useMemo(() => {
     if (hasMissing || !start) return null;
-    const candidate = { id: editing?.id, doctorId, start, durationMin };
+    const candidate = {
+      id: editing?.id,
+      doctorId,
+      chair: effectiveChair || undefined,
+      start,
+      durationMin,
+    };
     const hours = findHoursProblem(candidate);
     if (hours)
       return {
@@ -175,6 +206,7 @@ export function AppointmentFormDialog({
   }, [
     appointments,
     doctorId,
+    effectiveChair,
     durationMin,
     editing?.id,
     hasMissing,
@@ -194,10 +226,12 @@ export function AppointmentFormDialog({
       durationMin,
       editing?.id,
       profile?.schedule,
-      profile?.name
+      profile?.name,
+      effectiveChair || undefined
     ).slice(0, 6);
   }, [
     appointments,
+    effectiveChair,
     availability?.ok,
     date,
     doctorId,
@@ -216,6 +250,7 @@ export function AppointmentFormDialog({
       patientId,
       doctorId,
       serviceId,
+      chair: effectiveChair || undefined,
       start,
       durationMin,
       notes: notes.trim() || undefined,
@@ -301,6 +336,21 @@ export function AppointmentFormDialog({
               ariaLabel={t("col.clinician")}
             />
           </Field>
+
+          {/* Only worth showing once a clinician makes a default possible. */}
+          {doctorId && settings.chairs.length > 1 && (
+            <Field label={t("appt.chair")}>
+              <Select
+                value={effectiveChair}
+                onValueChange={setChair}
+                options={settings.chairs.map((name: string) => ({
+                  value: name,
+                  label: pickText(name, CHAIR_AR),
+                }))}
+                ariaLabel={t("appt.chair")}
+              />
+            </Field>
+          )}
 
           <Field
             label={t("appt.form.service")}

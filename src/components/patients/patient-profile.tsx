@@ -37,6 +37,7 @@ import {
 } from "./profile-tabs";
 import { useI18n } from "@/components/i18n/locale-context";
 import type { MessageKey } from "@/lib/i18n";
+import { ageOf } from "@/lib/age";
 
 const TABS: { value: string; labelKey: MessageKey }[] = [
   { value: "overview", labelKey: "patients.tab.overview" },
@@ -109,12 +110,15 @@ export function PatientProfile({
               <span className="tabular-nums">{patient.ref}</span>
               <span aria-hidden>·</span>
               <span>
-                {t("pt.genderAge", {
-                  gender: t(
+                {(() => {
+                  const gender = t(
                     patient.gender === "Female" ? "gender.female" : "gender.male"
-                  ),
-                  age: fmt.number(patient.age),
-                })}
+                  );
+                  const age = ageOf(patient);
+                  return age === undefined
+                    ? gender
+                    : t("pt.genderAge", { gender, age: fmt.number(age) });
+                })()}
               </span>
               <span aria-hidden>·</span>
               <span dir="ltr" className="tabular-nums">

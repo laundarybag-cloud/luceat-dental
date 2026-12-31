@@ -24,6 +24,8 @@ export interface Draft {
   patientId: string;
   doctorId: string;
   serviceId: string;
+  /** The chair; defaults to the clinician's usual one when unset. */
+  chair?: string;
   start: string;
   durationMin: number;
   notes?: string;
@@ -52,7 +54,13 @@ export function AppointmentsProvider({
   services,
 }: {
   children: React.ReactNode;
-  patients: { id: string; name: string; avatar: string; age: number; phone: string }[];
+  patients: {
+    id: string;
+    name: string;
+    avatar: string;
+    dateOfBirth?: string;
+    phone: string;
+  }[];
   services: { id: string; name: string; durationMin: number }[];
 }) {
   const { t } = useI18n();
@@ -63,7 +71,13 @@ export function AppointmentsProvider({
   const validate = React.useCallback(
     (
       list: Appointment[],
-      candidate: { id?: string; doctorId: string; start: string; durationMin: number }
+      candidate: {
+        id?: string;
+        doctorId: string;
+        chair?: string;
+        start: string;
+        durationMin: number;
+      }
     ): string | null => {
       const hours = findHoursProblem(candidate);
       if (hours) return t(hours.reason.key, hours.reason.vars);
@@ -97,9 +111,14 @@ export function AppointmentsProvider({
       if (!service) return { ok: false, error: t("v.pickService") };
       if (!patient) return { ok: false, error: t("v.pickPatient") };
 
+      // Falls back to the clinician's usual chair, so a booking made from a
+      // screen that does not ask still occupies something real.
+      const chair = draft.chair ?? lookupDoctor(draft.doctorId)?.room;
+
       const candidate = {
         id: draft.id,
         doctorId: draft.doctorId,
+        chair,
         start: draft.start,
         durationMin: draft.durationMin || service.durationMin,
       };
@@ -110,6 +129,7 @@ export function AppointmentsProvider({
         id: draft.id ?? `ap-new-${Date.now()}`,
         patient,
         doctorId: draft.doctorId,
+        chair,
         service: service.name,
         serviceId: service.id,
         start: draft.start,
@@ -125,7 +145,7 @@ export function AppointmentsProvider({
 
       return { ok: true, appointment: next };
     },
-    [appointments, patients, services, validate, t]
+    [appointments, lookupDoctor, patients, services, validate, t]
   );
 
   const setStatus = React.useCallback<Store["setStatus"]>(

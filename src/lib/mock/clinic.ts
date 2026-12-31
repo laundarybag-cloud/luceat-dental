@@ -12,6 +12,7 @@ import type {
   Doctor,
   ServicePopularity,
 } from "@/lib/types";
+import { birthDateForAge } from "@/lib/age";
 import { withArabic } from "./localize";
 import {
   ACTIVITY_AR,
@@ -106,7 +107,7 @@ export const doctorById = (id: string) => doctors.find((d) => d.id === id);
 const APPOINTMENTS_EN: Appointment[] = [
   {
     id: "a1",
-    patient: { id: "p1", name: "Clara Whitfield", avatar: "/images/patients/p01.jpg", age: 34, phone: "+1 415 221 0184" },
+    patient: { id: "p1", name: "Clara Whitfield", avatar: "/images/patients/p01.jpg", dateOfBirth: birthDateForAge(34, 41), phone: "+1 415 221 0184" },
     doctorId: "d1",
     service: "Crown fitting",
     start: at("08:30"),
@@ -115,7 +116,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a2",
-    patient: { id: "p2", name: "Daniel Okafor", avatar: "/images/patients/p02.jpg", age: 41, phone: "+1 415 884 2291" },
+    patient: { id: "p2", name: "Daniel Okafor", avatar: "/images/patients/p02.jpg", dateOfBirth: birthDateForAge(41, 82), phone: "+1 415 884 2291" },
     doctorId: "d2",
     service: "Wisdom tooth extraction",
     start: at("09:15"),
@@ -124,7 +125,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a3",
-    patient: { id: "p3", name: "Ingrid Larsen", avatar: "/images/patients/p03.jpg", age: 28, phone: "+1 628 110 7745" },
+    patient: { id: "p3", name: "Ingrid Larsen", avatar: "/images/patients/p03.jpg", dateOfBirth: birthDateForAge(28, 123), phone: "+1 628 110 7745" },
     doctorId: "d3",
     service: "Aligner review",
     start: at("10:00"),
@@ -133,7 +134,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a4",
-    patient: { id: "p4", name: "Marco Bianchi", avatar: "/images/patients/p04.jpg", age: 52, phone: "+1 510 442 9930" },
+    patient: { id: "p4", name: "Marco Bianchi", avatar: "/images/patients/p04.jpg", dateOfBirth: birthDateForAge(52, 164), phone: "+1 510 442 9930" },
     doctorId: "d4",
     service: "Root canal — session 2",
     start: at("10:30"),
@@ -142,7 +143,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a5",
-    patient: { id: "p5", name: "Priya Raman", avatar: "/images/patients/p05.jpg", age: 31, phone: "+1 415 663 8812" },
+    patient: { id: "p5", name: "Priya Raman", avatar: "/images/patients/p05.jpg", dateOfBirth: birthDateForAge(31, 205), phone: "+1 415 663 8812" },
     doctorId: "d1",
     service: "Composite veneers consult",
     start: at("11:00"),
@@ -152,7 +153,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a6",
-    patient: { id: "p6", name: "Thomas Alvarez", avatar: "/images/patients/p06.jpg", age: 45, phone: "+1 415 902 1176" },
+    patient: { id: "p6", name: "Thomas Alvarez", avatar: "/images/patients/p06.jpg", dateOfBirth: birthDateForAge(45, 246), phone: "+1 415 902 1176" },
     doctorId: "d5",
     service: "Paediatric check-up",
     start: at("11:30"),
@@ -161,7 +162,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a7",
-    patient: { id: "p7", name: "Hannah Voss", avatar: "/images/patients/p07.jpg", age: 26, phone: "+1 628 337 4420" },
+    patient: { id: "p7", name: "Hannah Voss", avatar: "/images/patients/p07.jpg", dateOfBirth: birthDateForAge(26, 287), phone: "+1 628 337 4420" },
     doctorId: "d3",
     service: "Retainer scan",
     start: at("13:00"),
@@ -170,7 +171,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a8",
-    patient: { id: "p8", name: "Jonas Pettersen", avatar: "/images/patients/p08.jpg", age: 38, phone: "+1 415 220 5563" },
+    patient: { id: "p8", name: "Jonas Pettersen", avatar: "/images/patients/p08.jpg", dateOfBirth: birthDateForAge(38, 328), phone: "+1 415 220 5563" },
     doctorId: "d2",
     service: "Implant placement",
     start: at("13:45"),
@@ -179,7 +180,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a9",
-    patient: { id: "p9", name: "Rosa Delgado", avatar: "/images/patients/p01.jpg", age: 47, phone: "+1 510 771 3308" },
+    patient: { id: "p9", name: "Rosa Delgado", avatar: "/images/patients/p01.jpg", dateOfBirth: birthDateForAge(47, 369), phone: "+1 510 771 3308" },
     doctorId: "d6",
     service: "Deep cleaning",
     start: at("15:00"),
@@ -188,7 +189,7 @@ const APPOINTMENTS_EN: Appointment[] = [
   },
   {
     id: "a10",
-    patient: { id: "p10", name: "Felix Brandt", avatar: "/images/patients/p04.jpg", age: 59, phone: "+1 415 448 1902" },
+    patient: { id: "p10", name: "Felix Brandt", avatar: "/images/patients/p04.jpg", dateOfBirth: birthDateForAge(59, 410), phone: "+1 415 448 1902" },
     doctorId: "d4",
     service: "Post-op review",
     start: at("16:00"),

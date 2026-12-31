@@ -29,8 +29,9 @@ export interface Reason {
  * schedule grid all follow. These read the live store on every call rather
  * than capturing it once at import.
  */
+/** The day's opening sessions, in order. Empty means closed. */
 export const clinicHoursFor = (date: string) =>
-  getSettings().hours[weekdayIndex(date)] ?? null;
+  getSettings().hours[weekdayIndex(date)] ?? [];
 
 export const slotMinutes = () => getSettings().slotMinutes;
 /** Pixels per minute in the day/week grids. */
@@ -162,28 +163,66 @@ const overlaps = (
 ) => startA < endB && startB < endA;
 
 /**
- * The single source of truth for double-booking. A chair is taken if any
- * blocking appointment for the same doctor overlaps the proposed window.
+ * The single source of truth for double-booking.
+ *
+ * Two separate resources can be taken, and conflating them was the bug this
+ * replaces: the clinician, who can only be in one place, and the chair,
+ * which only one patient can be in. The old version compared clinicians
+ * alone while calling the result a taken chair, so two clinicians could be
+ * booked into the same operatory at the same hour and nothing objected.
+ *
+ * The clinician is checked first, because "you are already with someone
+ * else" is the more useful thing to be told.
  */
 export function findConflict(
   appointments: Appointment[],
-  candidate: { id?: string; doctorId: string; start: string; durationMin: number }
+  candidate: {
+    id?: string;
+    doctorId: string;
+    chair?: string;
+    start: string;
+    durationMin: number;
+  }
 ): Conflict | null {
   const s = new Date(candidate.start).getTime();
   const e = s + candidate.durationMin * 60_000;
 
-  for (const a of appointments) {
-    if (a.id === candidate.id) continue;
-    if (a.doctorId !== candidate.doctorId) continue;
-    if (!isBlocking(a)) continue;
+  const clash = (a: Appointment) => {
     const as = new Date(a.start).getTime();
-    const ae = as + a.durationMin * 60_000;
-    if (overlaps(s, e, as, ae)) {
+    return overlaps(s, e, as, as + a.durationMin * 60_000);
+  };
+
+  const live = appointments.filter(
+    (a) => a.id !== candidate.id && isBlocking(a)
+  );
+
+  for (const a of live) {
+    if (a.doctorId !== candidate.doctorId) continue;
+    if (!clash(a)) continue;
+    return {
+      with: a,
+      reason: {
+        key: "v.clinicianBusy",
+        vars: {
+          patient: a.patient.name,
+          from: formatTime(a.start),
+          to: formatTime(endOf(a)),
+        },
+      },
+    };
+  }
+
+  // The chair, whoever is standing at it.
+  if (candidate.chair) {
+    for (const a of live) {
+      if (a.chair !== candidate.chair) continue;
+      if (!clash(a)) continue;
       return {
         with: a,
         reason: {
-          key: "v.chairTaken",
+          key: "v.chairBusy",
           vars: {
+            chair: candidate.chair,
             patient: a.patient.name,
             from: formatTime(a.start),
             to: formatTime(endOf(a)),
@@ -192,6 +231,7 @@ export function findConflict(
       };
     }
   }
+
   return null;
 }
 
@@ -205,31 +245,37 @@ export function findHoursProblem(candidate: {
   durationMin: number;
 }): HoursProblem | null {
   const date = dayKey(candidate.start);
-  const hours = clinicHoursFor(date);
-  if (!hours) {
+  const sessions = clinicHoursFor(date);
+  if (!sessions.length) {
     return {
       reason: { key: "v.clinicClosedOn", vars: { day: formatDayName(date) } },
     };
   }
   const startMin = minutesSinceMidnight(candidate.start);
   const endMin = startMin + candidate.durationMin;
-  if (startMin < hours.open * 60) {
-    return {
-      reason: {
-        key: "v.clinicOpensAt",
-        vars: { time: `${String(hours.open).padStart(2, "0")}:00` },
+
+  // The appointment has to sit inside a single session. Spanning the gap
+  // between the morning and the evening shift is not a long appointment,
+  // it is one that runs through hours the clinic is shut.
+  const fits = sessions.some(
+    (h) => startMin >= h.open * 60 && endMin <= h.close * 60
+  );
+  if (fits) return null;
+
+  return {
+    reason: {
+      key: "v.outsideHours",
+      vars: {
+        day: formatDayName(date),
+        hours: sessions
+          .map(
+            (h) =>
+              `${String(h.open).padStart(2, "0")}:00–${String(h.close).padStart(2, "0")}:00`
+          )
+          .join(" · "),
       },
-    };
-  }
-  if (endMin > hours.close * 60) {
-    return {
-      reason: {
-        key: "v.pastClosing",
-        vars: { time: `${String(hours.close).padStart(2, "0")}:00` },
-      },
-    };
-  }
-  return null;
+    },
+  };
 }
 
 /* ------------------------------------------------- clinician availability */
@@ -299,6 +345,12 @@ export function findAvailabilityProblem(
 /**
  * Free start times for a doctor on a date, at the configured granularity.
  * Respects the clinic's hours, the clinician's rota and existing bookings.
+ *
+ * `chair` matters: without it this would happily suggest a time the chair
+ * is already taken, and the booking would then be refused on the click.
+ * A suggestion that gets rejected when you accept it is worse than no
+ * suggestion, so the chair is filtered here on the same rule that will
+ * judge the save.
  */
 export function availableSlots(
   appointments: Appointment[],
@@ -307,20 +359,32 @@ export function availableSlots(
   durationMin: number,
   ignoreId?: string,
   week?: WorkingWeek,
-  doctorName = "This clinician"
+  doctorName = "This clinician",
+  chair?: string
 ): string[] {
-  const hours = clinicHoursFor(date);
-  if (!hours) return [];
+  const sessions = clinicHoursFor(date);
+  if (!sessions.length) return [];
 
   const slots: string[] = [];
+  // Each session is walked separately, so no offered slot ever straddles
+  // the gap between them.
+  for (const h of sessions)
   for (
-    let m = hours.open * 60;
-    m + durationMin <= hours.close * 60;
+    let m = h.open * 60;
+    m + durationMin <= h.close * 60;
     m += slotMinutes()
   ) {
     const start = atMinutes(date, m);
     if (findAvailabilityProblem(week, doctorName, { start, durationMin })) continue;
-    if (!findConflict(appointments, { id: ignoreId, doctorId, start, durationMin })) {
+    if (
+      !findConflict(appointments, {
+        id: ignoreId,
+        doctorId,
+        chair,
+        start,
+        durationMin,
+      })
+    ) {
       slots.push(start);
     }
   }

@@ -21,13 +21,27 @@ export interface DayHours {
   close: number;
 }
 
+/**
+ * A day's opening sessions, in order.
+ *
+ * A list rather than one span because clinics in Egypt and the Gulf
+ * commonly run a morning and an evening shift with the afternoon closed —
+ * 10:00–14:00, then 18:00–22:00. A single open/close pair cannot say that
+ * at all: it would have to claim the clinic is open straight through, and
+ * every booking made in the gap would be accepted. The lunch break falls
+ * out of the same shape for free, as the space between two sessions.
+ *
+ * An empty list means closed that day.
+ */
+export type DaySessions = DayHours[];
+
 export interface ClinicSettings {
   name: string;
   phone: string;
   email: string;
   address: string;
-  /** Keyed by `Date#getUTCDay()`. `null` means closed. */
-  hours: Record<number, DayHours | null>;
+  /** Keyed by `Date#getUTCDay()`. An empty list means closed. */
+  hours: Record<number, DaySessions>;
   /** Granularity of offered appointment start times, in minutes. */
   slotMinutes: number;
   /**
@@ -45,6 +59,16 @@ export interface ClinicSettings {
    * code change when "for now" ends.
    */
   branches: string[];
+  /**
+   * The treatment chairs, which are what a booking actually consumes.
+   *
+   * The chair used to be a line of text on the clinician — "Operatory 1" —
+   * which meant nothing stopped two clinicians being booked into the same
+   * one at the same time. A clinic almost always has fewer chairs than
+   * people who could be using them, so the chair, not the clinician, is the
+   * real bottleneck, and it has to be something the schedule can see.
+   */
+  chairs: string[];
 }
 
 /**
@@ -69,17 +93,25 @@ export const DEFAULT_SETTINGS: ClinicSettings = {
   email: "hello@luceatdental.com",
   address: "218 Ridgeway Street, Suite 400, San Francisco, CA 94107",
   hours: {
-    0: null, // Sunday
-    1: { open: 8, close: 18 },
-    2: { open: 8, close: 18 },
-    3: { open: 8, close: 18 },
-    4: { open: 8, close: 18 },
-    5: { open: 8, close: 18 },
-    6: { open: 9, close: 14 }, // Saturday
+    0: [], // Sunday
+    1: [{ open: 8, close: 18 }],
+    2: [{ open: 8, close: 18 }],
+    3: [{ open: 8, close: 18 }],
+    4: [{ open: 8, close: 18 }],
+    5: [{ open: 8, close: 18 }],
+    6: [{ open: 9, close: 14 }], // Saturday
   },
   slotMinutes: 15,
   currency: "USD",
   branches: ["Harbour Street", "Lindendal Clinic"],
+  chairs: [
+    "Operatory 1",
+    "Operatory 2",
+    "Operatory 3",
+    "Operatory 4",
+    "Operatory 5",
+    "Operatory 6",
+  ],
 };
 
 /** Weekday names in the active language, Sunday-first. */
@@ -98,8 +130,11 @@ export const SLOT_OPTIONS = [10, 15, 20, 30, 60];
 
 const clone = (s: ClinicSettings): ClinicSettings => ({
   ...s,
-  hours: { ...s.hours },
+  hours: Object.fromEntries(
+    Object.entries(s.hours).map(([day, sessions]) => [day, sessions.map((h) => ({ ...h }))])
+  ),
   branches: [...s.branches],
+  chairs: [...s.chairs],
 });
 
 let current: ClinicSettings = clone(DEFAULT_SETTINGS);
@@ -122,7 +157,7 @@ export function updateSettings(patch: Partial<ClinicSettings>) {
   listeners.forEach((l) => l());
 }
 
-export function setDayHours(day: number, hours: DayHours | null) {
+export function setDayHours(day: number, hours: DaySessions) {
   current = { ...current, hours: { ...current.hours, [day]: hours } };
   listeners.forEach((l) => l());
 }
@@ -143,15 +178,17 @@ export function settingsEdited() {
     current.slotMinutes !== d.slotMinutes ||
     current.currency !== d.currency ||
     current.branches.length !== d.branches.length ||
-    current.branches.some((b, i) => b !== d.branches[i])
+    current.branches.some((b, i) => b !== d.branches[i]) ||
+    current.chairs.length !== d.chairs.length ||
+    current.chairs.some((c, i) => c !== d.chairs[i])
   )
     return true;
   return Object.keys(d.hours).some((k) => {
     const day = Number(k);
-    const a = current.hours[day];
-    const b = d.hours[day];
-    if (!a || !b) return a !== b;
-    return a.open !== b.open || a.close !== b.close;
+    const a = current.hours[day] ?? [];
+    const b = d.hours[day] ?? [];
+    if (a.length !== b.length) return true;
+    return a.some((h, i) => h.open !== b[i].open || h.close !== b[i].close);
   });
 }
 
@@ -159,35 +196,50 @@ export function settingsEdited() {
 
 /** The widest span the clinic is ever open, which the day grid must cover. */
 export function gridSpan(settings: ClinicSettings = current) {
-  const days = Object.values(settings.hours).filter(
-    (h): h is DayHours => !!h
-  );
-  if (!days.length) return { start: 8 * 60, end: 18 * 60 };
+  // Every session of every day, so a grid drawn once covers the week.
+  const sessions = Object.values(settings.hours).flat();
+  if (!sessions.length) return { start: 8 * 60, end: 18 * 60 };
   return {
-    start: Math.min(...days.map((h) => h.open)) * 60,
-    end: Math.max(...days.map((h) => h.close)) * 60,
+    start: Math.min(...sessions.map((h) => h.open)) * 60,
+    end: Math.max(...sessions.map((h) => h.close)) * 60,
   };
 }
 
 export const formatHour = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
-/** "Mon–Fri 08:00–18:00 · Sat 09:00–14:00 · Sun closed" */
-export function describeHours(settings: ClinicSettings = current) {
+/**
+ * "Mon–Fri 08:00–18:00 · Sat 09:00–14:00 · Sun closed"
+ *
+ * `closedWord` is passed in because this is a plain function with no access
+ * to the dictionary, and the word was previously hard-coded in English —
+ * which printed "closed" in the middle of an otherwise Arabic line.
+ */
+export function describeHours(
+  settings: ClinicSettings = current,
+  closedWord = "closed"
+) {
   const parts: string[] = [];
   let runStart: number | null = null;
 
   const sameAs = (a: number, b: number) => {
-    const x = settings.hours[a];
-    const y = settings.hours[b];
-    if (!x || !y) return x === y;
-    return x.open === y.open && x.close === y.close;
+    const x = settings.hours[a] ?? [];
+    const y = settings.hours[b] ?? [];
+    return (
+      x.length === y.length &&
+      x.every((h, i) => h.open === y[i].open && h.close === y[i].close)
+    );
   };
 
   const names = dayNames();
   const label = (day: number) => names[day].slice(0, 3);
   const describe = (day: number) => {
-    const h = settings.hours[day];
-    return h ? `${formatHour(h.open)}–${formatHour(h.close)}` : "closed";
+    const sessions = settings.hours[day] ?? [];
+    if (!sessions.length) return closedWord;
+    // Sessions joined with a comma, so a split shift reads as two spans
+    // rather than one impossible one.
+    return sessions
+      .map((h) => `${formatHour(h.open)}–${formatHour(h.close)}`)
+      .join(", ");
   };
 
   // Collapse only *consecutive* days with identical hours, so a midweek
