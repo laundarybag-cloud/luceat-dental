@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 build.log
+
+# ...but the example is committed, since it carries no secrets.
+!.env.example
