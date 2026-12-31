@@ -378,7 +378,7 @@ export function DoctorsDirectory() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               { value: "active", label: t("common.active") },
@@ -389,7 +389,7 @@ export function DoctorsDirectory() {
           <Select
             value={branch}
             onValueChange={setBranch}
-            ariaLabel="Filter by branch"
+            ariaLabel={t("aria.filterByBranch")}
             options={[
               { value: "all", label: t("doctors.allBranches") },
               ...branches.map((b) => ({ value: b, label: b })),

@@ -38,15 +38,18 @@ import {
 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
+import { getLocale, LOCALE_META } from "@/lib/i18n/locale";
 
-const shortDate = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+/** Built per call: a formatter captured at import would keep the old locale. */
+const shortDate = () =>
+  new Intl.DateTimeFormat(LOCALE_META[getLocale()].intlTag, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 const fmtDate = (iso?: string) =>
-  iso ? shortDate.format(new Date(`${iso.slice(0, 10)}T00:00:00.000Z`)) : "—";
+  iso ? shortDate().format(new Date(`${iso.slice(0, 10)}T00:00:00.000Z`)) : "—";
 
 function StatusChip({ status }: { status: PatientStatus }) {
   const { t } = useI18n();
@@ -293,7 +296,7 @@ export function PatientsRegister() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               ...(
@@ -307,7 +310,7 @@ export function PatientsRegister() {
           <Select
             value={doctor}
             onValueChange={setDoctor}
-            ariaLabel="Filter by primary clinician"
+            ariaLabel={t("aria.filterByPrimaryClinician")}
             options={[
               { value: "all", label: t("appt.allClinicians") },
               ...[
@@ -356,8 +359,7 @@ export function PatientsRegister() {
       </Card>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Showing sample records held in this browser session — no patient data is
-        stored or transmitted.
+        {t("patients.sampleRecordsNote")}
       </p>
     </div>
   );

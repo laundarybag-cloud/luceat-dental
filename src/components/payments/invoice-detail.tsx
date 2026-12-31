@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   INVOICE_STATUS_META,
+  PAYMENT_METHOD_LABEL,
   balanceOf,
   paidOf,
   statusOf,
@@ -100,7 +101,7 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
                   meta.chip
                 )}
               >
-                {meta.label}
+                {t(meta.labelKey)}
               </span>
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-ink-muted">
@@ -284,7 +285,7 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-small text-ink">
-                        {p.method}
+                        {t(PAYMENT_METHOD_LABEL[p.method])}
                       </span>
                       <span className="block truncate text-[0.6875rem] tabular-nums text-ink-faint">
                         {fmtDate(p.date)} · {p.reference}
@@ -306,8 +307,7 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
       </div>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Payments and refunds recorded here are held in this browser session
-        only — no money moves and nothing is stored.
+        {t("pay.sessionOnlyNote")}
       </p>
 
       <RecordPaymentDialog

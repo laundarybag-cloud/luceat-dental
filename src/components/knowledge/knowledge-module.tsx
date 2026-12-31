@@ -100,7 +100,7 @@ export function KnowledgeModule() {
           title: t("kb.sentForReview"),
           detail: isClinicalCategory(article.category)
             ? "A clinician must approve it before the assistant can use it."
-            : "Awaiting sign-off. Session state only.",
+            : t("kb.awaitingSignOff"),
         });
         break;
       case "approve":
@@ -197,7 +197,7 @@ export function KnowledgeModule() {
               </Tooltip>
             )}
             {isClinicalCategory(a.category) && (
-              <Tooltip content="Clinical content — needs clinician approval">
+              <Tooltip content={t("kb.clinicalNeedsApproval")}>
                 <ShieldCheck className="size-3 shrink-0 text-forest-400" />
               </Tooltip>
             )}
@@ -406,7 +406,7 @@ export function KnowledgeModule() {
           <Select
             value={category}
             onValueChange={setCategory}
-            ariaLabel="Filter by category"
+            ariaLabel={t("aria.filterByCategory")}
             options={[
               { value: "all", label: t("kb.allCategories") },
               ...CATEGORIES.map((c) => ({
@@ -419,7 +419,7 @@ export function KnowledgeModule() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               { value: "live", label: t("kb.liveToTheAssistant") },
@@ -470,9 +470,7 @@ export function KnowledgeModule() {
       </Card>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Workflow changes are held in this browser session only. Clinical
-        categories require a clinician to approve the content — a role without
-        that permission can submit for review but cannot sign it off.
+        {t("kb.workflowSessionNote")}
       </p>
     </div>
   );

@@ -9,6 +9,19 @@
 import { getSettings } from "./settings";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 import { getLocale, LOCALE_META } from "./i18n/locale";
+import type { MessageKey } from "./i18n";
+
+/**
+ * Why a slot was refused, as a message key plus its values.
+ *
+ * These functions stay pure and locale-free: they say *what* is wrong, and
+ * the caller — which has the translator — turns it into a sentence. Returning
+ * a formatted English string here is what put English text in the Arabic UI.
+ */
+export interface Reason {
+  key: MessageKey;
+  vars?: Record<string, string>;
+}
 
 /**
  * Opening hours and slot granularity now live in clinic settings, so Module
@@ -101,7 +114,9 @@ const fmt = (opts: Intl.DateTimeFormatOptions) =>
     ...opts,
   });
 
-const timeFmt = () => fmt({ hour: "2-digit", minute: "2-digit" });
+/** Always 24-hour: these sit in tabular columns beside the clinic hours. */
+const timeFmt = () =>
+  fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const dayNameFmt = () => fmt({ weekday: "short" });
 const dayNameLongFmt = () => fmt({ weekday: "long" });
 const dayNumFmt = () => fmt({ day: "numeric" });
@@ -136,7 +151,7 @@ export const formatDuration = (min: number) =>
 
 export interface Conflict {
   with: Appointment;
-  reason: string;
+  reason: Reason;
 }
 
 const overlaps = (
@@ -166,9 +181,14 @@ export function findConflict(
     if (overlaps(s, e, as, ae)) {
       return {
         with: a,
-        reason: `${a.patient.name} is already booked ${formatTime(
-          a.start
-        )}–${formatTime(endOf(a))}`,
+        reason: {
+          key: "v.chairTaken",
+          vars: {
+            patient: a.patient.name,
+            from: formatTime(a.start),
+            to: formatTime(endOf(a)),
+          },
+        },
       };
     }
   }
@@ -176,7 +196,7 @@ export function findConflict(
 }
 
 export interface HoursProblem {
-  reason: string;
+  reason: Reason;
 }
 
 /** Validates the window against clinic opening hours. */
@@ -187,18 +207,26 @@ export function findHoursProblem(candidate: {
   const date = dayKey(candidate.start);
   const hours = clinicHoursFor(date);
   if (!hours) {
-    return { reason: `The clinic is closed on ${formatDayName(date)}s.` };
+    return {
+      reason: { key: "v.clinicClosedOn", vars: { day: formatDayName(date) } },
+    };
   }
   const startMin = minutesSinceMidnight(candidate.start);
   const endMin = startMin + candidate.durationMin;
   if (startMin < hours.open * 60) {
     return {
-      reason: `The clinic opens at ${String(hours.open).padStart(2, "0")}:00 that day.`,
+      reason: {
+        key: "v.clinicOpensAt",
+        vars: { time: `${String(hours.open).padStart(2, "0")}:00` },
+      },
     };
   }
   if (endMin > hours.close * 60) {
     return {
-      reason: `That would run past closing at ${String(hours.close).padStart(2, "0")}:00.`,
+      reason: {
+        key: "v.pastClosing",
+        vars: { time: `${String(hours.close).padStart(2, "0")}:00` },
+      },
     };
   }
   return null;
@@ -222,13 +250,18 @@ export function findAvailabilityProblem(
   week: WorkingWeek | undefined,
   doctorName: string,
   candidate: { start: string; durationMin: number }
-): { reason: string } | null {
+): { reason: Reason } | null {
   if (!week) return null;
   const date = dayKey(candidate.start);
   const day = week[weekdayIndex(date)];
   if (!day) {
     // Long form: "Wed" + "s" reads as "Weds".
-    return { reason: `${doctorName} does not work ${formatDayNameLong(date)}s.` };
+    return {
+      reason: {
+        key: "v.doctorDoesNotWork",
+        vars: { doctor: doctorName, day: formatDayNameLong(date) },
+      },
+    };
   }
   const startMin = minutesSinceMidnight(candidate.start);
   const endMin = startMin + candidate.durationMin;
@@ -237,7 +270,10 @@ export function findAvailabilityProblem(
 
   if (startMin < day.start || endMin > day.end) {
     return {
-      reason: `${doctorName} works ${hhmm(day.start)}–${hhmm(day.end)} that day.`,
+      reason: {
+        key: "v.doctorWorksHours",
+        vars: { doctor: doctorName, from: hhmm(day.start), to: hhmm(day.end) },
+      },
     };
   }
   if (
@@ -247,7 +283,14 @@ export function findAvailabilityProblem(
     day.breakStart < endMin
   ) {
     return {
-      reason: `That runs into ${doctorName}'s break (${hhmm(day.breakStart)}–${hhmm(day.breakEnd)}).`,
+      reason: {
+        key: "v.doctorBreak",
+        vars: {
+          doctor: doctorName,
+          from: hhmm(day.breakStart),
+          to: hhmm(day.breakEnd),
+        },
+      },
     };
   }
   return null;

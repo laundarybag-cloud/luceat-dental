@@ -167,4 +167,27 @@ export const fmt = {
         maximumFractionDigits: 1,
       }).format(value)
     ),
+
+  /**
+   * "45 min", "1 hr 30 min" — chair time.
+   *
+   * The unit words come from `Intl`, not the dictionary, so a third locale
+   * needs no new keys and the abbreviation matches what that language
+   * actually uses rather than a translated "min".
+   */
+  duration: (min: number, locale: Locale = getLocale()) => {
+    const unit = (value: number, u: "hour" | "minute") =>
+      numberFormat(locale, {
+        style: "unit",
+        unit: u,
+        unitDisplay: "short",
+        maximumFractionDigits: 0,
+      }).format(value);
+
+    const hours = Math.floor(min / 60);
+    const minutes = min % 60;
+    if (hours && minutes) return `${unit(hours, "hour")} ${unit(minutes, "minute")}`;
+    if (hours) return unit(hours, "hour");
+    return unit(minutes, "minute");
+  },
 };

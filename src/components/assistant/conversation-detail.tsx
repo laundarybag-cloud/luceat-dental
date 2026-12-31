@@ -31,12 +31,16 @@ import { fmtDate } from "@/components/patients/patients-register";
 import { useI18n } from "@/components/i18n/locale-context";
 import { pickText } from "@/lib/mock/localize";
 import { ARTICLE_CATEGORY_AR } from "@/lib/mock/content-ar";
+import { getLocale, LOCALE_META } from "@/lib/i18n/locale";
 
-const timeFmt = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
+/** Built per call: a formatter captured at import would keep the old locale. */
+const timeFmt = () =>
+  new Intl.DateTimeFormat(LOCALE_META[getLocale()].intlTag, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
 
 /** Knowledge the assistant used, shown through the publish gate. */
 function Citations({ ids }: { ids: string[] }) {
@@ -155,8 +159,7 @@ export function ConversationDetail({
         {conversation.patientId && !canSeePatient && (
           <p className="flex items-start gap-2 border-b border-line bg-status-pending-bg/40 px-5 py-2.5 text-[0.75rem] text-status-pending">
             <Lock className="mt-px size-3.5 shrink-0" />
-            Your role can read the conversation but not the patient&apos;s
-            identity or record.
+            {t("ai.roleCannotSeeIdentity")}
           </p>
         )}
 
@@ -211,13 +214,15 @@ export function ConversationDetail({
                     )}
                   >
                     <p className="flex items-center gap-2 text-[0.6875rem] uppercase tracking-[0.06em] text-ink-faint">
-                      {m.from === "assistant"
-                        ? "Luceat Assistant"
-                        : m.from === "staff"
-                          ? "Clinic team"
-                          : "Patient"}
+                      {t(
+                        m.from === "assistant"
+                          ? "ai.speakerAssistant"
+                          : m.from === "staff"
+                            ? "ai.speakerStaff"
+                            : "ai.speakerPatient"
+                      )}
                       <span className="tabular-nums normal-case tracking-normal">
-                        {timeFmt.format(new Date(m.at))}
+                        {timeFmt().format(new Date(m.at))}
                       </span>
                     </p>
                     <p className="mt-1 text-small leading-5 text-ink">{m.text}</p>
@@ -229,14 +234,14 @@ export function ConversationDetail({
                     {rule && (
                       <p className="mt-2 flex items-start gap-1.5 rounded-field border border-status-pending/25 bg-status-pending-bg/50 px-2 py-1.5 text-[0.6875rem] text-status-pending">
                         <ShieldAlert className="mt-px size-3 shrink-0" />
-                        Safety rule applied: {rule.title}
+                        {t("ai.safetyRuleApplied", { rule: rule.title })}
                       </p>
                     )}
 
                     {m.action && (
                       <p className="mt-2 flex items-start gap-1.5 rounded-field border border-status-completed/25 bg-status-completed-bg/50 px-2 py-1.5 text-[0.6875rem] text-status-completed">
                         <Zap className="mt-px size-3 shrink-0" />
-                        {m.action.kind === "handoff" ? t("ai.handedOver") : "Action taken"}:{" "}
+                        {m.action.kind === "handoff" ? t("ai.handedOver") : t("ai.actionTaken")}:{" "}
                         {m.action.detail}
                       </p>
                     )}
@@ -301,8 +306,7 @@ export function ConversationDetail({
           {conversation.status === "unresolved" && (
             <p className="mt-3 flex items-start gap-1.5 rounded-field border border-status-cancelled/25 bg-status-cancelled-bg/50 px-2.5 py-2 text-[0.75rem] text-status-cancelled">
               <AlertTriangle className="mt-px size-3.5 shrink-0" />
-              Nothing published covered this question — it is in the unanswered
-              queue for an article to be written.
+              {t("ai.inUnansweredQueue")}
             </p>
           )}
         </div>

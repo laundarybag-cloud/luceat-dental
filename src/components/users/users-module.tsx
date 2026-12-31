@@ -116,13 +116,12 @@ function AccessHistory() {
       <Card className="p-4">
         <div className="grid gap-3 md:grid-cols-[1fr_16rem]">
           <p className="self-center text-[0.75rem] text-ink-muted">
-            Sign-ins, role and permission changes, and every time a clinical
-            record was opened. Retained for seven years.
+            {t("users.auditScope")}
           </p>
           <Select
             value={kind}
             onValueChange={setKind}
-            ariaLabel="Filter history"
+            ariaLabel={t("aria.filterHistory")}
             options={[
               { value: "all", label: t("users.allActivity") },
               { value: "sign_in", label: t("users.signIns") },
@@ -182,8 +181,7 @@ function AccessHistory() {
       </Card>
 
       <p className="text-[0.75rem] text-ink-muted">
-        This sample history is illustrative. Real entries are written
-        server-side and cannot be edited or deleted from this screen.
+        {t("users.sampleHistoryNote")}
       </p>
     </div>
   );
@@ -360,7 +358,9 @@ function UsersList() {
               onClick={() => setSuspending(u)}
             >
               {u.status === "suspended" ? <Check /> : <UserRoundX />}
-              {u.status === "suspended" ? "Restore account" : "Suspend account"}
+              {u.status === "suspended"
+                ? t("users.restoreAccount")
+                : t("users.suspendAccount")}
             </MenuItem>
           </MenuContent>
         </Menu>
@@ -389,7 +389,7 @@ function UsersList() {
         <Stat
           label={t("users.withoutTwoFa")}
           value={String(noTwoFactor)}
-          hint={noTwoFactor ? t("records.clinicalReachable") : "Everyone enrolled"}
+          hint={noTwoFactor ? t("records.clinicalReachable") : t("users.everyoneEnrolled")}
         />
         <Stat
           label={t("users.rolesInUse")}
@@ -413,7 +413,7 @@ function UsersList() {
           <Select
             value={roleFilter}
             onValueChange={setRoleFilter}
-            ariaLabel="Filter by role"
+            ariaLabel={t("aria.filterByRole")}
             options={[
               { value: "all", label: t("users.allRoles") },
               ...ROLES.map((r) => ({ value: r, label: t(ROLE_META[r].labelKey) })),
@@ -422,7 +422,7 @@ function UsersList() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               { value: "active", label: t("common.active") },

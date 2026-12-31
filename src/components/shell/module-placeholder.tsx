@@ -30,7 +30,7 @@ export function ModulePlaceholder({
         <div className="p-7 md:p-9">
           <Badge tone="brand">
             <Hammer className="size-3" />
-            {module} · not built yet
+            {t("placeholder.notBuiltYet", { module })}
           </Badge>
           <h1 className="mt-4 text-title text-ink">{title}</h1>
           <p className="mt-2 max-w-md text-body text-ink-muted">{summary}</p>
@@ -61,7 +61,7 @@ export function ModulePlaceholder({
         <div className="relative min-h-52 border-s border-line bg-forest-900">
           <Image
             src="/images/scenes/waiting-room.jpg"
-            alt="Luceat Dental clinic waiting area"
+            alt={t("placeholder.waitingRoomAlt")}
             fill
             sizes="(max-width: 768px) 100vw, 40vw"
             className="object-cover opacity-70"

@@ -211,7 +211,7 @@ export function DoctorProfileView({
               <Panel title={t("doctors.personalDetails")}>
                 <dl className="divide-y divide-line text-small">
                   {[
-                    ["Staff ID", doctor.ref],
+                    [t("doctors.staffId"), doctor.ref],
                     [t("doctorForm.jobTitle"), doctor.title],
                     [t("doctorForm.branch"), doctor.branch],
                     ["Operatory", doctor.room],
@@ -344,9 +344,7 @@ export function DoctorProfileView({
                 </ul>
                 <p className="mt-3 flex items-start gap-1.5 border-t border-line pt-3 text-[0.75rem] text-ink-faint">
                   <Info className="mt-px size-3.5 shrink-0" />
-                  The appointment book enforces this rota: bookings outside
-                  these hours, on a non-working day or during a break are
-                  rejected.
+                  {t("doctors.rotaEnforced")}
                 </p>
               </Panel>
 
@@ -449,8 +447,9 @@ export function DoctorProfileView({
                 )}
               </ul>
               <p className="mt-3 border-t border-line pt-3 text-[0.75rem] text-ink-faint">
-                Only these services can be booked with {doctor.name.split(" ")[1]}
-                . The appointment form offers the rest to other clinicians.
+                {t("doctors.onlyTheseServices", {
+                  doctor: doctor.name.split(" ")[1],
+                })}
               </p>
             </Panel>
           </TabsContent>
@@ -487,7 +486,7 @@ export function DoctorProfileView({
                   <p className="py-6 text-center text-small text-ink-faint">
                     {doctor.status === "active"
                       ? t("empty.nothingRestOfWeek")
-                      : `${doctor.name} is not taking bookings.`}
+                      : t("v.notTakingBookings", { doctor: doctor.name })}
                   </p>
                 )}
               </Panel>

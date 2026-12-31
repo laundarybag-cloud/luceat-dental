@@ -17,7 +17,6 @@ import {
   findAvailabilityProblem,
   findConflict,
   findHoursProblem,
-  formatDuration,
   formatLongDate,
   formatTime,
 } from "@/lib/schedule";
@@ -49,7 +48,7 @@ export function ScheduleStepDialog({
   onOpenChange: (open: boolean) => void;
   onScheduled: (stepId: string, startISO: string, doctorId: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const [doctorId, setDoctorId] = React.useState(defaultDoctorId);
   const [date, setDate] = React.useState("2026-11-23");
@@ -104,19 +103,19 @@ export function ScheduleStepDialog({
     if (!start || !step) return null;
     const candidate = { doctorId, start, durationMin };
     if (profile && profile.status !== "active")
-      return `${profile.name} is not taking bookings.`;
+      return t("v.notTakingBookings", { doctor: profile.name });
     const hours = findHoursProblem(candidate);
-    if (hours) return hours.reason;
+    if (hours) return t(hours.reason.key, hours.reason.vars);
     const rota = findAvailabilityProblem(
       profile?.schedule,
-      profile?.name ?? "This clinician",
+      profile?.name ?? t("common.thisClinician"),
       candidate
     );
-    if (rota) return rota.reason;
+    if (rota) return t(rota.reason.key, rota.reason.vars);
     const clash = findConflict(weekAppointments, candidate);
-    if (clash) return clash.reason;
+    if (clash) return t(clash.reason.key, clash.reason.vars);
     return null;
-  }, [start, step, doctorId, durationMin, profile]);
+  }, [start, step, doctorId, durationMin, profile, t]);
 
   if (!step) return null;
 
@@ -125,8 +124,13 @@ export function ScheduleStepDialog({
     onScheduled(step.id, start, doctorId);
     toast({
       tone: "success",
-      title: `${step.name} booked`,
-      detail: `${patientName} · ${formatTime(start)} on ${formatLongDate(date)} with ${profile?.name}. Held in this session only — no backend connected.`,
+      title: t("toast.stepBooked", { step: step.name }),
+      detail: t("toast.stepBookedDetail", {
+        patient: patientName,
+        time: formatTime(start),
+        date: formatLongDate(date),
+        doctor: profile?.name ?? "",
+      }),
     });
     onOpenChange(false);
   };
@@ -136,7 +140,7 @@ export function ScheduleStepDialog({
       <DialogContent
         size="lg"
         title={`Schedule — ${step.name}`}
-        description={`${patientName} · ${service?.name ?? "Treatment"} · ${formatDuration(durationMin)}`}
+        description={`${patientName} · ${service?.name ?? "Treatment"} · ${fmt.duration(durationMin)}`}
         footer={
           <>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -162,7 +166,7 @@ export function ScheduleStepDialog({
               exactly as they are in the appointment book.
               {entry && !entry.active && (
                 <span className="mt-1 block font-medium text-status-pending">
-                  Note: {entry.name} is withdrawn from the catalogue.
+                  {t("plans.serviceWithdrawnNote", { service: entry.name })}
                 </span>
               )}
             </span>
@@ -212,7 +216,7 @@ export function ScheduleStepDialog({
             <Field
               label={t("appt.form.startTime")}
               htmlFor="st-time"
-              hint={service ? `Runs ${formatDuration(durationMin)}` : undefined}
+              hint={service ? `Runs ${fmt.duration(durationMin)}` : undefined}
             >
               <Input
                 id="st-time"
@@ -241,8 +245,10 @@ export function ScheduleStepDialog({
           <div>
             <p className="flex items-center gap-1.5 text-label uppercase text-ink-faint">
               <CalendarClock className="size-3.5" />
-              Free {formatDuration(durationMin)} slots on{" "}
-              {date ? formatLongDate(date) : "that day"}
+              {t("plans.freeSlotsOn", {
+                duration: fmt.duration(durationMin),
+                date: date ? formatLongDate(date) : t("plans.thatDay"),
+              })}
             </p>
             {slots.length ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -267,22 +273,25 @@ export function ScheduleStepDialog({
               </div>
             ) : (
               <p className="mt-2 text-small text-ink-muted">
-                No free slot that long for {profile?.name} that day. Try another
-                date or clinician.
+                {t("plans.noFreeSlotThatLong", {
+                  doctor: profile?.name ?? t("common.thisClinician"),
+                })}
               </p>
             )}
           </div>
 
           {service && (
             <p className="border-t border-line pt-3 text-[0.75rem] text-ink-muted">
-              This session invoices at{" "}
+              {t("plans.sessionInvoicesAt")}{" "}
               <span className="font-semibold tabular-nums text-ink">
                 {formatMoney(step.cost)}
               </span>
               {step.cost !== service.price && (
                 <>
                   {" "}
-                  (catalogue price {formatMoney(service.price)})
+                  {t("plans.cataloguePrice", {
+                    price: formatMoney(service.price),
+                  })}
                 </>
               )}
               .

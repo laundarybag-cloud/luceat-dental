@@ -11,7 +11,6 @@ import {
   findAvailabilityProblem,
   findConflict,
   findHoursProblem,
-  formatDuration,
   formatTime,
 } from "@/lib/schedule";
 import { doctorProfileById } from "@/lib/mock/doctors";
@@ -22,6 +21,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useAppointments, type Draft } from "./store";
+import { fmt as i18nFmt } from "@/lib/i18n";
 import { useI18n, type Translator } from "@/components/i18n/locale-context";
 
 /** Built per render: the hints are translated. */
@@ -46,8 +46,8 @@ function serviceOptionsFor(doctorId: string, t: Translator) {
       hint: withdrawn
         ? t("svc.withdrawn")
         : !offered
-          ? `${profile!.name.replace("Dr. ", "Dr ")} does not provide this`
-          : `${formatDuration(s.durationMin)} · ${formatMoney(s.price)}`,
+          ? t("svc.notProvidedBy", { doctor: profile!.name.replace("Dr. ", "Dr ") })
+          : `${i18nFmt.duration(s.durationMin)} · ${formatMoney(s.price)}`,
       disabled: withdrawn || !offered,
     };
   });
@@ -75,7 +75,7 @@ export function AppointmentFormDialog({
   onOpenChange: (open: boolean) => void;
   seed: FormSeed;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const { appointments, save } = useAppointments();
   const toast = useToast();
   const editing = seed.appointment;
@@ -120,24 +120,37 @@ export function AppointmentFormDialog({
     if (hasMissing || !start) return null;
     const candidate = { id: editing?.id, doctorId, start, durationMin };
     const hours = findHoursProblem(candidate);
-    if (hours) return { ok: false as const, kind: "hours" as const, message: hours.reason };
+    if (hours)
+      return {
+        ok: false as const,
+        kind: "hours" as const,
+        message: t(hours.reason.key, hours.reason.vars),
+      };
     const profile = doctorProfileById(doctorId);
     if (profile && profile.status !== "active") {
       return {
         ok: false as const,
         kind: "unavailable" as const,
-        message: `${profile.name} is ${profile.status === "leave" ? "on leave" : "inactive"} and is not taking bookings.`,
+        message: t(
+          profile.status === "leave" ? "v.doctorOnLeave" : "v.doctorInactive",
+          { doctor: profile.name }
+        ),
       };
     }
     const rota = findAvailabilityProblem(
       profile?.schedule,
-      profile?.name ?? "This clinician",
+      profile?.name ?? t("common.thisClinician"),
       candidate
     );
-    if (rota) return { ok: false as const, kind: "unavailable" as const, message: rota.reason };
+    if (rota)
+      return {
+        ok: false as const,
+        kind: "unavailable" as const,
+        message: t(rota.reason.key, rota.reason.vars),
+      };
     const clash = findConflict(appointments, candidate);
     if (clash)
-      return { ok: false as const, kind: "clash" as const, message: clash.reason };
+      return { ok: false as const, kind: "clash" as const, message: t(clash.reason.key, clash.reason.vars) };
     return { ok: true as const, kind: "free" as const, message: t("hint.chairFree") };
   }, [appointments, doctorId, durationMin, editing?.id, hasMissing, start, t]);
 
@@ -191,10 +204,12 @@ export function AppointmentFormDialog({
 
     toast({
       tone: "success",
-      title: editing ? "Appointment updated" : "Appointment booked",
-      detail: `${result.appointment.patient.name} · ${formatTime(
-        result.appointment.start
-      )} with ${doctors.find((d) => d.id === doctorId)?.name}. Saved in this session only — no backend connected.`,
+      title: editing ? t("appt.updated") : t("appt.booked"),
+      detail: t("toast.apptSavedDetail", {
+        patient: result.appointment.patient.name,
+        time: formatTime(result.appointment.start),
+        doctor: doctors.find((d) => d.id === doctorId)?.name ?? "",
+      }),
     });
     onOpenChange(false);
   };
@@ -203,7 +218,7 @@ export function AppointmentFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        title={editing ? "Edit appointment" : "New appointment"}
+        title={editing ? t("appt.editTitle") : t("appt.newTitle")}
         description={
           editing
             ? t("hint.changesChecked")
@@ -220,7 +235,7 @@ export function AppointmentFormDialog({
               disabled={availability?.ok === false}
             >
               <CalendarCheck />
-              {editing ? "Save changes" : "Book appointment"}
+              {editing ? t("common.saveChanges") : t("appt.book")}
             </Button>
           </>
         }
@@ -238,7 +253,7 @@ export function AppointmentFormDialog({
               options={patientOptions(t)}
               placeholder={t("appt.form.patientPlaceholder")}
               invalid={touched && missing.patientId}
-              ariaLabel="Patient"
+              ariaLabel={t("col.patient")}
             />
           </Field>
 
@@ -253,7 +268,7 @@ export function AppointmentFormDialog({
               options={doctorOptions(t)}
               placeholder={t("appt.form.clinicianPlaceholder")}
               invalid={touched && missing.doctorId}
-              ariaLabel="Clinician"
+              ariaLabel={t("col.clinician")}
             />
           </Field>
 
@@ -262,7 +277,7 @@ export function AppointmentFormDialog({
             required
             hint={
               service
-                ? `${formatDuration(service.durationMin)} · ${formatMoney(service.price)}`
+                ? `${fmt.duration(service.durationMin)} · ${formatMoney(service.price)}`
                 : t("hint.durationFollows")
             }
             error={touched && missing.serviceId ? t("v.chooseService") : undefined}
@@ -273,7 +288,7 @@ export function AppointmentFormDialog({
               options={serviceOptionsFor(doctorId, t)}
               placeholder={t("appt.form.servicePlaceholder")}
               invalid={touched && missing.serviceId}
-              ariaLabel="Service"
+              ariaLabel={t("col.service")}
             />
           </Field>
 
@@ -296,7 +311,11 @@ export function AppointmentFormDialog({
             label={t("appt.form.startTime")}
             required
             htmlFor="appt-time"
-            hint={service ? `Ends after ${formatDuration(durationMin)}` : undefined}
+            hint={
+              service
+                ? t("appt.endsAfter", { duration: fmt.duration(durationMin) })
+                : undefined
+            }
             error={touched && missing.time ? t("v.pickStartTime") : undefined}
           >
             <Input
@@ -331,16 +350,16 @@ export function AppointmentFormDialog({
                 availability.kind === "clash" &&
                 suggestions.length === 0 && (
                 <p className="mt-2 text-[0.75rem] leading-[1.15rem] text-ink-muted">
-                  There is no {formatDuration(durationMin)} gap left in that
-                  clinician&apos;s day. Try another date, a shorter service, or
-                  a different clinician.
+                  {t("appt.noGapLeft", {
+                    duration: fmt.duration(durationMin),
+                  })}
                 </p>
                 )}
 
               {suggestions.length > 0 && (
                 <div className="mt-2.5">
                   <p className="text-[0.75rem] text-ink-muted">
-                    Next free starts that day:
+                    {t("appt.nextFreeThatDay")}
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {suggestions.map((s) => (

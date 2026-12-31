@@ -158,7 +158,7 @@ function InvoiceList() {
               meta.chip
             )}
           >
-            {meta.label}
+            {t(meta.labelKey)}
           </span>
         );
       },
@@ -182,21 +182,21 @@ function InvoiceList() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               ...(
                 Object.keys(INVOICE_STATUS_META) as InvoiceStatus[]
               ).map((s) => ({
                 value: s,
-                label: INVOICE_STATUS_META[s].label,
+                label: t(INVOICE_STATUS_META[s].labelKey),
               })),
             ]}
           />
           <Select
             value={doctor}
             onValueChange={setDoctor}
-            ariaLabel="Filter by clinician"
+            ariaLabel={t("aria.filterByClinician")}
             options={[
               { value: "all", label: t("appt.allClinicians") },
               ...doctorProfiles.map((d) => ({ value: d.id, label: d.name })),
@@ -241,8 +241,7 @@ function InvoiceList() {
       </Card>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Every line on every invoice traces back to a completed appointment or
-        treatment session — open an invoice to see the source of each charge.
+        {t("pay.everyLineTraces")}
       </p>
     </div>
   );

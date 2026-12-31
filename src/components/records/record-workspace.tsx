@@ -55,7 +55,7 @@ function SafetyRail({ patient }: { patient: PatientRecord }) {
   for (const a of patient.allergies) {
     items.push({
       icon: <AlertTriangle />,
-      title: `Allergy — ${a.substance}`,
+      title: t("toast.allergyTitle", { substance: a.substance }),
       detail: t("h.allergyDetail", {
       severity: a.severity,
       reaction: a.reaction,
@@ -184,7 +184,9 @@ function DiagnosesTab({
                   )}
                   <p className="mt-1.5 flex items-center gap-1.5 text-[0.6875rem] text-ink-faint">
                     <UserRound className="size-3" />
-                    Recorded by {clinician?.name ?? "a clinician"} on{" "}
+                    {t("records.recordedByOn", {
+                      clinician: clinician?.name ?? t("records.aClinician"),
+                    })}{" "}
                     {fmtDate(d.recordedOn)}
                   </p>
                 </li>
@@ -239,8 +241,7 @@ function AccessLogTab({ record }: { record: ClinicalRecord }) {
         ))}
       </ul>
       <p className="mt-3 border-t border-line pt-3 text-[0.75rem] text-ink-faint">
-        Every access to a clinical record is logged. This sample log is
-        illustrative; real entries are written server-side.
+        {t("records.accessLogged")}
       </p>
     </Panel>
   );
@@ -255,7 +256,7 @@ export function RecordWorkspace({
   record: ClinicalRecord;
   appointments: Appointment[];
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const { role, can } = useRole();
   const toast = useToast();
   const [chart, setChart] = React.useState<ToothRecord[]>(patient.chart);
@@ -303,17 +304,26 @@ export function RecordWorkspace({
                   <span className="tabular-nums">{patient.ref}</span>
                   <span aria-hidden>·</span>
                   <span>
-                    {patient.gender}, {patient.age}
+                    {t(
+                      patient.gender === "Female"
+                        ? "gender.female"
+                        : "gender.male"
+                    )}
+                    , {fmt.number(patient.age)}
                   </span>
                   <span aria-hidden>·</span>
-                  <span>Last visit {fmtDate(patient.lastVisit)}</span>
+                  <span>
+                    {t("records.lastVisitDate", {
+                      date: fmtDate(patient.lastVisit),
+                    })}
+                  </span>
                 </p>
                 <p className="mt-1 text-[0.75rem] text-ink-faint">
-                  {record.diagnoses.length} diagnosis
-                  {record.diagnoses.length === 1 ? "" : "es"} · {findings} chart
-                  finding{findings === 1 ? "" : "s"} ·{" "}
-                  {patient.documents.length} document
-                  {patient.documents.length === 1 ? "" : "s"}
+                  {t("records.countsLine", {
+                    diagnoses: fmt.number(record.diagnoses.length),
+                    findings: fmt.number(findings),
+                    documents: fmt.number(patient.documents.length),
+                  })}
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -362,9 +372,9 @@ export function RecordWorkspace({
                 </p>
                 <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
                   {[
-                    ["records.chart.edit", "Record chart findings"],
-                    ["records.notes.add", "Write clinical notes"],
-                    ["records.diagnosis.confirm", "Record diagnoses"],
+                    ["records.chart.edit", t("permission.records.chart.edit")],
+                    ["records.notes.add", t("permission.records.notes.add")],
+                    ["records.diagnosis.confirm", t("permission.records.diagnosis.confirm")],
                     ["records.export", t("records.exportTheRecord")],
                     ["records.audit.view", t("records.viewAccessLog")],
                   ].map(([perm, label]) => {

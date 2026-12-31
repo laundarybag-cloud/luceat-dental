@@ -58,10 +58,11 @@ export function PermissionMatrix() {
     setPermission(role, permission, next);
     toast({
       tone: "success",
-      title: `${t(ROLE_META[role].labelKey)} ${next ? "granted" : "no longer has"} “${PERMISSION_LABEL[permission]}”`,
-      detail: `Applied to this session immediately — ${holdersOf(role)} account${
-        holdersOf(role) === 1 ? "" : "s"
-      } hold this role. Not persisted; a reload restores the defaults.`,
+      title: t(next ? "toast.permissionGranted" : "toast.permissionRevoked", {
+        role: t(ROLE_META[role].labelKey),
+        permission: t(PERMISSION_LABEL[permission]),
+      }),
+      detail: t("toast.permissionDetail", { count: holdersOf(role) }),
     });
   };
 
@@ -72,9 +73,7 @@ export function PermissionMatrix() {
           <div className="min-w-0">
             <h2 className="text-card text-ink">{t("users.permissionMatrix")}</h2>
             <p className="mt-0.5 max-w-xl text-[0.75rem] leading-[1.15rem] text-ink-muted">
-              These toggles drive the live application. Removing a permission
-              here takes effect at once — open Medical Records as that role and
-              the screen changes.
+              {t("users.matrixDrivesApp")}
             </p>
           </div>
           {matrixEdited && (
@@ -88,8 +87,7 @@ export function PermissionMatrix() {
         {matrixEdited && (
           <p className="mt-3 flex items-start gap-2 rounded-field border border-status-pending/30 bg-status-pending-bg/60 px-3 py-2 text-[0.75rem] text-status-pending">
             <AlertTriangle className="mt-px size-3.5 shrink-0" />
-            The matrix differs from the shipped defaults. Changes live in this
-            browser session only and are lost on reload.
+            {t("users.matrixEditedWarning")}
           </p>
         )}
       </Card>
@@ -128,7 +126,7 @@ export function PermissionMatrix() {
                     scope="row"
                     className="sticky start-0 z-10 bg-surface px-4 py-2.5 text-start text-small font-medium text-ink"
                   >
-                    {PERMISSION_LABEL[p]}
+                    {t(PERMISSION_LABEL[p])}
                   </th>
                   {ROLES.map((r) => {
                     const allowed = matrix[r].includes(p);
@@ -136,12 +134,23 @@ export function PermissionMatrix() {
                     return (
                       <td key={r} className="px-3 py-2.5 text-center">
                         <Tooltip
-                          content={`${allowed ? "Remove" : "Grant"} “${PERMISSION_LABEL[p]}” ${allowed ? "from" : "to"} ${t(ROLE_META[r].labelKey)}`}
+                          content={t(
+                            allowed
+                              ? "users.removeTooltip"
+                              : "users.grantTooltip",
+                            {
+                              permission: t(PERMISSION_LABEL[p]),
+                              role: t(ROLE_META[r].labelKey),
+                            }
+                          )}
                         >
                           <button
                             onClick={() => toggle(r, p)}
                             aria-pressed={allowed}
-                            aria-label={`${PERMISSION_LABEL[p]} for ${t(ROLE_META[r].labelKey)}`}
+                            aria-label={t("users.permissionForRole", {
+                              permission: t(PERMISSION_LABEL[p]),
+                              role: t(ROLE_META[r].labelKey),
+                            })}
                             className={cn(
                               "mx-auto flex size-6 items-center justify-center rounded-md border transition-colors",
                               allowed
@@ -181,9 +190,7 @@ export function PermissionMatrix() {
       <p className="flex items-start gap-2 rounded-field border border-line bg-surface px-3 py-2 text-[0.75rem] text-ink-muted">
         <ShieldAlert className="mt-px size-3.5 shrink-0 text-forest-500" />
         <span>
-          This matrix governs what the interface shows. It becomes a security
-          boundary only once the backend checks the same permissions on every
-          request — until then, treat it as configuration, not protection.
+          {t("users.matrixNotProtection")}
         </span>
       </p>
     </div>

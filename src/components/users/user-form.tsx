@@ -74,7 +74,7 @@ export function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        title={user ? `Edit ${user.name}` : t("users.inviteMember2")}
+        title={user ? t("form.editNamed", { name: user.name }) : t("users.inviteMember2")}
         description={
           user
             ? t("hint.roleChangesNow")
@@ -87,7 +87,7 @@ export function UserFormDialog({
             </Button>
             <Button variant="primary" onClick={submit}>
               <Save />
-              {user ? t("kb.saveChanges") : "Send invitation"}
+              {user ? t("common.saveChanges") : t("users.sendInvitation")}
             </Button>
           </>
         }
@@ -98,7 +98,7 @@ export function UserFormDialog({
               label={t("userForm.fullName")}
               required
               htmlFor="u-name"
-              error={touched && missing.name ? "Enter their name." : undefined}
+              error={touched && missing.name ? t("v.enterName") : undefined}
             >
               <Input
                 id="u-name"
@@ -194,15 +194,14 @@ export function UserFormDialog({
                       )}
                     </span>
                     <span className={allowed ? "text-ink-soft" : "text-ink-faint"}>
-                      {PERMISSION_LABEL[p]}
+                      {t(PERMISSION_LABEL[p])}
                     </span>
                   </li>
                 );
               })}
             </ul>
             <p className="mt-3 border-t border-line pt-2.5 text-[0.6875rem] text-ink-faint">
-              Edit these in the Permission matrix tab. Changes there apply to
-              everyone holding the role.
+              {t("users.editInMatrixTab")}
             </p>
           </div>
         </div>
@@ -228,7 +227,9 @@ export function SuspendUserDialog({
       {user && (
         <DialogContent
           title={
-            suspending ? `Suspend ${user.name}?` : `Restore ${user.name}?`
+            suspending
+              ? t("users.suspendNamed", { name: user.name })
+              : t("users.restoreNamed", { name: user.name })
           }
           description={
             suspending
@@ -252,7 +253,7 @@ export function SuspendUserDialog({
                 }}
               >
                 {suspending ? <UserRoundX /> : <Check />}
-                {suspending ? "Suspend account" : "Restore account"}
+                {suspending ? t("users.suspendAccount") : t("users.restoreAccount")}
               </Button>
             </>
           }
@@ -263,23 +264,21 @@ export function SuspendUserDialog({
                 <p className="flex items-start gap-2.5 rounded-field border border-status-pending/30 bg-status-pending-bg/60 px-3 py-2.5 text-status-pending">
                   <AlertTriangle className="mt-px size-4 shrink-0" />
                   <span>
-                    Their clinical entries stay in the record — notes,
-                    diagnoses and chart findings are never removed when an
-                    account is suspended.
+                    {t("users.clinicalEntriesStay")}
                   </span>
                 </p>
                 {user.doctorId && (
                   <p>
-                    This account belongs to a clinician. Suspending it does not
-                    cancel their appointments; change their status in the
-                    Doctors module to stop new bookings.
+                    {t("users.suspendClinicianNote")}
                   </p>
                 )}
               </>
             ) : (
               <p>
-                {user.name} will be able to sign in again with the{" "}
-                {user.role.replace("_", " ")} role.
+                {t("users.willSignInAgain", {
+                  name: user.name,
+                  role: t(ROLE_META[user.role].labelKey),
+                })}
               </p>
             )}
           </div>

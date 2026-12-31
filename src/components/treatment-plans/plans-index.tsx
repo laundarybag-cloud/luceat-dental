@@ -239,7 +239,7 @@ export function PlansIndex() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               { value: "not_started", label: t("plans.notStarted") },
@@ -251,7 +251,7 @@ export function PlansIndex() {
           <Select
             value={doctor}
             onValueChange={setDoctor}
-            ariaLabel="Filter by clinician"
+            ariaLabel={t("aria.filterByClinician")}
             options={[
               { value: "all", label: t("appt.allClinicians") },
               ...doctorProfiles.map((d) => ({ value: d.id, label: d.name })),
@@ -296,8 +296,7 @@ export function PlansIndex() {
       </Card>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Plan values are the sum of catalogue prices for each sequenced service,
-        so a price change in Services is reflected here.
+        {t("plans.valuesFromCatalogue")}
       </p>
 
       <PlanBuilderDialog open={builderOpen} onOpenChange={setBuilderOpen} />

@@ -44,6 +44,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getLocale, LOCALE_META } from "@/lib/i18n/locale";
 import {
   EmptyState,
   Menu,
@@ -56,12 +57,15 @@ import {
 } from "@/components/ui/primitives";
 
 /** Fixed UTC formatter so server and client output match exactly. */
-const timeFmt = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
-const time = (iso: string) => timeFmt.format(new Date(iso));
+/** Built per call: a formatter captured at import would keep the old locale. */
+const timeFmt = () =>
+  new Intl.DateTimeFormat(LOCALE_META[getLocale()].intlTag, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
+const time = (iso: string) => timeFmt().format(new Date(iso));
 
 /* ------------------------------------------------------- Welcome banner */
 

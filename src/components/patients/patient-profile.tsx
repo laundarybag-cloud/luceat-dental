@@ -57,7 +57,7 @@ export function PatientProfile({
   patient: PatientRecord;
   appointments: Appointment[];
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const [chart, setChart] = React.useState<ToothRecord[]>(patient.chart);
   const doctor = doctorById(patient.primaryDoctorId);
@@ -109,7 +109,12 @@ export function PatientProfile({
               <span className="tabular-nums">{patient.ref}</span>
               <span aria-hidden>·</span>
               <span>
-                {patient.gender}, {patient.age}
+                {t("pt.genderAge", {
+                  gender: t(
+                    patient.gender === "Female" ? "gender.female" : "gender.male"
+                  ),
+                  age: fmt.number(patient.age),
+                })}
               </span>
               <span aria-hidden>·</span>
               <span dir="ltr" className="tabular-nums">
@@ -121,15 +126,22 @@ export function PatientProfile({
               <span className="hidden truncate sm:inline">{patient.email}</span>
             </p>
             <p className="mt-1 text-[0.75rem] text-ink-faint">
-              Last visit {fmtDate(patient.lastVisit)} · Primary clinician{" "}
-              {doctor?.name} · {alerts} clinical alert
-              {alerts === 1 ? "" : "s"}
+              {t(
+                alerts === 1 ? "pt.headerLineOneAlert" : "pt.headerLine",
+                {
+                  date: fmtDate(patient.lastVisit),
+                  doctor: doctor?.name ?? "",
+                  alerts: fmt.number(alerts),
+                }
+              )}
               {patientBalance(patient.id) > 0 && (
                 <>
                   {" "}
                   ·{" "}
                   <span className="font-semibold text-status-pending">
-                    {formatMoney(patientBalance(patient.id))} outstanding
+                    {t("pt.amountOutstanding", {
+                      amount: formatMoney(patientBalance(patient.id)),
+                    })}
                   </span>
                 </>
               )}
@@ -215,8 +227,7 @@ export function PatientProfile({
       </Tabs>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Sample clinical record held in this browser session. Nothing is stored
-        or transmitted, and no entry here constitutes a diagnosis.
+        {t("pt.sampleRecordNote")}
       </p>
     </div>
   );

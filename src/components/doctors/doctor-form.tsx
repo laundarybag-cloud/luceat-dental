@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
 import { pickText } from "@/lib/mock/localize";
-import { BRANCH_AR } from "@/lib/mock/content-ar";
+import { BRANCH_AR, SPECIALTY_AR } from "@/lib/mock/content-ar";
 
 const toTime = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -129,7 +129,7 @@ export function DoctorFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        title={doctor ? `Edit ${doctor.name}` : t("empty.addClinician")}
+        title={doctor ? t("form.editNamed", { name: doctor.name }) : t("empty.addClinician")}
         description={t("doctorForm.workingDaysHint")}
         footer={
           <>
@@ -138,7 +138,7 @@ export function DoctorFormDialog({
             </Button>
             <Button variant="primary" onClick={submit}>
               <Save />
-              {doctor ? "Save changes" : "Create clinician"}
+              {doctor ? t("common.saveChanges") : t("doctors.createClinician")}
             </Button>
           </>
         }
@@ -245,15 +245,10 @@ export function DoctorFormDialog({
                 ariaLabel={t("doctorForm.primarySpecialty")}
                 placeholder={t("common.selectPlaceholder")}
                 invalid={touched && missing.specialty}
-                options={[
-                  "Prosthodontics",
-                  "Oral Surgery",
-                  "Orthodontics",
-                  "Endodontics",
-                  "Paediatric Dentistry",
-                  "Periodontics",
-                  "General Dentistry",
-                ].map((s) => ({ value: s, label: s }))}
+                options={Object.keys(SPECIALTY_AR).map((name) => ({
+                  value: name,
+                  label: pickText(name, SPECIALTY_AR),
+                }))}
               />
             </Field>
             <Field label={t("doctorForm.branch")}>

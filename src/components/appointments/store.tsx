@@ -65,25 +65,28 @@ export function AppointmentsProvider({
       candidate: { id?: string; doctorId: string; start: string; durationMin: number }
     ): string | null => {
       const hours = findHoursProblem(candidate);
-      if (hours) return hours.reason;
+      if (hours) return t(hours.reason.key, hours.reason.vars);
 
       // The clinician's own rota: working days, hours and break.
       const doctor = doctorProfileById(candidate.doctorId);
       if (doctor && doctor.status !== "active") {
-        return `${doctor.name} is ${doctor.status === "leave" ? "on leave" : "inactive"} and is not taking bookings.`;
+        return t(
+          doctor.status === "leave" ? "v.doctorOnLeave" : "v.doctorInactive",
+          { doctor: doctor.name }
+        );
       }
       const rota = findAvailabilityProblem(
         doctor?.schedule,
-        doctor?.name ?? "This clinician",
+        doctor?.name ?? t("common.thisClinician"),
         candidate
       );
-      if (rota) return rota.reason;
+      if (rota) return t(rota.reason.key, rota.reason.vars);
 
       const clash = findConflict(list, candidate);
-      if (clash) return clash.reason;
+      if (clash) return t(clash.reason.key, clash.reason.vars);
       return null;
     },
-    []
+    [t]
   );
 
   const save = React.useCallback<Store["save"]>(

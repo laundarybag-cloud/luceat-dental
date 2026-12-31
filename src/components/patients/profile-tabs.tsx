@@ -23,6 +23,7 @@ import type { PatientRecord } from "@/lib/mock/patients";
 import { doctorById } from "@/lib/mock/clinic";
 import {
   INVOICE_STATUS_META,
+  PAYMENT_METHOD_LABEL,
   balanceOf,
   invoicesForPatient,
   patientBalance,
@@ -93,8 +94,11 @@ export function OverviewTab({
   patient: PatientRecord;
   appointments: Appointment[];
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const doctor = doctorById(patient.primaryDoctorId);
+  const openInvoices = invoicesForPatient(patient.id).filter(
+    (i) => !i.refund && balanceOf(i) > 0
+  ).length;
   const upcoming = appointments.filter(
     (a) => a.start > "2026-11-20T23:59" && a.status !== "cancelled"
   );
@@ -109,7 +113,12 @@ export function OverviewTab({
         <dl className="divide-y divide-line">
           <DefRow label={t("patients.patientId")} value={<span className="tabular-nums">{patient.ref}</span>} />
           <DefRow label={t("patients.registered")} value={fmtDate(patient.registered)} />
-          <DefRow label={t("patients.gender")} value={patient.gender} />
+          <DefRow
+            label={t("patients.gender")}
+            value={t(
+              patient.gender === "Female" ? "gender.female" : "gender.male"
+            )}
+          />
           <DefRow label={t("patients.age")} value={`${patient.age}`} />
           <DefRow
             label={t("patients.phone")}
@@ -238,16 +247,17 @@ export function OverviewTab({
             </p>
             <p className="mt-1 text-[0.75rem] text-ink-muted">
               {patientBalance(patient.id) > 0
-                ? `${
-                    invoicesForPatient(patient.id).filter(
-                      (i) => !i.refund && balanceOf(i) > 0
-                    ).length
-                  } invoice(s) outstanding`
-                : "All invoices settled."}
+                ? t(
+                    openInvoices === 1
+                      ? "pt.invoicesOutstandingOne"
+                      : "pt.invoicesOutstandingMany",
+                    { count: fmt.number(openInvoices) }
+                  )
+                : t("pt.allInvoicesSettled")}
             </p>
             <Separator className="my-3" />
             <p className="text-[0.75rem] text-ink-muted">
-              Lifetime billed{" "}
+              {t("pt.lifetimeBilled")}{" "}
               <span className="font-semibold tabular-nums text-ink">
                 {formatMoney(patientLifetimeBilled(patient.id))}
               </span>
@@ -300,7 +310,7 @@ export function MedicalHistoryTab({ patient }: { patient: PatientRecord }) {
             ))}
           </ul>
         ) : (
-          <Empty text="No known allergies." />
+          <Empty text={t("pt.noAllergies")} />
         )}
       </Panel>
 
@@ -322,7 +332,7 @@ export function MedicalHistoryTab({ patient }: { patient: PatientRecord }) {
             ))}
           </ul>
         ) : (
-          <Empty text="No conditions recorded." />
+          <Empty text={t("pt.noConditions")} />
         )}
       </Panel>
 
@@ -342,7 +352,7 @@ export function MedicalHistoryTab({ patient }: { patient: PatientRecord }) {
             ))}
           </ul>
         ) : (
-          <Empty text="No regular medications." />
+          <Empty text={t("pt.noMedications")} />
         )}
       </Panel>
 
@@ -526,7 +536,7 @@ export function TreatmentPlansTab({ patient }: { patient: PatientRecord }) {
                           ? `Completed ${fmtDate(step.date)}`
                           : step.status === "active"
                             ? `Scheduled ${fmtDate(step.date)}`
-                            : "Not yet scheduled"}
+                            : t("pt.notYetScheduled")}
                       </p>
                     </div>
                     <span className="shrink-0 text-small tabular-nums text-ink-soft">
@@ -562,14 +572,17 @@ export function PrescriptionsTab({ patient }: { patient: PatientRecord }) {
                 </p>
                 <p className="text-[0.75rem] text-ink-muted">{rx.course}</p>
                 <p className="mt-0.5 text-[0.6875rem] text-ink-faint">
-                  Issued {fmtDate(rx.issued)} by {doctorById(rx.doctorId)?.name}
+                  {t("pt.issuedByOn", {
+                    date: fmtDate(rx.issued),
+                    doctor: doctorById(rx.doctorId)?.name ?? "",
+                  })}
                 </p>
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <Empty text="No prescriptions issued." />
+        <Empty text={t("pt.noPrescriptions")} />
       )}
     </Panel>
   );
@@ -699,7 +712,7 @@ export function PaymentsTab({ patient }: { patient: PatientRecord }) {
                     </Link>
                     <p className="text-[0.75rem] tabular-nums text-ink-muted">
                       {inv.number} · {fmtDate(inv.issued)}
-                      {inv.payments[0] ? ` · ${inv.payments[0].method}` : ""}
+                      {inv.payments[0] ? ` · ${t(PAYMENT_METHOD_LABEL[inv.payments[0].method])}` : ""}
                     </p>
                   </div>
                   <span
@@ -708,7 +721,7 @@ export function PaymentsTab({ patient }: { patient: PatientRecord }) {
                       meta.chip
                     )}
                   >
-                    {meta.label}
+                    {t(meta.labelKey)}
                   </span>
                   <span className="w-20 shrink-0 text-end text-small font-semibold tabular-nums text-ink">
                     {formatMoney(totalOf(inv), true)}
@@ -751,8 +764,7 @@ export function NotesTab({ patient }: { patient: PatientRecord }) {
         />
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="text-[0.75rem] text-ink-muted">
-            Notes form part of the clinical record and cannot be deleted once
-            saved.
+            {t("pt.notesPermanent")}
           </p>
           <Button
             variant="primary"

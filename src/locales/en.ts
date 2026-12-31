@@ -1359,6 +1359,302 @@ export const en = {
   "kb.nothingBlocked": "Nothing blocked",
   "kb.servedExplainer": "{live} of {total} articles are served. Everything else — drafts, articles in review, archived content, and clinical articles no clinician has approved — is withheld.",
   "kb.withheldForSignOff": "{count} published articles are being withheld for want of clinical sign-off.",
+
+  /* accessible names for filter controls */
+  "aria.filterByStatus": "Filter by status",
+  "aria.filterByClinician": "Filter by clinician",
+  "aria.filterByService": "Filter by service",
+  "aria.filterByTopic": "Filter by topic",
+  "aria.filterByBranch": "Filter by branch",
+  "aria.filterByCategory": "Filter by category",
+  "aria.filterByPrimaryClinician": "Filter by primary clinician",
+  "aria.filterByRole": "Filter by role",
+  "aria.filterRecords": "Filter records",
+  "aria.filterHistory": "Filter history",
+  "aria.paymentMethod": "Payment method",
+  "aria.dateRange": "Date range",
+  "aria.dismiss": "Dismiss",
+
+  /* booking validation — shown when a slot is refused */
+  "v.chairTaken": "{patient} is already booked {from}–{to}",
+  "v.clinicClosedOn": "The clinic is closed on {day}s.",
+  "v.clinicOpensAt": "The clinic opens at {time} that day.",
+  "v.pastClosing": "That would run past closing at {time}.",
+  "v.doctorDoesNotWork": "{doctor} does not work {day}s.",
+  "v.doctorWorksHours": "{doctor} works {from}–{to} that day.",
+  "v.doctorBreak": "That runs into {doctor}'s break ({from}–{to}).",
+  "v.doctorOnLeave": "{doctor} is on leave and is not taking bookings.",
+  "v.doctorInactive": "{doctor} is inactive and is not taking bookings.",
+
+  /* fallbacks */
+  "common.thisClinician": "This clinician",
+
+  /* service option hints in the booking form */
+  "svc.notProvidedBy": "{doctor} does not provide this",
+
+  /* dialog titles and primary actions */
+  "common.saveChanges": "Save changes",
+  "form.editNamed": "Edit {name}",
+  "v.enterName": "Enter their name.",
+  "users.sendInvitation": "Send invitation",
+  "users.suspendNamed": "Suspend {name}?",
+  "users.restoreNamed": "Restore {name}?",
+  "users.suspendAccount": "Suspend account",
+  "users.restoreAccount": "Restore account",
+  "doctors.createClinician": "Create clinician",
+  "appt.updated": "Appointment updated",
+  "appt.booked": "Appointment booked",
+  "appt.editTitle": "Edit appointment",
+  "appt.newTitle": "New appointment",
+  "appt.book": "Book appointment",
+  "appt.endsAfter": "Ends after {duration}",
+  "svc.createService": "Create service",
+  "svc.shownToPatients": "Shown to patients as {price}",
+  "svc.excludingInsurance": "Excluding any insurance contribution.",
+  "svc.deleteNamed": "Delete {name}?",
+
+  /* clinician not bookable */
+  "v.notTakingBookings": "{doctor} is not taking bookings.",
+
+  /* short labels and empty states */
+  "appt.notWorkingToday": "Not working today",
+  "ai.actionTaken": "Action taken",
+  "doctors.staffId": "Staff ID",
+  "kb.unknownAuthor": "Unknown author",
+  "kb.neverCited": "Never cited",
+  "kb.awaitingSignOff": "Awaiting sign-off. Session state only.",
+  "pt.allInvoicesSettled": "All invoices settled.",
+  "pt.noAllergies": "No known allergies.",
+  "pt.noConditions": "No conditions recorded.",
+  "pt.noMedications": "No regular medications.",
+  "pt.notYetScheduled": "Not yet scheduled",
+  "pt.noPrescriptions": "No prescriptions issued.",
+  "method.visa": "Visa",
+  "method.mastercard": "Mastercard",
+  "method.bankTransfer": "Bank transfer",
+  "method.cash": "Cash",
+  "method.insurance": "Insurance",
+  "reports.newPatients": "New patients",
+  "users.everyoneEnrolled": "Everyone enrolled",
+  "placeholder.waitingRoomAlt": "Luceat Dental clinic waiting area",
+
+  /* explanatory notes — patients, users and permissions */
+  "pt.notesPermanent": "Notes form part of the clinical record and cannot be deleted once saved.",
+  "users.matrixDrivesApp": "These toggles drive the live application. Removing a permission here takes effect at once — open Medical Records as that role and the screen changes.",
+  "users.matrixEditedWarning": "The matrix differs from the shipped defaults. Changes live in this browser session only and are lost on reload.",
+  "users.editInMatrixTab": "Edit these in the Permission matrix tab. Changes there apply to everyone holding the role.",
+  "users.suspendClinicianNote": "This account belongs to a clinician. Suspending it does not cancel their appointments; change their status in the Doctors module to stop new bookings.",
+
+  /* explanatory notes — records, chart and audit */
+  "users.matrixNotProtection": "This matrix governs what the interface shows. It becomes a security boundary only once the backend checks the same permissions on every request — until then, treat it as configuration, not protection.",
+  "users.sampleHistoryNote": "This sample history is illustrative. Real entries are written server-side and cannot be edited or deleted from this screen.",
+  "pt.sampleRecordNote": "Sample clinical record held in this browser session. Nothing is stored or transmitted, and no entry here constitutes a diagnosis.",
+  "chart.pickAnyTooth": "Pick any tooth in the arch to see its history and record a finding.",
+  "records.accessLogged": "Every access to a clinical record is logged. This sample log is illustrative; real entries are written server-side.",
+
+  /* explanatory notes — payments */
+  "pay.sessionOnlyNote": "Payments and refunds recorded here are held in this browser session only — no money moves and nothing is stored.",
+  "pay.everyLineTraces": "Every line on every invoice traces back to a completed appointment or treatment session — open an invoice to see the source of each charge.",
+  "pay.overpaymentCreditNote": "An overpayment has to be raised as a credit note, not taken as a payment.",
+  "pay.nothingToRefund": "Nothing has been received against this invoice, so there is nothing to refund.",
+  "pay.figuresNotSeparateLedger": "Invoices are generated from the calendar and treatment plans at catalogue prices — the figures above are not a separate ledger, so a price change in Services moves them too.",
+
+  /* explanatory notes — reports, plans and catalogue */
+  "reports.countsEveryBooking": "Counts every booking made in the period at its start hour, whatever the outcome.",
+  "reports.revenueNotCommission": "Revenue is the value of invoices raised against each clinician's treatment in this period, not a commission figure.",
+  "reports.assistantIgnoresRange": "Assistant figures cover all recorded conversations and are not affected by the date range above.",
+  "reports.computedNote": "Every figure is computed from the appointment book, invoices, treatment plans and assistant conversations in this build — no report holds its own copy of the numbers. CSV export is genuinely implemented: it downloads the data shown above.",
+  "plans.estimatesNote": "Estimates from the service catalogue. Insurance contributions and agreed discounts are applied at invoicing.",
+  "plans.valuesFromCatalogue": "Plan values are the sum of catalogue prices for each sequenced service, so a price change in Services is reflected here.",
+  "svc.assignmentsFromDoctors": "Clinician assignments are read from the doctor records, so the catalogue and the rota cannot disagree about who provides what.",
+
+  /* explanatory notes — assistant and knowledge centre */
+  "ai.unansweredExplainer": "Nothing published covered these, so the assistant said so and routed them to the clinic rather than guessing. Each one is an article waiting to be written — publish it and the assistant can answer it next time.",
+  "ai.limitsExplainer": "These limits are what make an assistant safe to put in front of patients. Four of them cannot be switched off at all — an assistant that can be configured to give a diagnosis is not a safe assistant, however the configuration is worded.",
+  "ai.ruleChangesNote": "Rule changes are held in this browser session only. The four locked rules are enforced in the assistant itself, not just in this screen.",
+  "ai.citedArticles": "The assistant answers only from published, approved articles. It cited {count} different articles across these conversations.",
+  "kb.ownWordsNote": "The assistant answers in its own words and cites this article; it does not read the text out verbatim.",
+  "kb.clinicalWithheldNote": "Clinical content with no clinician sign-off is withheld from the assistant even once published.",
+  "kb.workflowSessionNote": "Workflow changes are held in this browser session only. Clinical categories require a clinician to approve the content — a role without that permission can submit for review but cannot sign it off.",
+
+  /* explanatory notes — the appointment book */
+  "appt.filterForTimeline": "Showing all six clinicians. Filter to one clinician for the hour-by-hour week timeline.",
+  "appt.moveToAnotherTime": "Move to another time on {date}",
+  "appt.onlyFreeSlots": "Only slots where {doctor}'s chair is free for {duration} are shown.",
+  "appt.dayFullyBooked": "That day is fully booked for this clinician. Edit the appointment to pick another date or doctor.",
+
+  /* deleting a service */
+  "svc.bookedCountOne": "{count} appointment in the current book uses this service.",
+  "svc.bookedCountMany": "{count} appointments in the current book use this service.",
+  "svc.deleteWouldOrphan": "Deleting it would leave those appointments without a treatment. Consider marking it inactive instead — it stays on past records but can no longer be booked.",
+  "svc.deleteAffectsNothing": "No appointments reference this service, so deleting it affects nothing else.",
+
+  /* invoice status and ageing buckets */
+  "inv.paid": "Paid",
+  "inv.partPaid": "Part paid",
+  "inv.outstanding": "Outstanding",
+  "inv.overdue": "Overdue",
+  "inv.refunded": "Refunded",
+  "age.notYetDue": "Not yet due",
+  "age.1to30": "1–30 days",
+  "age.31to60": "31–60 days",
+  "age.60plus": "60+ days",
+  "pay.invoiceCountOne": "{count} invoice",
+  "pay.invoiceCountMany": "{count} invoices",
+
+  /* article byline */
+  "kb.byAuthor": "By {author}",
+
+  /* inline sentences with values — book, assistant and records */
+  "appt.noGapLeft": "There is no {duration} gap left in that clinician's day. Try another date, a shorter service, or a different clinician.",
+  "appt.nextFreeThatDay": "Next free starts that day:",
+  "appt.sessionOnlyNote": "Changes are held in this browser session only — no backend is connected yet, so a reload restores the sample book.",
+  "appt.closedOnDay": "Closed on {day}s",
+  "ai.askedTimesLast": "Asked {count} times · last {date} ·",
+  "ai.outOfFiveFrom": "out of 5, from {count} ratings",
+  "ai.appliedTimes": "Applied {count} times in the last 30 days",
+  "ai.safetyRuleApplied": "Safety rule applied: {rule}",
+  "chart.lastRecorded": "Last recorded {date}",
+  "pt.lifetimeBilled": "Lifetime billed",
+  "records.drawnFrom": "Drawn from: {sources}",
+  "records.recordedByOn": "Recorded by {clinician} on",
+  "records.aClinician": "a clinician",
+  "records.lastVisitDate": "Last visit {date}",
+  "placeholder.notBuiltYet": "{module} · not built yet",
+
+  /* explanatory notes — clinicians, chart, records and refunds */
+  "doctors.rotaEnforced": "The appointment book enforces this rota: bookings outside these hours, on a non-working day or during a break are rejected.",
+  "doctors.onlyTheseServices": "Only these services can be booked with {doctor}. The appointment form offers the rest to other clinicians.",
+  "kb.citedTimes": "Cited {count} times in the last 30 days.",
+  "chart.fdiNotation": "FDI two-digit notation (ISO 3950), viewed from the clinician's side.",
+  "patients.sampleRecordsNote": "Showing sample records held in this browser session — no patient data is stored or transmitted.",
+  "pay.refundExplainer": "The invoice total of {total} stays on the clinical record. The refund removes {amount} from collected revenue and marks the invoice as refunded.",
+  "pay.discountsTotal": "{amount} given in agreed discounts and insurance contributions across all invoices.",
+  "records.askOwnerToChangeRole": "Ask a clinic owner to change your role, or switch role below — this build has no sign-in yet, so the switcher stands in for one.",
+  "records.assistantFlaggedNothing": "The assistant has not flagged anything from this patient's conversations.",
+  "ai.roleCannotSeeIdentity": "Your role can read the conversation but not the patient's identity or record.",
+  "ai.inUnansweredQueue": "Nothing published covered this question — it is in the unanswered queue for an article to be written.",
+
+  /* plans, records and accounts — remaining sentences */
+  "ai.someNoLongerServed": "{count} of them no longer served — past answers used content the Knowledge Center now withholds.",
+  "plans.doctorDoesNotProvide": "{doctor} does not provide {services}. Those sessions will need another clinician when booked.",
+  "plans.noBookableServices": "{doctor} has no bookable services assigned.",
+  "plans.chairTimeAcross": "{duration} of chair time across {count} sessions",
+  "plans.sessionsCompleted": "{done} of {total} sessions completed",
+  "plans.sessionOnlyNote": "Scheduling and completion are held in this browser session only — a reload restores the sample plan.",
+  "plans.serviceWithdrawnNote": "Note: {service} is withdrawn from the catalogue.",
+  "plans.freeSlotsOn": "Free {duration} slots on {date}",
+  "plans.thatDay": "that day",
+  "plans.noFreeSlotThatLong": "No free slot that long for {doctor} that day. Try another date or clinician.",
+  "plans.sessionInvoicesAt": "This session invoices at",
+  "plans.cataloguePrice": "(catalogue price {price})",
+  "records.observationsNote": "These are things {patient} said to the patient assistant. They are unverified, carry no clinical weight, and form no part of the record. Only a clinician who has examined the patient can record a diagnosis.",
+  "records.countsLine": "{diagnoses} diagnoses · {findings} chart findings · {documents} documents",
+  "users.clinicalEntriesStay": "Their clinical entries stay in the record — notes, diagnoses and chart findings are never removed when an account is suspended.",
+  "users.willSignInAgain": "{name} will be able to sign in again with the {role} role.",
+  "users.auditScope": "Sign-ins, role and permission changes, and every time a clinical record was opened. Retained for seven years.",
+  "gender.female": "Female",
+  "gender.male": "Male",
+
+  /* toast messages — confirmations after an action */
+  "toast.apptSavedDetail": "{patient} · {time} with {doctor}. Saved in this session only — no backend connected.",
+  "toast.statusChanged": "{patient} — {status}",
+  "toast.slotFreeAgain": "{patient}'s {time} slot is free again.",
+  "toast.movedTo": "Moved to {time}",
+  "toast.amountReceived": "{amount} received",
+  "toast.paymentRecordedDetail": "{invoice} · {method}. Recorded in this session only — no payment was taken and nothing was stored.",
+  "toast.articlePrefilled": "Pre-filled under {category}. Articles are written server-side, so nothing was created.",
+  "toast.ruleToggled": "{rule} {state}",
+  "toast.enabled": "enabled",
+  "toast.disabled": "disabled",
+  "toast.toothMarked": "Tooth {fdi} marked {condition}",
+  "toast.allergyTitle": "Allergy — {substance}",
+  "toast.exported": "{name} exported",
+  "toast.stepCompleted": "{step} marked completed",
+  "toast.stepCompletedDetail": "{amount} is now invoiceable. Session state only — nothing was billed.",
+  "toast.stepBooked": "{step} booked",
+  "toast.stepBookedDetail": "{patient} · {time} on {date} with {doctor}. Held in this session only — no backend connected.",
+  "toast.permissionGranted": "{role} granted “{permission}”",
+  "toast.permissionRevoked": "{role} no longer has “{permission}”",
+  "toast.permissionDetail": "Applied to this session immediately — {count} accounts hold this role. Not persisted; a reload restores the defaults.",
+
+  /* dental chart conditions and quadrants */
+  "tooth.healthy": "Healthy",
+  "tooth.healthyDesc": "No findings recorded.",
+  "tooth.caries": "Caries",
+  "tooth.cariesDesc": "Active decay — treatment required.",
+  "tooth.filled": "Filled",
+  "tooth.filledDesc": "Restored with a filling.",
+  "tooth.crown": "Crown",
+  "tooth.crownDesc": "Crown or onlay in place.",
+  "tooth.rootCanal": "Root canal",
+  "tooth.rootCanalDesc": "Endodontically treated.",
+  "tooth.implant": "Implant",
+  "tooth.implantDesc": "Titanium implant and crown.",
+  "tooth.missing": "Missing",
+  "tooth.missingDesc": "Extracted or congenitally absent.",
+  "tooth.planned": "Treatment planned",
+  "tooth.plannedShort": "Planned",
+  "tooth.plannedDesc": "Scheduled in an active treatment plan.",
+  "quadrant.upperRight": "Upper right",
+  "quadrant.upperLeft": "Upper left",
+  "quadrant.lowerRight": "Lower right",
+  "quadrant.lowerLeft": "Lower left",
+
+  /* tooth names, FDI positions */
+  "tooth.centralIncisor": "Central incisor",
+  "tooth.lateralIncisor": "Lateral incisor",
+  "tooth.canine": "Canine",
+  "tooth.firstPremolar": "First premolar",
+  "tooth.secondPremolar": "Second premolar",
+  "tooth.firstMolar": "First molar",
+  "tooth.secondMolar": "Second molar",
+  "tooth.thirdMolar": "Third molar",
+  "tooth.generic": "Tooth",
+  "chart.toothAria": "Tooth {fdi}, {name}, {condition}",
+
+  /* permission matrix tooltips */
+  "users.grantTooltip": "Grant “{permission}” to {role}",
+  "users.removeTooltip": "Remove “{permission}” from {role}",
+  "users.permissionForRole": "{permission} for {role}",
+
+  /* prescriptions */
+  "pt.issuedByOn": "Issued {date} by {doctor}",
+
+  /* empty report panels and chips */
+  "reports.noneInPeriod": "No {what} in this period",
+  "reports.whatInvoices": "invoices",
+  "reports.whatInvoicedTreatment": "invoiced treatment",
+  "reports.whatAppointments": "appointments",
+  "reports.whatRegistrations": "registrations",
+  "ai.bookingMadeTooltip": "A booking was made in this conversation",
+
+  /* reconciliation and remaining balances */
+  "pay.willRemainOutstanding": "{amount} will remain outstanding.",
+  "pay.reconAllBilled": "Every completed appointment and treatment session appears on exactly one invoice line. Nothing is unbilled.",
+  "pay.reconMissingOne": "{count} completed item is not on any invoice.",
+  "pay.reconMissingMany": "{count} completed items are not on any invoice.",
+  "plans.bookedWithAt": "Booked with {doctor} at {time}.",
+
+  /* conversation speakers and message timing */
+  "ai.speakerAssistant": "Luceat Assistant",
+  "ai.speakerStaff": "Clinic team",
+  "ai.speakerPatient": "Patient",
+  "notifications.dateAtTime": "{date} at {time}",
+
+  /* patient profile header */
+  "pt.genderAge": "{gender}, {age}",
+  "pt.headerLine": "Last visit {date} · Primary clinician {doctor} · {alerts} clinical alerts",
+  "pt.headerLineOneAlert": "Last visit {date} · Primary clinician {doctor} · {alerts} clinical alert",
+  "pt.amountOutstanding": "{amount} outstanding",
+  "pt.invoicesOutstandingOne": "{count} invoice outstanding",
+  "pt.invoicesOutstandingMany": "{count} invoices outstanding",
+
+  /* tooth detail heading */
+  "chart.toothNumber": "Tooth {fdi}",
+
+  /* empty slot in the day grid */
+  "appt.bookWithAt": "Book {doctor} at {time}",
 } as const;
 
 export type MessageKey = keyof typeof en;

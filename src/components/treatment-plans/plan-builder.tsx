@@ -13,7 +13,6 @@ import {
 import { patientRecords } from "@/lib/mock/patients";
 import { doctorProfiles } from "@/lib/mock/doctors";
 import { catalogue, isBookable } from "@/lib/mock/catalogue";
-import { formatDuration } from "@/lib/schedule";
 import { cn, formatMoney } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -35,7 +34,7 @@ export function PlanBuilderDialog({
   onOpenChange: (open: boolean) => void;
   patientId?: string;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const [title, setTitle] = React.useState("");
   const [patient, setPatient] = React.useState(patientId ?? "");
@@ -237,7 +236,7 @@ export function PlanBuilderDialog({
                       </span>
                       <span className="block truncate text-[0.6875rem] text-ink-muted">
                         {s.service?.category} ·{" "}
-                        {formatDuration(s.service?.durationMin ?? 0)}
+                        {fmt.duration(s.service?.durationMin ?? 0)}
                       </span>
                     </span>
                     <span className="shrink-0 text-small font-semibold tabular-nums text-ink">
@@ -281,11 +280,14 @@ export function PlanBuilderDialog({
             {stranded.length > 0 && (
               <p className="mt-2 flex items-start gap-1.5 rounded-field border border-status-pending/30 bg-status-pending-bg/70 px-2.5 py-2 text-[0.75rem] text-status-pending">
                 <AlertTriangle className="mt-px size-3.5 shrink-0" />
-                {doctor?.name} does not provide{" "}
-                {stranded
-                  .map((s) => catalogue.find((c) => c.id === s.serviceId)?.name)
-                  .join(", ")}
-                . Those sessions will need another clinician when booked.
+                {t("plans.doctorDoesNotProvide", {
+                  doctor: doctor?.name ?? t("common.thisClinician"),
+                  services: stranded
+                    .map(
+                      (s) => catalogue.find((c) => c.id === s.serviceId)?.name
+                    )
+                    .join(", "),
+                })}
               </p>
             )}
           </div>
@@ -301,7 +303,7 @@ export function PlanBuilderDialog({
                   key={s.id}
                   onClick={() => addStep(s.id)}
                   className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[0.75rem] font-medium text-ink-soft transition-colors hover:border-forest-300 hover:bg-forest-50 hover:text-forest-700"
-                  title={`${formatDuration(s.durationMin)} · ${formatMoney(s.price)}`}
+                  title={`${fmt.duration(s.durationMin)} · ${formatMoney(s.price)}`}
                 >
                   <Plus className="size-3" />
                   {s.name}
@@ -310,7 +312,7 @@ export function PlanBuilderDialog({
             </div>
             {doctor && available.length === 0 && (
               <p className="mt-2 text-[0.75rem] text-ink-muted">
-                {doctor.name} has no bookable services assigned.
+                {t("plans.noBookableServices", { doctor: doctor.name })}
               </p>
             )}
           </div>
@@ -319,8 +321,10 @@ export function PlanBuilderDialog({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-field border border-line bg-canvas px-3.5 py-3">
             <span className="flex items-center gap-2 text-[0.75rem] text-ink-muted">
               <Clock className="size-3.5" />
-              {formatDuration(chairTime)} of chair time across {steps.length}{" "}
-              session{steps.length === 1 ? "" : "s"}
+              {t("plans.chairTimeAcross", {
+                duration: fmt.duration(chairTime),
+                count: fmt.number(steps.length),
+              })}
             </span>
             <span className="text-section tabular-nums text-ink">
               {formatMoney(total)}

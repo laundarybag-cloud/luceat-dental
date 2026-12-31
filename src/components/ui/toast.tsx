@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CheckCircle2, AlertTriangle, Info, X, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/i18n/locale-context";
 
 type Tone = "success" | "warning" | "info";
 
@@ -35,7 +36,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const nextId = React.useRef(1);
 
   const dismiss = React.useCallback((id: number) => {
-    setToasts((all) => all.filter((t) => t.id !== id));
+    setToasts((all) => all.filter((x) => x.id !== id));
   }, []);
 
   const toast = React.useCallback(
@@ -47,6 +48,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [dismiss]
   );
 
+  const { t } = useI18n();
   const value = React.useMemo(() => ({ toast }), [toast]);
 
   return (
@@ -56,40 +58,40 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         className="pointer-events-none fixed bottom-4 end-4 z-[60] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
         role="region"
         aria-live="polite"
-        aria-label="Notifications"
+        aria-label={t("nav.notifications")}
       >
-        {toasts.map((t) => {
-          const T = TONE[t.tone];
+        {toasts.map((item) => {
+          const T = TONE[item.tone];
           const Icon = T.icon;
           return (
             <div
-              key={t.id}
+              key={item.id}
               className="pointer-events-auto flex items-start gap-3 rounded-panel border border-line bg-surface p-3.5 shadow-overlay animate-[toast-in_0.28s_var(--ease-out-soft)_both]"
             >
               <Icon className={cn("mt-px size-4 shrink-0", T.chip)} />
               <div className="min-w-0 flex-1">
-                <p className="text-small font-medium text-ink">{t.title}</p>
-                {t.detail ? (
+                <p className="text-small font-medium text-ink">{item.title}</p>
+                {item.detail ? (
                   <p className="mt-0.5 text-[0.75rem] leading-[1.15rem] text-ink-muted">
-                    {t.detail}
+                    {item.detail}
                   </p>
                 ) : null}
-                {t.action ? (
+                {item.action ? (
                   <button
                     onClick={() => {
-                      t.action?.onClick();
-                      dismiss(t.id);
+                      item.action?.onClick();
+                      dismiss(item.id);
                     }}
                     className="mt-2 inline-flex items-center gap-1.5 text-[0.75rem] font-semibold text-forest-600 hover:text-forest-800"
                   >
                     <Undo2 className="size-3.5" />
-                    {t.action.label}
+                    {item.action.label}
                   </button>
                 ) : null}
               </div>
               <button
-                onClick={() => dismiss(t.id)}
-                aria-label="Dismiss"
+                onClick={() => dismiss(item.id)}
+                aria-label={t("aria.dismiss")}
                 className="-m-1 rounded p-1 text-ink-faint transition-colors hover:text-ink-soft"
               >
                 <X className="size-3.5" />

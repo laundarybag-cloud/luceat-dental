@@ -130,14 +130,14 @@ export const ALL_PERMISSIONS: Permission[] = [
   "schedule.manage",
 ];
 
-export const PERMISSION_LABEL: Record<Permission, string> = {
-  "records.view": "View medical records",
-  "records.chart.edit": "Record dental chart findings",
-  "records.notes.add": "Write clinical notes",
-  "records.diagnosis.confirm": "Confirm diagnoses",
-  "records.documents.view": "View imaging and documents",
-  "records.export": "Export records",
-  "records.audit.view": "View the access log",
-  "billing.view": "View billing",
-  "schedule.manage": "Manage the appointment book",
+export const PERMISSION_LABEL: Record<Permission, MessageKey> = {
+  "records.view": "permission.records.view",
+  "records.chart.edit": "permission.records.chart.edit",
+  "records.notes.add": "permission.records.notes.add",
+  "records.diagnosis.confirm": "permission.records.diagnosis.confirm",
+  "records.documents.view": "permission.records.documents.view",
+  "records.export": "permission.records.export",
+  "records.audit.view": "permission.records.audit.view",
+  "billing.view": "permission.billing.view",
+  "schedule.manage": "permission.schedule.manage",
 };

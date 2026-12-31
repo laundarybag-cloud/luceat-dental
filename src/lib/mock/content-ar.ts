@@ -66,6 +66,21 @@ export const DOCTOR_TITLE_AR: Record<string, string> = {
   Periodontist: "أخصائي لثة",
 };
 
+/**
+ * Specialties as the new-clinician form offers them, matched on the English
+ * name. The clinician fixtures get theirs from `DOCTOR_AR`; this list is the
+ * dropdown, which has no record to hang a getter on.
+ */
+export const SPECIALTY_AR: Record<string, string> = {
+  Prosthodontics: "تركيبات",
+  "Oral Surgery": "جراحة الفم",
+  Orthodontics: "تقويم",
+  Endodontics: "علاج الجذور",
+  "Paediatric Dentistry": "طب أسنان الأطفال",
+  Periodontics: "علاج اللثة",
+  "General Dentistry": "طب أسنان عام",
+};
+
 /** Branch names. */
 export const BRANCH_AR: Record<string, string> = {
   "Harbour Street": "شارع الهاربر",

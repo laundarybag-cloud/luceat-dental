@@ -17,6 +17,7 @@ import {
 import { CheckCircle2, Info } from "lucide-react";
 import {
   ageingBuckets,
+  PAYMENT_METHOD_LABEL,
   collected,
   discountsTotal,
   invoicedTotal,
@@ -80,7 +81,12 @@ function MoneyTooltip({
 export function RevenueOverview() {
   const { t, fmt } = useI18n();
   const months = monthlyTotals();
-  const mix = methodMix();
+  // The chart reads `name`, so give it the translated label rather than the
+  // stored method value, which is always English.
+  const mix = methodMix().map((m) => ({
+    ...m,
+    name: t(PAYMENT_METHOD_LABEL[m.method]),
+  }));
   const buckets = ageingBuckets();
   const recon = reconciliation();
   const mixTotal = mix.reduce((s, m) => s + m.amount, 0);
@@ -223,7 +229,7 @@ export function RevenueOverview() {
                   <Pie
                     data={mix}
                     dataKey="amount"
-                    nameKey="method"
+                    nameKey="name"
                     innerRadius={44}
                     outerRadius={68}
                     paddingAngle={2}
@@ -271,7 +277,7 @@ export function RevenueOverview() {
                     className="size-2 shrink-0 rounded-full"
                     style={{ background: PIE_COLORS[i % PIE_COLORS.length] }}
                   />
-                  <span className="flex-1 text-ink-muted">{m.method}</span>
+                  <span className="flex-1 text-ink-muted">{t(PAYMENT_METHOD_LABEL[m.method])}</span>
                   <span className="tabular-nums text-ink-soft">
                     {mixTotal ? Math.round((m.amount / mixTotal) * 100) : 0}%
                   </span>
@@ -297,9 +303,9 @@ export function RevenueOverview() {
             {buckets.map((b) => {
               const max = Math.max(...buckets.map((x) => x.amount), 1);
               return (
-                <div key={b.label}>
+                <div key={b.id}>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-small text-ink">{b.label}</span>
+                    <span className="text-small text-ink">{t(b.labelKey)}</span>
                     <span className="text-small font-semibold tabular-nums text-ink">
                       {formatMoney(b.amount)}
                     </span>
@@ -308,16 +314,18 @@ export function RevenueOverview() {
                     <Progress
                       value={(b.amount / max) * 100}
                       tone={
-                        b.label === "60+ days"
+                        b.id === "60plus"
                           ? "gold"
-                          : b.label === "Not yet due"
+                          : b.id === "notYetDue"
                             ? "muted"
                             : "brand"
                       }
                       className="flex-1"
                     />
                     <span className="w-20 shrink-0 text-end text-[0.75rem] tabular-nums text-ink-faint">
-                      {b.count} invoice{b.count === 1 ? "" : "s"}
+                      {t(b.count === 1 ? "pay.invoiceCountOne" : "pay.invoiceCountMany", {
+                        count: fmt.number(b.count),
+                      })}
                     </span>
                   </div>
                 </div>
@@ -325,8 +333,9 @@ export function RevenueOverview() {
             })}
             {discountsTotal > 0 && (
               <p className="border-t border-line pt-3 text-[0.75rem] text-ink-muted">
-                {formatMoney(discountsTotal)} given in agreed discounts and
-                insurance contributions across all invoices.
+                {t("pay.discountsTotal", {
+                  amount: formatMoney(discountsTotal),
+                })}
               </p>
             )}
           </CardBody>
@@ -383,14 +392,17 @@ export function RevenueOverview() {
                 <Info className="mt-px size-3.5 shrink-0" />
               )}
               {recon.missing === 0
-                ? `Every completed appointment and treatment session appears on exactly one invoice line. Nothing is unbilled.`
-                : `${recon.missing} completed item${recon.missing === 1 ? " is" : "s are"} not on any invoice.`}
+                ? t("pay.reconAllBilled")
+                : t(
+                    recon.missing === 1
+                      ? "pay.reconMissingOne"
+                      : "pay.reconMissingMany",
+                    { count: fmt.number(recon.missing) }
+                  )}
             </div>
 
             <p className="mt-3 text-[0.75rem] leading-[1.15rem] text-ink-faint">
-              Invoices are generated from the calendar and treatment plans at
-              catalogue prices — the figures above are not a separate ledger,
-              so a price change in Services moves them too.
+              {t("pay.figuresNotSeparateLedger")}
             </p>
           </CardBody>
         </Card>

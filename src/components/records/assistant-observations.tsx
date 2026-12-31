@@ -40,8 +40,7 @@ export function AssistantObservations({
     return (
       <Panel title={t("records.obsTitle")}>
         <p className="py-6 text-center text-small text-ink-faint">
-          The assistant has not flagged anything from this patient&apos;s
-          conversations.
+          {t("records.assistantFlaggedNothing")}
         </p>
       </Panel>
     );
@@ -58,16 +57,15 @@ export function AssistantObservations({
           {t("records.obsNotDiagnosis")}
         </span>
         <span className="ms-auto text-[0.75rem] tabular-nums text-ink-muted">
-          {open.length} awaiting review
+          {t("records.awaitingReview", { count: open.length })}
         </span>
       </header>
 
       <p className="flex items-start gap-2 border-b border-status-progress/20 px-4 py-2.5 text-[0.75rem] leading-[1.15rem] text-ink-soft">
         <Info className="mt-px size-3.5 shrink-0 text-status-progress" />
-        These are things {patientName.split(" ")[0]} said to the patient
-        assistant. They are unverified, carry no clinical weight, and form no
-        part of the record. Only a clinician who has examined the patient can
-        record a diagnosis.
+        {t("records.observationsNote", {
+          patient: patientName.split(" ")[0],
+        })}
       </p>
 
       <div className="divide-y divide-status-progress/15">
@@ -87,7 +85,9 @@ export function AssistantObservations({
                     <span className="capitalize">{s.confidence}</span> signal
                   </p>
                   <p className="mt-1 text-[0.6875rem] text-ink-faint">
-                    Drawn from: {s.sources.join(" · ")}
+                    {t("records.drawnFrom", {
+                      sources: s.sources.join(" · "),
+                    })}
                   </p>
 
                   {/* Knowledge the assistant used, filtered through the same

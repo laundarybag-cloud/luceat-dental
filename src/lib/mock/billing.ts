@@ -12,6 +12,7 @@ import { getLocale, LOCALE_META } from "../i18n/locale";
 import { patientRecords, type PatientRecord } from "./patients";
 import { serviceById, weekAppointments, TODAY } from "./schedule";
 import { doctorProfileById } from "./doctors";
+import type { MessageKey } from "../i18n";
 
 export type InvoiceStatus =
   | "paid"
@@ -26,6 +27,19 @@ export type PaymentMethod =
   | "Bank transfer"
   | "Cash"
   | "Insurance";
+
+/**
+ * The union members are the stored values, so they stay English — a record
+ * written today must still read the same after a language change. Display
+ * goes through this map.
+ */
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, MessageKey> = {
+  Visa: "method.visa",
+  Mastercard: "method.mastercard",
+  "Bank transfer": "method.bankTransfer",
+  Cash: "method.cash",
+  Insurance: "method.insurance",
+};
 
 export interface InvoiceLine {
   id: string;
@@ -117,23 +131,26 @@ export function statusOf(inv: Invoice): InvoiceStatus {
 
 export const INVOICE_STATUS_META: Record<
   InvoiceStatus,
-  { label: string; chip: string }
+  { labelKey: MessageKey; chip: string }
 > = {
-  paid: { label: "Paid", chip: "bg-status-completed-bg text-status-completed" },
+  paid: {
+    labelKey: "inv.paid",
+    chip: "bg-status-completed-bg text-status-completed",
+  },
   part_paid: {
-    label: "Part paid",
+    labelKey: "inv.partPaid",
     chip: "bg-status-checkedin-bg text-status-checkedin",
   },
   outstanding: {
-    label: "Outstanding",
+    labelKey: "inv.outstanding",
     chip: "bg-status-pending-bg text-status-pending",
   },
   overdue: {
-    label: "Overdue",
+    labelKey: "inv.overdue",
     chip: "bg-status-cancelled-bg text-status-cancelled",
   },
   refunded: {
-    label: "Refunded",
+    labelKey: "inv.refunded",
     chip: "bg-status-noshow-bg text-status-noshow",
   },
 };
@@ -334,13 +351,26 @@ export const discountsTotal = invoices.reduce(
   0
 );
 
+/**
+ * Stable identity for an ageing bucket. The UI picks its colour from this,
+ * never from the label — a translated label would silently change the chart.
+ */
+export type AgeingBucketId = "notYetDue" | "1to30" | "31to60" | "60plus";
+
 /** Outstanding balances bucketed by how long they have been owed. */
 export function ageingBuckets() {
-  const buckets = [
-    { label: "Not yet due", min: -9999, max: 0, amount: 0, count: 0 },
-    { label: "1–30 days", min: 1, max: 30, amount: 0, count: 0 },
-    { label: "31–60 days", min: 31, max: 60, amount: 0, count: 0 },
-    { label: "60+ days", min: 61, max: 9999, amount: 0, count: 0 },
+  const buckets: {
+    id: AgeingBucketId;
+    labelKey: MessageKey;
+    min: number;
+    max: number;
+    amount: number;
+    count: number;
+  }[] = [
+    { id: "notYetDue", labelKey: "age.notYetDue", min: -9999, max: 0, amount: 0, count: 0 },
+    { id: "1to30", labelKey: "age.1to30", min: 1, max: 30, amount: 0, count: 0 },
+    { id: "31to60", labelKey: "age.31to60", min: 31, max: 60, amount: 0, count: 0 },
+    { id: "60plus", labelKey: "age.60plus", min: 61, max: 9999, amount: 0, count: 0 },
   ];
   for (const inv of invoices) {
     if (inv.refund) continue;

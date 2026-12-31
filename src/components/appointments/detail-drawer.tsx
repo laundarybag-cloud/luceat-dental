@@ -24,7 +24,6 @@ import {
   availableSlots,
   dayKey,
   endOf,
-  formatDuration,
   formatLongDate,
   formatTime,
 } from "@/lib/schedule";
@@ -94,7 +93,7 @@ export function AppointmentDrawer({
   onOpenChange: (open: boolean) => void;
   onEdit: (a: Appointment) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const { appointments, setStatus, reschedule, restore } = useAppointments();
   const toast = useToast();
   const [rescheduling, setRescheduling] = React.useState(false);
@@ -138,7 +137,10 @@ export function AppointmentDrawer({
     }
     toast({
       tone: "success",
-      title: `${appt.patient.name} — ${t(next.labelKey).toLowerCase()}`,
+      title: t("toast.statusChanged", {
+        patient: appt.patient.name,
+        status: t(next.labelKey).toLowerCase(),
+      }),
       detail: t("appt.drawer.sessionOnly"),
       action: { label: t("common.undo"), onClick: () => restore(before) },
     });
@@ -154,7 +156,10 @@ export function AppointmentDrawer({
     toast({
       tone: "info",
       title: t("appt.drawer.cancelled"),
-      detail: `${appt.patient.name}'s ${formatTime(appt.start)} slot is free again.`,
+      detail: t("toast.slotFreeAgain", {
+        patient: appt.patient.name,
+        time: formatTime(appt.start),
+      }),
       action: { label: t("common.undo"), onClick: () => restore(before) },
     });
     onOpenChange(false);
@@ -170,7 +175,7 @@ export function AppointmentDrawer({
     setRescheduling(false);
     toast({
       tone: "success",
-      title: `Moved to ${formatTime(start)}`,
+      title: t("toast.movedTo", { time: formatTime(start) }),
       detail: t("appt.drawer.sessionOnly"),
       action: { label: t("common.undo"), onClick: () => restore(before) },
     });
@@ -240,7 +245,7 @@ export function AppointmentDrawer({
               </span>
               <span className="text-ink-muted">
                 {" "}
-                · {formatDuration(appt.durationMin)}
+                · {fmt.duration(appt.durationMin)}
               </span>
             </span>
           </Row>
@@ -294,11 +299,15 @@ export function AppointmentDrawer({
         {rescheduling && (
           <div className="border-t border-line bg-canvas px-5 py-4">
             <p className="text-card text-ink">
-              Move to another time on {formatLongDate(dayKey(appt.start))}
+              {t("appt.moveToAnotherTime", {
+                date: formatLongDate(dayKey(appt.start)),
+              })}
             </p>
             <p className="mt-0.5 text-[0.75rem] text-ink-muted">
-              Only slots where {doctor?.name}&apos;s chair is free for{" "}
-              {formatDuration(appt.durationMin)} are shown.
+              {t("appt.onlyFreeSlots", {
+                doctor: doctor?.name ?? t("common.thisClinician"),
+                duration: fmt.duration(appt.durationMin),
+              })}
             </p>
             <Separator className="my-3" />
             {slots.length ? (
@@ -315,8 +324,7 @@ export function AppointmentDrawer({
               </div>
             ) : (
               <p className="text-small text-ink-muted">
-                That day is fully booked for this clinician. Edit the
-                appointment to pick another date or doctor.
+                {t("appt.dayFullyBooked")}
               </p>
             )}
           </div>

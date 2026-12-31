@@ -165,7 +165,7 @@ function Conversations({
       cell: (c) => (
         <span className="flex items-center gap-1.5">
           {c.bookingMade && (
-            <Tooltip content="A booking was made in this conversation">
+            <Tooltip content={t("ai.bookingMadeTooltip")}>
               <span className="inline-flex items-center gap-1 rounded-full bg-status-completed-bg px-2 py-0.5 text-[0.6875rem] font-medium text-status-completed">
                 <Zap className="size-3" />
                 {t("ai.booked")}
@@ -246,7 +246,7 @@ function Conversations({
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               { value: "active", label: t("common.active") },
@@ -258,7 +258,7 @@ function Conversations({
           <Select
             value={topic}
             onValueChange={setTopic}
-            ariaLabel="Filter by topic"
+            ariaLabel={t("aria.filterByTopic")}
             options={[
               { value: "all", label: t("ai.allTopics") },
               ...topicMix().map((t) => ({ value: t.topic, label: t.topic })),
@@ -308,7 +308,7 @@ function Conversations({
 /* ----------------------------------------------------------- unanswered */
 
 function Unanswered() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   return (
     <div className="space-y-4">
@@ -322,10 +322,7 @@ function Unanswered() {
               {t("ai.unansweredQuestions")}
             </p>
             <p className="mt-0.5 text-[0.75rem] leading-[1.15rem] text-ink-muted">
-              Nothing published covered these, so the assistant said so and
-              routed them to the clinic rather than guessing. Each one is an
-              article waiting to be written — publish it and the assistant can
-              answer it next time.
+              {t("ai.unansweredExplainer")}
             </p>
           </div>
         </div>
@@ -340,7 +337,10 @@ function Unanswered() {
                   {q.question}
                 </span>
                 <span className="block truncate text-[0.75rem] text-ink-muted">
-                  Asked {q.askedCount} times · last {fmtDate(q.lastAsked)} ·{" "}
+                  {t("ai.askedTimesLast", {
+                    count: fmt.number(q.askedCount),
+                    date: fmtDate(q.lastAsked),
+                  })}{" "}
                   {q.conversationRefs.join(", ")}
                 </span>
               </span>
@@ -355,7 +355,9 @@ function Unanswered() {
                   toast({
                     tone: "info",
                     title: t("ai.opensNewArticle"),
-                    detail: `Pre-filled under ${q.suggestedCategory}. Articles are written server-side, so nothing was created.`,
+                    detail: t("toast.articlePrefilled", {
+                      category: q.suggestedCategory,
+                    }),
                   })
                 }
               >
@@ -373,7 +375,7 @@ function Unanswered() {
 /* ---------------------------------------------------------- performance */
 
 function Performance() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const metrics = assistantMetrics();
   const series = dailySeries();
   const topics = topicMix();
@@ -528,7 +530,7 @@ function Performance() {
               {metrics.satisfaction.toFixed(1)}
             </span>
             <span className="text-small text-ink-muted">
-              out of 5, from {metrics.rated} ratings
+              {t("ai.outOfFiveFrom", { count: fmt.number(metrics.rated) })}
             </span>
           </div>
           <ul className="mt-4 space-y-3">
@@ -558,7 +560,7 @@ function Performance() {
 /* --------------------------------------------------------------- safety */
 
 function Safety() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const toast = useToast();
   const { can } = useRole();
   const [rules, setRules] = React.useState<SafetyRule[]>(seedRules);
@@ -586,7 +588,10 @@ function Safety() {
     );
     toast({
       tone: "info",
-      title: `${rule.title} ${rule.enabled ? "disabled" : "enabled"}`,
+      title: t("toast.ruleToggled", {
+        rule: rule.title,
+        state: rule.enabled ? t("toast.disabled") : t("toast.enabled"),
+      }),
       detail: t("ai.safetySessionOnly"),
     });
   };
@@ -601,10 +606,7 @@ function Safety() {
           <div className="min-w-0">
             <p className="text-card text-ink">{t("ai.whatItWontDo")}</p>
             <p className="mt-0.5 text-[0.75rem] leading-[1.15rem] text-ink-muted">
-              These limits are what make an assistant safe to put in front of
-              patients. Four of them cannot be switched off at all — an
-              assistant that can be configured to give a diagnosis is not a
-              safe assistant, however the configuration is worded.
+              {t("ai.limitsExplainer")}
             </p>
           </div>
         </div>
@@ -643,7 +645,9 @@ function Safety() {
                   {rule.description}
                 </p>
                 <p className="mt-1.5 text-[0.6875rem] tabular-nums text-ink-faint">
-                  Applied {rule.triggered} times in the last 30 days
+                  {t("ai.appliedTimes", {
+                    count: fmt.number(rule.triggered),
+                  })}
                 </p>
               </div>
 
@@ -671,8 +675,7 @@ function Safety() {
       </Card>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Rule changes are held in this browser session only. The four locked
-        rules are enforced in the assistant itself, not just in this screen.
+        {t("ai.ruleChangesNote")}
       </p>
     </div>
   );
@@ -774,17 +777,14 @@ export function AssistantModule() {
           <div className="min-w-[14rem] flex-1">
             <p className="text-card text-ink">{t("ai.whereAnswersFrom")}</p>
             <p className="mt-0.5 text-[0.75rem] leading-[1.15rem] text-ink-muted">
-              The assistant answers only from published, approved articles. It
-              cited {usage.length} different articles across these
-              conversations.
+              {t("ai.citedArticles", { count: fmt.number(usage.length) })}
               {withheldInUse.length > 0 && (
                 <>
                   {" "}
                   <span className="font-medium text-status-pending">
-                    {withheldInUse.length} of them{" "}
-                    {withheldInUse.length === 1 ? "is" : "are"} no longer served
-                    — past answers used content the Knowledge Center now
-                    withholds.
+                    {t("ai.someNoLongerServed", {
+                      count: fmt.number(withheldInUse.length),
+                    })}
                   </span>
                 </>
               )}

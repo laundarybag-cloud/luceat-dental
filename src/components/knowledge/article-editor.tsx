@@ -42,14 +42,15 @@ import { useRole } from "@/components/access/role-context";
 import { Panel } from "@/components/patients/profile-tabs";
 import { fmtDate } from "@/components/patients/patients-register";
 import { ArticleBody } from "./article-body";
-import { useI18n } from "@/components/i18n/locale-context";
+import { useI18n, type Translator } from "@/components/i18n/locale-context";
 import { pickText } from "@/lib/mock/localize";
 import { ARTICLE_CATEGORY_AR } from "@/lib/mock/content-ar";
 
-const authorName = (id: string) =>
+/** Needs the translator passed in: it runs outside the component. */
+const authorName = (id: string, t: Translator) =>
   doctorProfileById(id)?.name ??
   staffUsers.find((u) => u.id === id)?.name ??
-  "Unknown author";
+  t("kb.unknownAuthor");
 
 export function ArticleEditor({
   article,
@@ -123,7 +124,7 @@ export function ArticleEditor({
               <span aria-hidden>·</span>
               <span>v{article.version}</span>
               <span aria-hidden>·</span>
-              <span>By {authorName(article.authorId)}</span>
+              <span>{t("kb.byAuthor", { author: authorName(article.authorId, t) })}</span>
               <span aria-hidden>·</span>
               <span>Updated {fmtDate(article.updated)}</span>
             </p>
@@ -162,7 +163,7 @@ export function ArticleEditor({
                 <span className="font-medium">
                   {t("kb.canAnswer")}
                 </span>{" "}
-                Cited {article.citations} times in the last 30 days.
+                {t("kb.citedTimes", { count: article.citations })}
               </>
             ) : (
               <>
@@ -352,8 +353,7 @@ export function ArticleEditor({
                   </div>
                 </div>
                 <p className="mt-3 text-[0.75rem] text-ink-faint">
-                  The assistant answers in its own words and cites this
-                  article; it does not read the text out verbatim.
+                  {t("kb.ownWordsNote")}
                 </p>
               </Panel>
             </TabsContent>
@@ -367,14 +367,14 @@ export function ArticleEditor({
               <li className="flex items-start justify-between gap-3">
                 <span className="text-ink-muted">{t("kb.author")}</span>
                 <span className="text-end text-ink">
-                  {authorName(article.authorId)}
+                  {authorName(article.authorId, t)}
                 </span>
               </li>
               <li className="flex items-start justify-between gap-3">
                 <span className="text-ink-muted">{t("kb.clinicalReviewer")}</span>
                 <span className="text-end text-ink">
                   {article.reviewerId ? (
-                    authorName(article.reviewerId)
+                    authorName(article.reviewerId, t)
                   ) : (
                     <span className="text-status-pending">{t("kb.notReviewed")}</span>
                   )}
@@ -399,8 +399,7 @@ export function ArticleEditor({
             {clinical && !article.reviewerId && (
               <p className="mt-3 flex items-start gap-1.5 rounded-field border border-status-pending/30 bg-status-pending-bg/60 px-2.5 py-2 text-[0.75rem] text-status-pending">
                 <AlertTriangle className="mt-px size-3.5 shrink-0" />
-                Clinical content with no clinician sign-off is withheld from
-                the assistant even once published.
+                {t("kb.clinicalWithheldNote")}
               </p>
             )}
           </Panel>
@@ -420,7 +419,7 @@ export function ArticleEditor({
                 ? t("doctors.inLast30")
                 : article.citations > 0
                   ? t("kb.beforeWithheld")
-                  : "Never cited"}
+                  : t("kb.neverCited")}
             </p>
             <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[0.75rem] text-ink-muted">
               <Clock className="size-3.5" />

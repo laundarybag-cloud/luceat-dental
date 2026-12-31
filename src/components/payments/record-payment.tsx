@@ -13,6 +13,7 @@ import { cn, formatMoney } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
+import { PAYMENT_METHOD_LABEL } from "@/lib/mock/billing";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
 
@@ -84,8 +85,13 @@ export function RecordPaymentDialog({
                 onRecorded(value, method, date);
                 toast({
                   tone: "success",
-                  title: `${formatMoney(value, true)} received`,
-                  detail: `${invoice.number} · ${method}. Recorded in this session only — no payment was taken and nothing was stored.`,
+                  title: t("toast.amountReceived", {
+                    amount: formatMoney(value, true),
+                  }),
+                  detail: t("toast.paymentRecordedDetail", {
+                    invoice: invoice.number,
+                    method: t(PAYMENT_METHOD_LABEL[method]),
+                  }),
                 });
                 onOpenChange(false);
               }}
@@ -124,8 +130,11 @@ export function RecordPaymentDialog({
               <Select
                 value={method}
                 onValueChange={(v) => setMethod(v as PaymentMethod)}
-                ariaLabel="Payment method"
-                options={METHODS.map((m) => ({ value: m, label: m }))}
+                ariaLabel={t("aria.paymentMethod")}
+                options={METHODS.map((m) => ({
+                  value: m,
+                  label: t(PAYMENT_METHOD_LABEL[m]),
+                }))}
               />
             </Field>
             <Field label={t("pay.dateReceived")} htmlFor="pay-date">
@@ -155,8 +164,7 @@ export function RecordPaymentDialog({
           {overpaid ? (
             <p className="flex items-start gap-2 rounded-field border border-status-cancelled/30 bg-status-cancelled-bg/60 px-3 py-2.5 text-small font-medium text-status-cancelled">
               <AlertTriangle className="mt-px size-4 shrink-0" />
-              An overpayment has to be raised as a credit note, not taken as a
-              payment.
+              {t("pay.overpaymentCreditNote")}
             </p>
           ) : (
             !invalid && (
@@ -171,7 +179,9 @@ export function RecordPaymentDialog({
                 <CheckCircle2 className="mt-px size-4 shrink-0" />
                 {remainingAfter === 0
                   ? t("hint.settlesInFull")
-                  : `${formatMoney(remainingAfter, true)} will remain outstanding.`}
+                  : t("pay.willRemainOutstanding", {
+                      amount: formatMoney(remainingAfter, true),
+                    })}
               </p>
             )
           )}
@@ -235,15 +245,14 @@ export function RefundDialog({
           {paid <= 0 ? (
             <p className="flex items-start gap-2 rounded-field border border-status-pending/30 bg-status-pending-bg/60 px-3 py-2.5 text-small text-status-pending">
               <AlertTriangle className="mt-px size-4 shrink-0" />
-              Nothing has been received against this invoice, so there is
-              nothing to refund.
+              {t("pay.nothingToRefund")}
             </p>
           ) : (
             <p className="text-small text-ink-soft">
-              The invoice total of {formatMoney(totalOf(invoice), true)} stays
-              on the clinical record. The refund removes{" "}
-              {formatMoney(paid, true)} from collected revenue and marks the
-              invoice as refunded.
+              {t("pay.refundExplainer", {
+                total: formatMoney(totalOf(invoice), true),
+                amount: formatMoney(paid, true),
+              })}
             </p>
           )}
           <Field label={t("pay.reason")} required hint={t("pay.statementHint")}>

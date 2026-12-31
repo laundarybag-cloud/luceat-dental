@@ -6,7 +6,7 @@ import {
   CONDITION_META,
   CONDITION_ORDER,
   QUADRANTS,
-  toothName,
+  toothNameKey,
   type ToothCondition,
   type ToothRecord,
 } from "@/lib/dental";
@@ -49,6 +49,7 @@ function Tooth({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useI18n();
   const meta = CONDITION_META[record.condition];
   const missing = record.condition === "missing";
 
@@ -57,16 +58,20 @@ function Tooth({
       content={
         <span className="block">
           <span className="block font-semibold">
-            {record.fdi} · {toothName(record.fdi)}
+            {record.fdi} · {t(toothNameKey(record.fdi))}
           </span>
-          <span className="block opacity-80">{meta.label}</span>
+          <span className="block opacity-80">{t(meta.labelKey)}</span>
         </span>
       }
     >
       <button
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`Tooth ${record.fdi}, ${toothName(record.fdi)}, ${meta.label}`}
+        aria-label={t("chart.toothAria", {
+          fdi: record.fdi,
+          name: t(toothNameKey(record.fdi)),
+          condition: t(meta.labelKey),
+        })}
         className={cn(
           "group flex w-8 flex-col items-center gap-1 rounded-md py-1.5 transition-colors sm:w-10",
           selected ? "bg-forest-100" : "hover:bg-forest-50"
@@ -142,7 +147,10 @@ export function DentalChart({
     );
     toast({
       tone: "success",
-      title: `Tooth ${record.fdi} marked ${CONDITION_META[condition].label.toLowerCase()}`,
+      title: t("toast.toothMarked", {
+        fdi: record.fdi,
+        condition: t(CONDITION_META[condition].labelKey).toLowerCase(),
+      }),
       detail: t("chart.sessionOnly"),
     });
   };
@@ -220,7 +228,7 @@ export function DentalChart({
                   CONDITION_META[c].swatch
                 )}
               />
-              {CONDITION_META[c].label}
+              {t(CONDITION_META[c].labelKey)}
               {counts.get(c) ? (
                 <span className="tabular-nums text-ink-faint">
                   ({counts.get(c)})
@@ -231,8 +239,7 @@ export function DentalChart({
         </div>
         <p className="mt-3 flex items-start gap-1.5 text-[0.75rem] text-ink-faint">
           <Info className="mt-px size-3.5 shrink-0" />
-          FDI two-digit notation (ISO 3950), viewed from the clinician&apos;s
-          side.
+          {t("chart.fdiNotation")}
         </p>
       </div>
 
@@ -242,9 +249,11 @@ export function DentalChart({
           <>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-section text-ink">Tooth {record.fdi}</p>
+                <p className="text-section text-ink">
+                  {t("chart.toothNumber", { fdi: record.fdi })}
+                </p>
                 <p className="text-small text-ink-muted">
-                  {toothName(record.fdi)}
+                  {t(toothNameKey(record.fdi))}
                 </p>
               </div>
               <Button
@@ -263,10 +272,10 @@ export function DentalChart({
                 CONDITION_META[record.condition].chip
               )}
             >
-              {CONDITION_META[record.condition].label}
+              {t(CONDITION_META[record.condition].labelKey)}
             </span>
             <p className="mt-2 text-[0.75rem] leading-[1.15rem] text-ink-muted">
-              {CONDITION_META[record.condition].description}
+              {t(CONDITION_META[record.condition].descriptionKey)}
             </p>
             {record.note && (
               <p className="mt-2 rounded-field border border-line bg-surface p-2.5 text-[0.75rem] leading-[1.15rem] text-ink-soft">
@@ -275,7 +284,7 @@ export function DentalChart({
             )}
             {record.updated && (
               <p className="mt-2 text-[0.6875rem] tabular-nums text-ink-faint">
-                Last recorded {fmtDate(record.updated)}
+                {t("chart.lastRecorded", { date: fmtDate(record.updated) })}
               </p>
             )}
 
@@ -302,7 +311,7 @@ export function DentalChart({
                           CONDITION_META[c].swatch
                         )}
                       />
-                      <span className="truncate">{CONDITION_META[c].short}</span>
+                      <span className="truncate">{t(CONDITION_META[c].shortKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -316,8 +325,7 @@ export function DentalChart({
             </span>
             <p className="mt-2.5 text-card text-ink">{t("chart.selectTooth")}</p>
             <p className="mt-1 max-w-[13rem] text-[0.75rem] text-ink-muted">
-              Pick any tooth in the arch to see its history and record a
-              finding.
+              {t("chart.pickAnyTooth")}
             </p>
           </div>
         )}

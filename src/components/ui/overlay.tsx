@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { useI18n } from "@/components/i18n/locale-context";
 
 /* =========================================================== Dialog ===== */
 
@@ -33,6 +34,7 @@ export function DialogContent({
   children: React.ReactNode;
   size?: "md" | "lg";
 }) {
+  const { t } = useI18n();
   return (
     <DialogPrimitive.Portal>
       <Scrim />
@@ -56,7 +58,7 @@ export function DialogContent({
             ) : null}
           </div>
           <DialogPrimitive.Close asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Close">
+            <Button variant="ghost" size="icon-sm" aria-label={t("common.close")}>
               <X />
             </Button>
           </DialogPrimitive.Close>
@@ -97,6 +99,7 @@ export function DrawerContent({
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <DialogPrimitive.Portal>
       <Scrim />
@@ -120,7 +123,7 @@ export function DrawerContent({
             ) : null}
           </div>
           <DialogPrimitive.Close asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Close">
+            <Button variant="ghost" size="icon-sm" aria-label={t("common.close")}>
               <X />
             </Button>
           </DialogPrimitive.Close>

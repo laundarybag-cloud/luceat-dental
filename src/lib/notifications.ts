@@ -33,7 +33,7 @@ import { summarise } from "./treatment";
 import { formatLongDate, formatTime } from "./schedule";
 import { getSettings, type ClinicSettings } from "./settings";
 import { fmt, translate } from "./i18n";
-import { getLocale, type Locale } from "./i18n/locale";
+import { getLocale, LOCALE_META, type Locale } from "./i18n/locale";
 import { channelKey, templateKey } from "./i18n/domain";
 
 /* ------------------------------------------------------------- alerts */
@@ -251,11 +251,13 @@ function channelFor(patientId: string): Channel {
   return (["sms", "email", "whatsapp"] as const)[n % 3];
 }
 
-const timeFmt = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "long",
-});
+/** Built per call: a formatter captured at import would keep the old locale. */
+const timeFmt = () =>
+  new Intl.DateTimeFormat(LOCALE_META[getLocale()].intlTag, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+  });
 
 function buildMessages(locale: Locale): PatientMessage[] {
   const clinic = getSettings();
@@ -269,9 +271,10 @@ function buildMessages(locale: Locale): PatientMessage[] {
         ? maskEmail(record.email)
         : maskPhone(appt.patient.phone);
 
-    const when = `${timeFmt.format(new Date(appt.start))} at ${formatTime(
-      appt.start
-    )}`;
+    const when = translate("notifications.dateAtTime", {
+      date: timeFmt().format(new Date(appt.start)),
+      time: formatTime(appt.start),
+    }, locale);
 
     // A confirmation goes out when the booking is made. Anything that has
     // reached the chair was obviously booked.

@@ -94,7 +94,7 @@ export function ServiceFormDialog({
           entry
             ? focusAssignments
               ? t("svc.assignClinicians", { service: entry.name })
-              : `Edit ${entry.name}`
+              : t("form.editNamed", { name: entry.name })
             : t("empty.addService")
         }
         description={t("serviceForm.feedsBook")}
@@ -105,7 +105,7 @@ export function ServiceFormDialog({
             </Button>
             <Button variant="primary" onClick={submit}>
               <Save />
-              {entry ? "Save changes" : "Create service"}
+              {entry ? t("common.saveChanges") : t("svc.createService")}
             </Button>
           </>
         }
@@ -219,8 +219,8 @@ export function ServiceFormDialog({
               htmlFor="sv-price"
               hint={
                 !missing.price && price
-                  ? `Shown to patients as ${formatMoney(priceNumber)}`
-                  : "Excluding any insurance contribution."
+                  ? t("svc.shownToPatients", { price: formatMoney(priceNumber) })
+                  : t("svc.excludingInsurance")
               }
               error={
                 touched && missing.price
@@ -329,7 +329,7 @@ export function DeleteServiceDialog({
     <Dialog open={!!entry} onOpenChange={onOpenChange}>
       {entry && (
         <DialogContent
-          title={`Delete ${entry.name}?`}
+          title={t("svc.deleteNamed", { name: entry.name })}
           description={t("services.deleteBody")}
           footer={
             <>
@@ -359,18 +359,19 @@ export function DeleteServiceDialog({
                 <TriangleAlert className="mt-px size-4 shrink-0" />
                 <span>
                   <span className="font-medium">
-                    {booked} appointment{booked === 1 ? "" : "s"} in the current
-                    book use this service.
+                    {t(
+                      booked === 1
+                        ? "svc.bookedCountOne"
+                        : "svc.bookedCountMany",
+                      { count: fmt.number(booked) }
+                    )}
                   </span>{" "}
-                  Deleting it would leave those appointments without a
-                  treatment. Consider marking it inactive instead — it stays on
-                  past records but can no longer be booked.
+                  {t("svc.deleteWouldOrphan")}
                 </span>
               </p>
             ) : (
               <p className="text-small text-ink-soft">
-                No appointments reference this service, so deleting it affects
-                nothing else.
+                {t("svc.deleteAffectsNothing")}
               </p>
             )}
             <p className="text-[0.75rem] text-ink-muted">

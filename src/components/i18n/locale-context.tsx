@@ -64,6 +64,7 @@ export function useI18n() {
         money: (v: number) => fmt.money(v, locale),
         moneyPrecise: (v: number) => fmt.moneyPrecise(v, locale),
         compactMoney: (v: number) => fmt.compactMoney(v, locale),
+        duration: (min: number) => fmt.duration(min, locale),
       },
       setLocale,
     };

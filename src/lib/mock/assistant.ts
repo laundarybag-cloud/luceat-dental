@@ -8,6 +8,7 @@
  */
 import type { KnowledgeCategory } from "@/lib/knowledge";
 import { TODAY } from "./schedule";
+import { getLocale, LOCALE_META } from "../i18n/locale";
 
 export type ConversationStatus =
   | "active"
@@ -758,7 +759,7 @@ export function assistantMetrics() {
 /** Conversations per day for the last 7 days, by outcome. */
 export function dailySeries() {
   const days = Array.from({ length: 7 }, (_, i) => shift(-6 + i));
-  const fmt = new Intl.DateTimeFormat("en-GB", {
+  const fmt = new Intl.DateTimeFormat(LOCALE_META[getLocale()].intlTag, {
     timeZone: "UTC",
     weekday: "short",
   });

@@ -41,6 +41,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { Panel } from "@/components/patients/profile-tabs";
 import { useI18n } from "@/components/i18n/locale-context";
+import type { MessageKey } from "@/lib/i18n";
 
 const axisProps = {
   stroke: "transparent",
@@ -148,7 +149,7 @@ function toSentence(slug: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function NoData({ what }: { what: string }) {
+function NoData({ what }: { what: MessageKey }) {
   const { t } = useI18n();
   return (
     <EmptyState
@@ -158,7 +159,7 @@ function NoData({ what }: { what: string }) {
           <Info className="size-4 text-forest-400" />
         </span>
       }
-      title={`No ${what} in this period`}
+      title={t("reports.noneInPeriod", { what: t(what) })}
       description={t("reports.widenRange")}
     />
   );
@@ -195,7 +196,7 @@ export function ReportsModule() {
     URL.revokeObjectURL(url);
     toast({
       tone: "success",
-      title: `${toSentence(name)} exported`,
+      title: t("toast.exported", { name: toSentence(name) }),
       detail: t("reports.exportReal"),
     });
   };
@@ -298,7 +299,7 @@ export function ReportsModule() {
         <Select
           value={range}
           onValueChange={(v) => setRange(v as RangeKey)}
-          ariaLabel="Date range"
+          ariaLabel={t("aria.dateRange")}
           className="w-44"
           options={RANGES.map((r) => ({
             value: r.key,
@@ -409,7 +410,7 @@ export function ReportsModule() {
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <NoData what="invoices" />
+                  <NoData what="reports.whatInvoices" />
                 )}
                 {revenue.trend.length > 0 && (
                   <ChartLegend
@@ -459,7 +460,7 @@ export function ReportsModule() {
                   })}
                 </ul>
               ) : (
-                <NoData what="invoiced treatment" />
+                <NoData what="reports.whatInvoicedTreatment" />
               )}
             </Panel>
           </TabsContent>
@@ -554,7 +555,7 @@ export function ReportsModule() {
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <NoData what="appointments" />
+                  <NoData what="reports.whatAppointments" />
                 )}
                 {appts.byDay.length > 0 && (
                   <ChartLegend
@@ -606,11 +607,10 @@ export function ReportsModule() {
                   })}
                 </ul>
               ) : (
-                <NoData what="appointments" />
+                <NoData what="reports.whatAppointments" />
               )}
               <p className="mt-3 border-t border-line pt-3 text-[0.75rem] text-ink-faint">
-                Counts every booking made in the period at its start hour,
-                whatever the outcome.
+                {t("reports.countsEveryBooking")}
               </p>
             </Panel>
           </TabsContent>
@@ -676,7 +676,7 @@ export function ReportsModule() {
                         <Line
                           type="monotone"
                           dataKey="added"
-                          name="New patients"
+                          name={t("reports.newPatients")}
                           stroke="var(--color-chart-1)"
                           strokeWidth={2}
                           // ~60 months of points: a dot on each crowds the
@@ -692,7 +692,7 @@ export function ReportsModule() {
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <NoData what="registrations" />
+                  <NoData what="reports.whatRegistrations" />
                 )}
               </CardBody>
             </Card>
@@ -811,9 +811,7 @@ export function ReportsModule() {
                 </table>
               </div>
               <p className="mt-3 border-t border-line pt-3 text-[0.75rem] text-ink-faint">
-                Revenue is the value of invoices raised against each
-                clinician&apos;s treatment in this period, not a commission
-                figure.
+                {t("reports.revenueNotCommission")}
               </p>
             </Panel>
           </TabsContent>
@@ -916,8 +914,7 @@ export function ReportsModule() {
                 ))}
               </ul>
               <p className="mt-3 border-t border-line pt-3 text-[0.75rem] text-ink-faint">
-                Assistant figures cover all recorded conversations and are not
-                affected by the date range above.
+                {t("reports.assistantIgnoresRange")}
               </p>
             </Panel>
           </TabsContent>
@@ -925,10 +922,7 @@ export function ReportsModule() {
       </Tabs>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Every figure is computed from the appointment book, invoices,
-        treatment plans and assistant conversations in this build — no report
-        holds its own copy of the numbers. CSV export is genuinely
-        implemented: it downloads the data shown above.
+        {t("reports.computedNote")}
       </p>
     </div>
   );

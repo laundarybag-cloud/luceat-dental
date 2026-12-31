@@ -1,3 +1,5 @@
+import type { MessageKey } from "./i18n";
+
 /**
  * Dental chart domain model.
  *
@@ -25,90 +27,101 @@ export interface ToothRecord {
   updated?: string;
 }
 
-export const QUADRANTS: { id: number; label: string; teeth: number[] }[] = [
-  { id: 1, label: "Upper right", teeth: [18, 17, 16, 15, 14, 13, 12, 11] },
-  { id: 2, label: "Upper left", teeth: [21, 22, 23, 24, 25, 26, 27, 28] },
-  { id: 4, label: "Lower right", teeth: [48, 47, 46, 45, 44, 43, 42, 41] },
-  { id: 3, label: "Lower left", teeth: [31, 32, 33, 34, 35, 36, 37, 38] },
+export const QUADRANTS: {
+  id: number;
+  labelKey: MessageKey;
+  teeth: number[];
+}[] = [
+  { id: 1, labelKey: "quadrant.upperRight", teeth: [18, 17, 16, 15, 14, 13, 12, 11] },
+  { id: 2, labelKey: "quadrant.upperLeft", teeth: [21, 22, 23, 24, 25, 26, 27, 28] },
+  { id: 4, labelKey: "quadrant.lowerRight", teeth: [48, 47, 46, 45, 44, 43, 42, 41] },
+  { id: 3, labelKey: "quadrant.lowerLeft", teeth: [31, 32, 33, 34, 35, 36, 37, 38] },
 ];
 
 export const ALL_TEETH = QUADRANTS.flatMap((q) => q.teeth);
 
 /** Anatomical name, derived from the FDI position digit. */
-export function toothName(fdi: number): string {
+/** The message key for a tooth's name, from its FDI position. */
+export function toothNameKey(fdi: number): MessageKey {
   const pos = fdi % 10;
-  const names = [
-    "Central incisor",
-    "Lateral incisor",
-    "Canine",
-    "First premolar",
-    "Second premolar",
-    "First molar",
-    "Second molar",
-    "Third molar",
+  const keys: MessageKey[] = [
+    "tooth.centralIncisor",
+    "tooth.lateralIncisor",
+    "tooth.canine",
+    "tooth.firstPremolar",
+    "tooth.secondPremolar",
+    "tooth.firstMolar",
+    "tooth.secondMolar",
+    "tooth.thirdMolar",
   ];
-  return names[pos - 1] ?? "Tooth";
+  return keys[pos - 1] ?? "tooth.generic";
 }
 
 export const CONDITION_META: Record<
   ToothCondition,
-  { label: string; short: string; swatch: string; chip: string; description: string }
+  {
+    labelKey: MessageKey;
+    shortKey: MessageKey;
+    swatch: string;
+    chip: string;
+    descriptionKey: MessageKey;
+  }
 > = {
   healthy: {
-    label: "Healthy",
-    short: "Healthy",
+    labelKey: "tooth.healthy",
+    shortKey: "tooth.healthy",
     swatch: "bg-surface border-line-strong",
     chip: "bg-surface-sunken text-ink-soft",
-    description: "No findings recorded.",
+    descriptionKey: "tooth.healthyDesc",
   },
   caries: {
-    label: "Caries",
-    short: "Caries",
+    labelKey: "tooth.caries",
+    shortKey: "tooth.caries",
     swatch: "bg-status-cancelled/80 border-status-cancelled",
     chip: "bg-status-cancelled-bg text-status-cancelled",
-    description: "Active decay — treatment required.",
+    descriptionKey: "tooth.cariesDesc",
   },
   filled: {
-    label: "Filled",
-    short: "Filled",
+    labelKey: "tooth.filled",
+    shortKey: "tooth.filled",
     swatch: "bg-status-checkedin/70 border-status-checkedin",
     chip: "bg-status-checkedin-bg text-status-checkedin",
-    description: "Restored with a filling.",
+    descriptionKey: "tooth.filledDesc",
   },
   crown: {
-    label: "Crown",
-    short: "Crown",
+    labelKey: "tooth.crown",
+    shortKey: "tooth.crown",
     swatch: "bg-gold-300 border-gold-500",
     chip: "bg-gold-100 text-gold-600",
-    description: "Crown or onlay in place.",
+    descriptionKey: "tooth.crownDesc",
   },
   root_canal: {
-    label: "Root canal",
-    short: "Root canal",
+    labelKey: "tooth.rootCanal",
+    shortKey: "tooth.rootCanal",
     swatch: "bg-status-progress/70 border-status-progress",
     chip: "bg-status-progress-bg text-status-progress",
-    description: "Endodontically treated.",
+    descriptionKey: "tooth.rootCanalDesc",
   },
   implant: {
-    label: "Implant",
-    short: "Implant",
+    labelKey: "tooth.implant",
+    shortKey: "tooth.implant",
     swatch: "bg-forest-500 border-forest-700",
     chip: "bg-forest-50 text-forest-700",
-    description: "Titanium implant and crown.",
+    descriptionKey: "tooth.implantDesc",
   },
   missing: {
-    label: "Missing",
-    short: "Missing",
+    labelKey: "tooth.missing",
+    shortKey: "tooth.missing",
     swatch: "bg-surface-sunken border-line-strong",
     chip: "bg-status-noshow-bg text-status-noshow",
-    description: "Extracted or congenitally absent.",
+    descriptionKey: "tooth.missingDesc",
   },
   planned: {
-    label: "Treatment planned",
-    short: "Planned",
+    labelKey: "tooth.planned",
+    shortKey: "tooth.plannedShort",
     swatch: "bg-status-pending/70 border-status-pending",
     chip: "bg-status-pending-bg text-status-pending",
-    description: "Scheduled in an active treatment plan.",
+    descriptionKey: "tooth.plannedDesc",
   },
 };
 

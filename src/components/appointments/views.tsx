@@ -18,7 +18,7 @@ import {
 import { DEFAULT_SETTINGS, gridSpan } from "@/lib/settings";
 import { useSettings } from "@/components/settings/settings-context";
 import { NOW, TODAY } from "@/lib/mock/schedule";
-import { doctorProfileById } from "@/lib/mock/doctors";
+import { doctorProfileById, DOCTOR_STATUS_META } from "@/lib/mock/doctors";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/primitives";
@@ -207,11 +207,9 @@ export function DayView({
                 {offToday && (
                   <div className="absolute inset-0 z-10 flex items-start justify-center bg-[repeating-linear-gradient(135deg,transparent_0_10px,color-mix(in_oklab,var(--color-surface-sunken)_75%,transparent)_10px_20px)] pt-10">
                     <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[0.6875rem] font-medium text-ink-muted shadow-card">
-                      {profile!.status === "leave"
-                        ? "On leave"
-                        : profile!.status === "inactive"
-                          ? "Inactive"
-                          : "Not working today"}
+                      {profile!.status === "active"
+                        ? t("appt.notWorkingToday")
+                        : t(DOCTOR_STATUS_META[profile!.status].labelKey)}
                     </span>
                   </div>
                 )}
@@ -239,9 +237,13 @@ export function DayView({
                           height: 30 * PX_PER_MIN,
                         }}
                         className="group absolute inset-x-0 transition-colors hover:bg-forest-50/70"
-                        aria-label={`Book ${d.name} at ${String(
-                          Math.floor(min / 60)
-                        ).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`}
+                        aria-label={t("appt.bookWithAt", {
+                          doctor: d.name,
+                          time: `${String(Math.floor(min / 60)).padStart(
+                            2,
+                            "0"
+                          )}:${String(min % 60).padStart(2, "0")}`,
+                        })}
                       >
                         <Plus className="mx-auto size-3.5 text-forest-400 opacity-0 transition-opacity group-hover:opacity-100" />
                       </button>
@@ -449,7 +451,7 @@ function WeekAgenda({
               >
                 {closed ? (
                   <p className="pt-10 text-center text-[0.75rem] text-ink-muted">
-                    Closed on {formatDayNameLong(d)}s
+                    {t("appt.closedOnDay", { day: formatDayNameLong(d) })}
                   </p>
                 ) : list.length ? (
                   list.map((a) => (

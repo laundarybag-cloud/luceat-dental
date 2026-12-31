@@ -442,7 +442,7 @@ export function ServicesCatalogue() {
           <Select
             value={category}
             onValueChange={setCategory}
-            ariaLabel="Filter by category"
+            ariaLabel={t("aria.filterByCategory")}
             options={[
               { value: "all", label: t("services.allCategories") },
               ...categories.map((c) => ({ value: c.name, label: c.name })),
@@ -451,7 +451,7 @@ export function ServicesCatalogue() {
           <Select
             value={status}
             onValueChange={setStatus}
-            ariaLabel="Filter by status"
+            ariaLabel={t("aria.filterByStatus")}
             options={[
               { value: "all", label: t("patients.allStatuses") },
               { value: "active", label: t("common.active") },
@@ -491,8 +491,7 @@ export function ServicesCatalogue() {
       )}
 
       <p className="text-[0.75rem] text-ink-muted">
-        Clinician assignments are read from the doctor records, so the
-        catalogue and the rota cannot disagree about who provides what.
+        {t("svc.assignmentsFromDoctors")}
       </p>
 
       <ServiceFormDialog

@@ -21,7 +21,7 @@ import { doctorProfileById } from "@/lib/mock/doctors";
 import { serviceById } from "@/lib/mock/schedule";
 import { summarise, PLAN_STATUS_META, STEP_STATUS_META } from "@/lib/treatment";
 import { relocalizePlan } from "@/lib/mock/treatment-plans";
-import { formatDuration, formatTime } from "@/lib/schedule";
+import { formatTime } from "@/lib/schedule";
 import { cn, formatMoney } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -101,7 +101,10 @@ export function PlanDetail({
               status: "active" as const,
               date: startISO.slice(0, 10),
               appointmentId: `ap-plan-${stepId}`,
-              note: `Booked with ${doctorProfileById(doctorId)?.name} at ${formatTime(startISO)}.`,
+              note: t("plans.bookedWithAt", {
+                doctor: doctorProfileById(doctorId)?.name ?? "",
+                time: formatTime(startISO),
+              }),
             }
           : s
       ),
@@ -120,8 +123,10 @@ export function PlanDetail({
     );
     toast({
       tone: "success",
-      title: `${step.name} marked completed`,
-      detail: `${formatMoney(step.cost)} is now invoiceable. Session state only — nothing was billed.`,
+      title: t("toast.stepCompleted", { step: step.name }),
+      detail: t("toast.stepCompletedDetail", {
+        amount: formatMoney(step.cost),
+      }),
     });
   };
 
@@ -197,7 +202,10 @@ export function PlanDetail({
         <div className="border-t border-line px-5 py-4">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-small text-ink-muted">
-              {summary.completed} of {summary.sessions} sessions completed
+              {t("plans.sessionsCompleted", {
+                done: fmt.number(summary.completed),
+                total: fmt.number(summary.sessions),
+              })}
             </p>
             <p className="text-small font-semibold tabular-nums text-ink">
               {Math.round(summary.progress)}%
@@ -213,7 +221,7 @@ export function PlanDetail({
           value={formatMoney(summary.total)}
           hint={t("h.sessionsChairTime", {
               sessions: fmt.number(summary.sessions),
-              duration: formatDuration(totalChairTime),
+              duration: fmt.duration(totalChairTime),
             })}
         />
         <Stat
@@ -295,7 +303,7 @@ export function PlanDetail({
                         <>
                           {" · "}
                           <span className="tabular-nums">
-                            {formatDuration(service.durationMin)}
+                            {fmt.duration(service.durationMin)}
                           </span>
                         </>
                       )}
@@ -427,8 +435,7 @@ export function PlanDetail({
               </li>
             </ul>
             <p className="mt-3 border-t border-line pt-3 text-[0.6875rem] leading-4 text-ink-faint">
-              Estimates from the service catalogue. Insurance contributions and
-              agreed discounts are applied at invoicing.
+              {t("plans.estimatesNote")}
             </p>
           </Panel>
 
@@ -491,8 +498,7 @@ export function PlanDetail({
       </Panel>
 
       <p className="text-[0.75rem] text-ink-muted">
-        Scheduling and completion are held in this browser session only — a
-        reload restores the sample plan.
+        {t("plans.sessionOnlyNote")}
       </p>
 
       <ScheduleStepDialog

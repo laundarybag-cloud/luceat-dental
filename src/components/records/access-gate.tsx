@@ -38,8 +38,7 @@ export function AccessGate({
         })}
       </p>
       <p className="mx-auto mt-4 max-w-sm text-[0.75rem] text-ink-faint">
-        Ask a clinic owner to change your role, or switch role below — this
-        build has no sign-in yet, so the switcher stands in for one.
+        {t("records.askOwnerToChangeRole")}
       </p>
       <div className="mt-4 flex justify-center">
         <RoleSwitcher />

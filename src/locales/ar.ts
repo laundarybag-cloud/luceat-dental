@@ -1359,4 +1359,300 @@ export const ar: Record<MessageKey, string> = {
   "kb.nothingBlocked": "لا شيء محجوب",
   "kb.servedExplainer": "يُقدَّم {live} من {total} مقالًا. وكل ما عداها — المسودات والمقالات قيد المراجعة والمحتوى المؤرشف والمقالات السريرية التي لم يعتمدها طبيب — محجوب.",
   "kb.withheldForSignOff": "{count} مقالًا منشورًا محجوب لعدم وجود اعتماد سريري.",
+
+  /* accessible names for filter controls */
+  "aria.filterByStatus": "تصفية حسب الحالة",
+  "aria.filterByClinician": "تصفية حسب الطبيب",
+  "aria.filterByService": "تصفية حسب الخدمة",
+  "aria.filterByTopic": "تصفية حسب الموضوع",
+  "aria.filterByBranch": "تصفية حسب الفرع",
+  "aria.filterByCategory": "تصفية حسب التصنيف",
+  "aria.filterByPrimaryClinician": "تصفية حسب الطبيب المعالج",
+  "aria.filterByRole": "تصفية حسب الدور",
+  "aria.filterRecords": "تصفية السجلات",
+  "aria.filterHistory": "تصفية سجل النشاط",
+  "aria.paymentMethod": "طريقة الدفع",
+  "aria.dateRange": "النطاق الزمني",
+  "aria.dismiss": "إخفاء",
+
+  /* booking validation — shown when a slot is refused */
+  "v.chairTaken": "{patient} محجوز بالفعل من {from} إلى {to}",
+  "v.clinicClosedOn": "العيادة مغلقة أيام {day}.",
+  "v.clinicOpensAt": "العيادة تفتح الساعة {time} في هذا اليوم.",
+  "v.pastClosing": "هذا الموعد يتجاوز وقت الإغلاق الساعة {time}.",
+  "v.doctorDoesNotWork": "{doctor} لا يعمل أيام {day}.",
+  "v.doctorWorksHours": "{doctor} يعمل من {from} إلى {to} في هذا اليوم.",
+  "v.doctorBreak": "هذا الموعد يقع في استراحة {doctor} (من {from} إلى {to}).",
+  "v.doctorOnLeave": "{doctor} في إجازة ولا يستقبل حجوزات.",
+  "v.doctorInactive": "{doctor} غير نشط ولا يستقبل حجوزات.",
+
+  /* fallbacks */
+  "common.thisClinician": "هذا الطبيب",
+
+  /* service option hints in the booking form */
+  "svc.notProvidedBy": "{doctor} لا يقدم هذه الخدمة",
+
+  /* dialog titles and primary actions */
+  "common.saveChanges": "حفظ التعديلات",
+  "form.editNamed": "تعديل {name}",
+  "v.enterName": "اكتب اسم الشخص.",
+  "users.sendInvitation": "إرسال الدعوة",
+  "users.suspendNamed": "إيقاف حساب {name}؟",
+  "users.restoreNamed": "إعادة تفعيل حساب {name}؟",
+  "users.suspendAccount": "إيقاف الحساب",
+  "users.restoreAccount": "إعادة تفعيل الحساب",
+  "doctors.createClinician": "إضافة الطبيب",
+  "appt.updated": "تم تحديث الموعد",
+  "appt.booked": "تم حجز الموعد",
+  "appt.editTitle": "تعديل الموعد",
+  "appt.newTitle": "موعد جديد",
+  "appt.book": "احجز الموعد",
+  "appt.endsAfter": "ينتهي بعد {duration}",
+  "svc.createService": "إضافة الخدمة",
+  "svc.shownToPatients": "يظهر للمريض بمبلغ {price}",
+  "svc.excludingInsurance": "بدون احتساب مساهمة التأمين.",
+  "svc.deleteNamed": "حذف {name}؟",
+
+  /* clinician not bookable */
+  "v.notTakingBookings": "{doctor} لا يستقبل حجوزات.",
+
+  /* short labels and empty states */
+  "appt.notWorkingToday": "لا يعمل اليوم",
+  "ai.actionTaken": "تم اتخاذ إجراء",
+  "doctors.staffId": "رقم الموظف",
+  "kb.unknownAuthor": "كاتب غير معروف",
+  "kb.neverCited": "لم يُستشهد به",
+  "kb.awaitingSignOff": "في انتظار الاعتماد السريري. محفوظ في الجلسة فقط.",
+  "pt.allInvoicesSettled": "كل الفواتير مسددة.",
+  "pt.noAllergies": "لا توجد حساسية معروفة.",
+  "pt.noConditions": "لا توجد أمراض مزمنة مسجلة.",
+  "pt.noMedications": "لا توجد أدوية منتظمة.",
+  "pt.notYetScheduled": "لم يُحدَّد له موعد بعد",
+  "pt.noPrescriptions": "لم تُصدر أي روشتة.",
+  "method.visa": "فيزا",
+  "method.mastercard": "ماستركارد",
+  "method.bankTransfer": "تحويل بنكي",
+  "method.cash": "نقدًا",
+  "method.insurance": "تأمين",
+  "reports.newPatients": "مرضى جدد",
+  "users.everyoneEnrolled": "الجميع مفعّل",
+  "placeholder.waitingRoomAlt": "منطقة الانتظار في عيادة Luceat Dental",
+
+  /* explanatory notes — patients, users and permissions */
+  "pt.notesPermanent": "الملاحظات جزء من السجل السريري ولا يمكن حذفها بعد حفظها.",
+  "users.matrixDrivesApp": "هذه المفاتيح تتحكم في التطبيق فعليًا. إلغاء أي صلاحية هنا يسري فورًا — افتح السجلات الطبية بهذا الدور وسترى الشاشة تغيّرت.",
+  "users.matrixEditedWarning": "الجدول مختلف عن الإعدادات الافتراضية. التغييرات محفوظة في جلسة المتصفح فقط وتضيع عند إعادة التحميل.",
+  "users.editInMatrixTab": "عدّلها من تبويب جدول الصلاحيات. التعديل هناك يسري على كل من يحمل هذا الدور.",
+  "users.suspendClinicianNote": "هذا الحساب يخص طبيبًا. إيقافه لا يلغي مواعيده؛ غيّر حالته من موديول الأطباء لمنع الحجوزات الجديدة.",
+
+  /* explanatory notes — records, chart and audit */
+  "users.matrixNotProtection": "هذا الجدول يتحكم فيما تعرضه الواجهة فقط. ولا يصبح حاجزًا أمنيًا إلا عندما يتحقق الخادم من الصلاحيات نفسها مع كل طلب — فاعتبره حتى ذلك الحين إعدادًا لا حماية.",
+  "users.sampleHistoryNote": "سجل النشاط هنا للتوضيح فقط. القيود الحقيقية تُكتب على الخادم ولا يمكن تعديلها أو حذفها من هذه الشاشة.",
+  "pt.sampleRecordNote": "سجل سريري تجريبي محفوظ في جلسة المتصفح. لا شيء يُخزَّن أو يُرسَل، ولا يُعد أي إدخال هنا تشخيصًا.",
+  "chart.pickAnyTooth": "اختر أي سن في الفك لعرض تاريخه وتسجيل ملاحظة.",
+  "records.accessLogged": "كل اطلاع على سجل سريري يُسجَّل. هذا السجل للتوضيح فقط؛ القيود الحقيقية تُكتب على الخادم.",
+
+  /* explanatory notes — payments */
+  "pay.sessionOnlyNote": "المدفوعات والمستردات المسجلة هنا محفوظة في جلسة المتصفح فقط — لا تتحرك أي أموال ولا يُخزَّن شيء.",
+  "pay.everyLineTraces": "كل بند في كل فاتورة يرجع إلى موعد مكتمل أو جلسة علاج — افتح الفاتورة لترى مصدر كل مبلغ.",
+  "pay.overpaymentCreditNote": "الزيادة في السداد تُسجَّل كإشعار دائن، لا كدفعة.",
+  "pay.nothingToRefund": "لم يُحصَّل أي مبلغ على هذه الفاتورة، فلا يوجد ما يُرد.",
+  "pay.figuresNotSeparateLedger": "الفواتير تُنشأ من التقويم وخطط العلاج بأسعار الكتالوج — والأرقام أعلاه ليست دفترًا منفصلًا، فتغيير أي سعر في الخدمات يحرّكها أيضًا.",
+
+  /* explanatory notes — reports, plans and catalogue */
+  "reports.countsEveryBooking": "يحسب كل حجز تم في الفترة عند ساعة بدايته، أيًا كانت نتيجته.",
+  "reports.revenueNotCommission": "الإيراد هو قيمة الفواتير الصادرة مقابل علاج كل طبيب في هذه الفترة، وليس نسبة عمولة.",
+  "reports.assistantIgnoresRange": "أرقام المساعد تشمل كل المحادثات المسجلة ولا تتأثر بالنطاق الزمني أعلاه.",
+  "reports.computedNote": "كل رقم محسوب من دفتر المواعيد والفواتير وخطط العلاج ومحادثات المساعد في هذه النسخة — ولا يحتفظ أي تقرير بنسخة خاصة من الأرقام. وتصدير CSV مُنفَّذ فعلًا: ينزّل البيانات المعروضة أعلاه.",
+  "plans.estimatesNote": "تقديرات مأخوذة من كتالوج الخدمات. مساهمة التأمين والخصومات المتفق عليها تُطبَّق عند إصدار الفاتورة.",
+  "plans.valuesFromCatalogue": "قيمة الخطة هي مجموع أسعار الكتالوج لكل خدمة مرتّبة فيها، فأي تغيير في أسعار الخدمات ينعكس هنا.",
+  "svc.assignmentsFromDoctors": "تعيينات الأطباء تُقرأ من سجلات الأطباء، فلا يمكن أن يختلف الكتالوج مع الجدول حول من يقدم ماذا.",
+
+  /* explanatory notes — assistant and knowledge centre */
+  "ai.unansweredExplainer": "لم يغطها أي محتوى منشور، فأفصح المساعد عن ذلك وحوّلها إلى العيادة بدل أن يخمّن. كل سؤال منها مقال ينتظر الكتابة — انشره ليقدر المساعد على الإجابة في المرة القادمة.",
+  "ai.limitsExplainer": "هذه الحدود هي ما يجعل وضع المساعد أمام المرضى آمنًا. أربعة منها لا يمكن إيقافها إطلاقًا — فالمساعد الذي يمكن ضبطه ليعطي تشخيصًا ليس مساعدًا آمنًا، مهما صيغ هذا الضبط.",
+  "ai.ruleChangesNote": "تغييرات القواعد محفوظة في جلسة المتصفح فقط. أما القواعد الأربع المقفلة فمطبَّقة داخل المساعد نفسه، لا في هذه الشاشة وحدها.",
+  "ai.citedArticles": "المساعد يجيب فقط من المقالات المنشورة والمعتمدة. وقد استشهد بـ{count} مقالًا مختلفًا عبر هذه المحادثات.",
+  "kb.ownWordsNote": "المساعد يجيب بأسلوبه الخاص ويستشهد بهذا المقال؛ ولا يقرأ النص حرفيًا.",
+  "kb.clinicalWithheldNote": "المحتوى السريري بلا اعتماد من طبيب يُحجب عن المساعد حتى بعد نشره.",
+  "kb.workflowSessionNote": "تغييرات سير العمل محفوظة في جلسة المتصفح فقط. والتصنيفات السريرية تستلزم اعتماد طبيب للمحتوى — فالدور الذي لا يملك هذه الصلاحية يمكنه إرساله للمراجعة لا اعتماده.",
+
+  /* explanatory notes — the appointment book */
+  "appt.filterForTimeline": "معروض كل الأطباء الستة. صفِّ على طبيب واحد لعرض الأسبوع ساعة بساعة.",
+  "appt.moveToAnotherTime": "النقل إلى وقت آخر يوم {date}",
+  "appt.onlyFreeSlots": "تُعرض فقط الأوقات التي يكون فيها كرسي {doctor} متاحًا لمدة {duration}.",
+  "appt.dayFullyBooked": "هذا اليوم محجوز بالكامل لهذا الطبيب. عدّل الموعد لاختيار تاريخ أو طبيب آخر.",
+
+  /* deleting a service */
+  "svc.bookedCountOne": "{count} موعد في الدفتر الحالي يستخدم هذه الخدمة.",
+  "svc.bookedCountMany": "{count} مواعيد في الدفتر الحالي تستخدم هذه الخدمة.",
+  "svc.deleteWouldOrphan": "حذفها سيترك تلك المواعيد بلا علاج. والأفضل تعطيلها بدل الحذف — فتبقى على السجلات السابقة لكن لا يمكن حجزها.",
+  "svc.deleteAffectsNothing": "لا توجد مواعيد مرتبطة بهذه الخدمة، فحذفها لا يؤثر على أي شيء آخر.",
+
+  /* invoice status and ageing buckets */
+  "inv.paid": "مسددة",
+  "inv.partPaid": "مسددة جزئيًا",
+  "inv.outstanding": "غير مسددة",
+  "inv.overdue": "متأخرة",
+  "inv.refunded": "مستردة",
+  "age.notYetDue": "لم تستحق بعد",
+  "age.1to30": "1–30 يومًا",
+  "age.31to60": "31–60 يومًا",
+  "age.60plus": "أكثر من 60 يومًا",
+  "pay.invoiceCountOne": "{count} فاتورة",
+  "pay.invoiceCountMany": "{count} فواتير",
+
+  /* article byline */
+  "kb.byAuthor": "بقلم {author}",
+
+  /* inline sentences with values — book, assistant and records */
+  "appt.noGapLeft": "لا توجد فترة فارغة بطول {duration} في يوم هذا الطبيب. جرّب تاريخًا آخر أو خدمة أقصر أو طبيبًا مختلفًا.",
+  "appt.nextFreeThatDay": "أقرب الأوقات المتاحة في هذا اليوم:",
+  "appt.sessionOnlyNote": "التغييرات محفوظة في جلسة المتصفح فقط — لا يوجد خادم متصل بعد، فإعادة التحميل تُرجِع الدفتر التجريبي.",
+  "appt.closedOnDay": "مغلق أيام {day}",
+  "ai.askedTimesLast": "سُئل {count} مرة · آخر مرة {date} ·",
+  "ai.outOfFiveFrom": "من 5، بناءً على {count} تقييمًا",
+  "ai.appliedTimes": "طُبِّقت {count} مرة خلال آخر 30 يومًا",
+  "ai.safetyRuleApplied": "قاعدة أمان مطبَّقة: {rule}",
+  "chart.lastRecorded": "آخر تسجيل {date}",
+  "pt.lifetimeBilled": "إجمالي ما فُوتر",
+  "records.drawnFrom": "مأخوذة من: {sources}",
+  "records.recordedByOn": "سجّلها {clinician} في",
+  "records.aClinician": "أحد الأطباء",
+  "records.lastVisitDate": "آخر زيارة {date}",
+  "placeholder.notBuiltYet": "{module} · لم يُبنَ بعد",
+
+  /* explanatory notes — clinicians, chart, records and refunds */
+  "doctors.rotaEnforced": "دفتر المواعيد يلتزم بهذا الجدول: أي حجز خارج هذه الساعات أو في يوم إجازة أو أثناء الاستراحة يُرفَض.",
+  "doctors.onlyTheseServices": "هذه الخدمات وحدها يمكن حجزها مع {doctor}. وبقية الخدمات يعرضها نموذج الحجز على أطباء آخرين.",
+  "kb.citedTimes": "استُشهد به {count} مرة خلال آخر 30 يومًا.",
+  "chart.fdiNotation": "ترقيم FDI ثنائي الخانة (ISO 3950)، بالعرض من جهة الطبيب.",
+  "patients.sampleRecordsNote": "معروضة سجلات تجريبية محفوظة في جلسة المتصفح — لا تُخزَّن أي بيانات مرضى ولا تُرسَل.",
+  "pay.refundExplainer": "إجمالي الفاتورة {total} يبقى على السجل السريري. والاسترداد يخصم {amount} من الإيراد المحصَّل ويضع الفاتورة كمستردة.",
+  "pay.discountsTotal": "{amount} مُنحت كخصومات متفق عليها ومساهمات تأمين عبر كل الفواتير.",
+  "records.askOwnerToChangeRole": "اطلب من مالك العيادة تغيير دورك، أو بدّل الدور من الأسفل — هذه النسخة بلا تسجيل دخول بعد، فالمبدّل ينوب عنه.",
+  "records.assistantFlaggedNothing": "لم يرصد المساعد أي شيء من محادثات هذا المريض.",
+  "ai.roleCannotSeeIdentity": "دورك يسمح بقراءة المحادثة دون هوية المريض أو سجله.",
+  "ai.inUnansweredQueue": "لم يغطِّ هذا السؤال أي محتوى منشور — وهو في قائمة غير المُجاب عنها بانتظار كتابة مقال.",
+
+  /* plans, records and accounts — remaining sentences */
+  "ai.someNoLongerServed": "{count} منها لم يعد مُقدَّمًا — فإجابات سابقة استخدمت محتوى يحجبه مركز المعرفة الآن.",
+  "plans.doctorDoesNotProvide": "{doctor} لا يقدم {services}. هذه الجلسات ستحتاج طبيبًا آخر عند حجزها.",
+  "plans.noBookableServices": "لا توجد خدمات قابلة للحجز معيَّنة لـ{doctor}.",
+  "plans.chairTimeAcross": "{duration} على الكرسي عبر {count} جلسة",
+  "plans.sessionsCompleted": "اكتملت {done} من {total} جلسة",
+  "plans.sessionOnlyNote": "الجدولة والإكمال محفوظة في جلسة المتصفح فقط — وإعادة التحميل تُرجِع الخطة التجريبية.",
+  "plans.serviceWithdrawnNote": "ملاحظة: {service} مسحوبة من الكتالوج.",
+  "plans.freeSlotsOn": "أوقات متاحة بطول {duration} يوم {date}",
+  "plans.thatDay": "هذا اليوم",
+  "plans.noFreeSlotThatLong": "لا يوجد وقت متاح بهذا الطول لـ{doctor} في هذا اليوم. جرّب تاريخًا أو طبيبًا آخر.",
+  "plans.sessionInvoicesAt": "تُفوتر هذه الجلسة بمبلغ",
+  "plans.cataloguePrice": "(سعر الكتالوج {price})",
+  "records.observationsNote": "هذا ما قاله {patient} لمساعد المرضى. وهو غير موثَّق، ولا يحمل أي وزن سريري، ولا يُعد جزءًا من السجل. والتشخيص لا يسجّله إلا طبيب فحص المريض بنفسه.",
+  "records.countsLine": "{diagnoses} تشخيصًا · {findings} ملاحظة على الخريطة · {documents} مستندًا",
+  "users.clinicalEntriesStay": "تبقى إدخالاته السريرية في السجل — فالملاحظات والتشخيصات وملاحظات الخريطة لا تُحذف عند إيقاف أي حساب.",
+  "users.willSignInAgain": "سيتمكن {name} من تسجيل الدخول مجددًا بدور {role}.",
+  "users.auditScope": "تسجيلات الدخول وتغييرات الأدوار والصلاحيات، وكل مرة فُتح فيها سجل سريري. محفوظة لمدة سبع سنوات.",
+  "gender.female": "أنثى",
+  "gender.male": "ذكر",
+
+  /* toast messages — confirmations after an action */
+  "toast.apptSavedDetail": "{patient} · {time} مع {doctor}. محفوظ في هذه الجلسة فقط — لا يوجد خادم متصل.",
+  "toast.statusChanged": "{patient} — {status}",
+  "toast.slotFreeAgain": "أصبح موعد {patient} الساعة {time} متاحًا من جديد.",
+  "toast.movedTo": "نُقل إلى الساعة {time}",
+  "toast.amountReceived": "تم استلام {amount}",
+  "toast.paymentRecordedDetail": "{invoice} · {method}. مسجَّل في هذه الجلسة فقط — لم يُحصَّل أي مبلغ ولم يُخزَّن شيء.",
+  "toast.articlePrefilled": "مُهيَّأ تحت تصنيف {category}. المقالات تُكتب على الخادم، فلم يُنشأ شيء.",
+  "toast.ruleToggled": "{rule} {state}",
+  "toast.enabled": "مُفعَّلة",
+  "toast.disabled": "مُعطَّلة",
+  "toast.toothMarked": "تم تعليم السن {fdi} كـ{condition}",
+  "toast.allergyTitle": "حساسية — {substance}",
+  "toast.exported": "تم تصدير {name}",
+  "toast.stepCompleted": "تم تعليم {step} كمكتملة",
+  "toast.stepCompletedDetail": "أصبح {amount} قابلًا للفوترة. في الجلسة فقط — لم تُصدر أي فاتورة.",
+  "toast.stepBooked": "تم حجز {step}",
+  "toast.stepBookedDetail": "{patient} · {time} يوم {date} مع {doctor}. محفوظ في هذه الجلسة فقط — لا يوجد خادم متصل.",
+  "toast.permissionGranted": "مُنح {role} صلاحية ”{permission}“",
+  "toast.permissionRevoked": "لم يعد {role} يملك صلاحية ”{permission}“",
+  "toast.permissionDetail": "طُبِّقت على هذه الجلسة فورًا — {count} حساب يحمل هذا الدور. غير محفوظة؛ وإعادة التحميل تُرجِع الإعدادات الافتراضية.",
+
+  /* dental chart conditions and quadrants */
+  "tooth.healthy": "سليم",
+  "tooth.healthyDesc": "لا توجد ملاحظات مسجلة.",
+  "tooth.caries": "تسوّس",
+  "tooth.cariesDesc": "تسوّس نشط — يحتاج علاجًا.",
+  "tooth.filled": "محشو",
+  "tooth.filledDesc": "مُرمَّم بحشو.",
+  "tooth.crown": "تاج",
+  "tooth.crownDesc": "تاج أو حشو تعويضي مركّب.",
+  "tooth.rootCanal": "علاج عصب",
+  "tooth.rootCanalDesc": "عولج عصبه.",
+  "tooth.implant": "زرعة",
+  "tooth.implantDesc": "زرعة تيتانيوم مع تاج.",
+  "tooth.missing": "مفقود",
+  "tooth.missingDesc": "مخلوع أو غائب خلقيًا.",
+  "tooth.planned": "علاج مخطط",
+  "tooth.plannedShort": "مخطط",
+  "tooth.plannedDesc": "مجدول ضمن خطة علاج نشطة.",
+  "quadrant.upperRight": "العلوي الأيمن",
+  "quadrant.upperLeft": "العلوي الأيسر",
+  "quadrant.lowerRight": "السفلي الأيمن",
+  "quadrant.lowerLeft": "السفلي الأيسر",
+
+  /* tooth names, FDI positions */
+  "tooth.centralIncisor": "القاطع المركزي",
+  "tooth.lateralIncisor": "القاطع الجانبي",
+  "tooth.canine": "الناب",
+  "tooth.firstPremolar": "الضاحك الأول",
+  "tooth.secondPremolar": "الضاحك الثاني",
+  "tooth.firstMolar": "الرحى الأولى",
+  "tooth.secondMolar": "الرحى الثانية",
+  "tooth.thirdMolar": "ضرس العقل",
+  "tooth.generic": "سن",
+  "chart.toothAria": "السن {fdi}، {name}، {condition}",
+
+  /* permission matrix tooltips */
+  "users.grantTooltip": "منح ”{permission}“ لـ{role}",
+  "users.removeTooltip": "سحب ”{permission}“ من {role}",
+  "users.permissionForRole": "{permission} لدور {role}",
+
+  /* prescriptions */
+  "pt.issuedByOn": "صدرت في {date} بواسطة {doctor}",
+
+  /* empty report panels and chips */
+  "reports.noneInPeriod": "لا توجد {what} في هذه الفترة",
+  "reports.whatInvoices": "فواتير",
+  "reports.whatInvoicedTreatment": "علاجات مفوترة",
+  "reports.whatAppointments": "مواعيد",
+  "reports.whatRegistrations": "تسجيلات",
+  "ai.bookingMadeTooltip": "تم حجز موعد خلال هذه المحادثة",
+
+  /* reconciliation and remaining balances */
+  "pay.willRemainOutstanding": "سيبقى {amount} غير مسدد.",
+  "pay.reconAllBilled": "كل موعد مكتمل وكل جلسة علاج يظهر في بند فاتورة واحد بالضبط. لا شيء بلا فوترة.",
+  "pay.reconMissingOne": "{count} بند مكتمل غير موجود على أي فاتورة.",
+  "pay.reconMissingMany": "{count} بنود مكتملة غير موجودة على أي فاتورة.",
+  "plans.bookedWithAt": "حُجز مع {doctor} الساعة {time}.",
+
+  /* conversation speakers and message timing */
+  "ai.speakerAssistant": "مساعد Luceat",
+  "ai.speakerStaff": "فريق العيادة",
+  "ai.speakerPatient": "المريض",
+  "notifications.dateAtTime": "{date} الساعة {time}",
+
+  /* patient profile header */
+  "pt.genderAge": "{gender}، {age}",
+  "pt.headerLine": "آخر زيارة {date} · الطبيب المسؤول {doctor} · {alerts} تنبيه سريري",
+  "pt.headerLineOneAlert": "آخر زيارة {date} · الطبيب المسؤول {doctor} · {alerts} تنبيه سريري",
+  "pt.amountOutstanding": "{amount} غير مسدد",
+  "pt.invoicesOutstandingOne": "{count} فاتورة غير مسددة",
+  "pt.invoicesOutstandingMany": "{count} فواتير غير مسددة",
+
+  /* tooth detail heading */
+  "chart.toothNumber": "السن {fdi}",
+
+  /* empty slot in the day grid */
+  "appt.bookWithAt": "احجز مع {doctor} الساعة {time}",
 };

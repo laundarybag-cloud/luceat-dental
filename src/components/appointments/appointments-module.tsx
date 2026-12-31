@@ -180,7 +180,7 @@ function Toolbar({
             <Select
               value={doctorId}
               onValueChange={setDoctorId}
-              ariaLabel="Filter by clinician"
+              ariaLabel={t("aria.filterByClinician")}
               options={[
                 { value: "all", label: t("appt.allClinicians") },
                 ...doctors.map((d) => ({
@@ -193,7 +193,7 @@ function Toolbar({
             <Select
               value={serviceId}
               onValueChange={setServiceId}
-              ariaLabel="Filter by service"
+              ariaLabel={t("aria.filterByService")}
               options={[
                 { value: "all", label: t("appt.allServices") },
                 ...services.map((s) => ({ value: s.id, label: s.name })),
@@ -265,6 +265,7 @@ function Summary({ list }: { list: Appointment[] }) {
 }
 
 function Module() {
+  const { t } = useI18n();
   const { appointments } = useAppointments();
 
   const [view, setView] = React.useState<View>("day");
@@ -356,8 +357,7 @@ function Module() {
       {view === "week" && doctorId === "all" && (
         <p className="flex items-center gap-2 rounded-field border border-line bg-surface px-3 py-2 text-[0.75rem] text-ink-muted">
           <CalendarDays className="size-3.5 shrink-0 text-forest-500" />
-          Showing all six clinicians. Filter to one clinician for the
-          hour-by-hour week timeline.
+          {t("appt.filterForTimeline")}
         </p>
       )}
 
@@ -395,8 +395,7 @@ function Module() {
 
       <p className="flex items-center gap-2 text-[0.75rem] text-ink-muted">
         <CalendarDays className="size-3.5" />
-        Changes are held in this browser session only — no backend is connected
-        yet, so a reload restores the sample book.
+        {t("appt.sessionOnlyNote")}
       </p>
 
       <AppointmentDrawer

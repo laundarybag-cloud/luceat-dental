@@ -280,7 +280,7 @@ export function RecordsIndex() {
               <Select
                 value={filter}
                 onValueChange={setFilter}
-                ariaLabel="Filter records"
+                ariaLabel={t("aria.filterRecords")}
                 options={[
                   { value: "all", label: t("records.all") },
                   { value: "active", label: t("records.hasDiagnosis") },
