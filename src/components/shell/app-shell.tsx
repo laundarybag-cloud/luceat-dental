@@ -19,6 +19,7 @@ import { NotificationProvider } from "@/components/notifications/notification-co
 import { PatientsProvider } from "@/components/patients/store";
 import { CliniciansProvider } from "@/components/patients/clinicians";
 import { AdminStoresProvider } from "./admin-stores";
+import { BillingProvider } from "@/components/payments/store";
 
 /**
  * Decides whether to show the clinic at all.
@@ -92,6 +93,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
       <PatientsProvider>
         <CliniciansProvider>
       <AdminStoresProvider>
+        <BillingProvider>
       <Sidebar
         collapsed={collapsed}
         onToggleCollapsed={toggleCollapsed}
@@ -113,6 +115,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+        </BillingProvider>
       </AdminStoresProvider>
         </CliniciansProvider>
       </PatientsProvider>

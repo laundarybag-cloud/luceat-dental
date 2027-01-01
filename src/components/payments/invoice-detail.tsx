@@ -35,12 +35,23 @@ import { Panel } from "@/components/patients/profile-tabs";
 import { fmtDate } from "@/components/patients/patients-register";
 import { RecordPaymentDialog, RefundDialog } from "./record-payment";
 import { useI18n } from "@/components/i18n/locale-context";
+import { useBilling } from "@/components/payments/store";
 
 export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { can } = useRole();
-  const [invoice, setInvoice] = React.useState(initial);
+  const [localInvoice, setInvoice] = React.useState(initial);
+  const { invoices, live, takePayment } = useBilling();
+  /*
+    The invoice as the store last read it, so a payment taken here is
+    reflected from the database rather than from a guess made in this
+    component. The local copy remains for the demo, where there is
+    nothing to read back from.
+  */
+  const invoice = live
+    ? (invoices.find((i) => i.id === initial.id) ?? initial)
+    : localInvoice;
   const [paying, setPaying] = React.useState(false);
   const [refunding, setRefunding] = React.useState(false);
 
@@ -52,26 +63,65 @@ export function InvoiceDetail({ invoice: initial }: { invoice: Invoice }) {
   const paid = paidOf(invoice);
   const balance = invoice.refund ? 0 : balanceOf(invoice);
 
-  const addPayment = (amount: number, method: PaymentMethod, date: string) =>
+  /**
+   * Takes the payment.
+   *
+   * Live, this inserts a row and the invoice's status is set from what
+   * the database then says is owed. Before, it pushed a payment into
+   * local state and invented a reference -- `TXN-` and four random
+   * digits -- which is a transaction number somebody's bank statement
+   * would have to match and no bank ever issued. Nothing is invented
+   * here: a reference is what the clinic types, or nothing.
+   */
+  const addPayment = async (
+    amount: number,
+    method: PaymentMethod,
+    date: string
+  ) => {
+    if (live) {
+      const result = await takePayment({
+        invoiceId: invoice.id,
+        patientId: invoice.patientId,
+        amount,
+        method,
+        receivedOn: date,
+      });
+      if (!result.ok)
+        toast({ tone: "warning", title: t("pay.couldNotTake") });
+      return result;
+    }
     setInvoice((inv) => ({
       ...inv,
       payments: [
         ...inv.payments,
-        {
-          id: `pay-new-${Date.now()}`,
-          amount,
-          method,
-          date,
-          reference: `TXN-${Math.floor(90000 + Math.random() * 9000)}`,
-        },
+        { id: `pay-new-${Date.now()}`, amount, method, date, reference: "" },
       ],
     }));
+    return { ok: true } as const;
+  };
 
-  const applyRefund = (amount: number, reason: string) =>
+  const applyRefund = async (amount: number, reason: string) => {
+    if (live) {
+      const result = await takePayment({
+        invoiceId: invoice.id,
+        patientId: invoice.patientId,
+        amount,
+        method: "other",
+        isRefund: true,
+        // The database refuses a refund with no reason, so the screen's
+        // own required field is the one that reaches it.
+        note: reason,
+      });
+      if (!result.ok)
+        toast({ tone: "warning", title: t("pay.couldNotRefund") });
+      return result;
+    }
     setInvoice((inv) => ({
       ...inv,
       refund: { amount, reason, date: new Date().toISOString().slice(0, 10) },
     }));
+    return { ok: true } as const;
+  };
 
   return (
     <div className="space-y-4">

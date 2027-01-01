@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
+import { useDentalChart } from "@/components/patients/use-chart";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -218,6 +220,15 @@ function AccessLogTab({ record }: { record: ClinicalRecord }) {
       </Panel>
     );
   }
+  if (!record.access.length) {
+    return (
+      <Panel title={t("records.whoOpened")}>
+        <p className="py-6 text-center text-small text-ink-muted">
+          {t("records.noAccessYet")}
+        </p>
+      </Panel>
+    );
+  }
   return (
     <Panel title={t("records.whoOpened")}>
       <ul className="divide-y divide-line">
@@ -250,17 +261,51 @@ function AccessLogTab({ record }: { record: ClinicalRecord }) {
 
 export function RecordWorkspace({
   patient,
-  record,
+  record: given,
   appointments,
 }: {
   patient: PatientRecord;
   record: ClinicalRecord;
   appointments: Appointment[];
 }) {
+  /*
+    Three parts of this screen have nothing behind them in a real
+    clinic's database, and each would have been filled from the sample
+    patient whose position this one happens to occupy.
+
+      * Diagnoses. There is no diagnoses table: the schema keeps free
+        clinical notes and per-tooth events, neither of which carries a
+        status of active, monitoring or resolved. A diagnosis printed
+        under a real patient's name is a clinical claim no clinician
+        made.
+      * The assistant's observations. Nothing has been asked and
+        nothing has answered.
+      * Who opened the record. `audit_log` exists -- 001 created it on
+        the first day precisely because it cannot be backfilled -- but
+        nothing writes to it yet. Listing three people who opened this
+        patient's file is the one fabrication here that would matter in
+        an argument about privacy.
+
+    So the record is emptied rather than borrowed, and the panels say
+    they are empty.
+  */
+  const live = dbConfigured;
+  const record: ClinicalRecord = live
+    ? {
+        patientId: given.patientId,
+        diagnoses: [],
+        suggestions: [],
+        access: [],
+        consentOutstanding: false,
+      }
+    : given;
   const { t, fmt } = useI18n();
   const { role, can } = useRole();
   const toast = useToast();
-  const [chart, setChart] = React.useState<ToothRecord[]>(patient.chart);
+  const { chart, onChange: onChartChange } = useDentalChart(
+    patient.id,
+    patient.chart
+  );
 
   const findings = chart.filter((t) => t.condition !== "healthy").length;
 
@@ -444,7 +489,7 @@ export function RecordWorkspace({
                     )}
                     <DentalChart
                       chart={chart}
-                      onChange={setChart}
+                      onChange={onChartChange}
                       readOnly={!can("records.chart.edit")}
                     />
                   </Panel>

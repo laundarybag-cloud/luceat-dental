@@ -6,7 +6,6 @@ import { Download, Search, SearchX, Wallet } from "lucide-react";
 import {
   INVOICE_STATUS_META,
   balanceOf,
-  invoices,
   paidOf,
   statusOf,
   totalOf,
@@ -14,6 +13,7 @@ import {
   type InvoiceStatus,
 } from "@/lib/mock/billing";
 import { useDoctorsStore } from "@/components/shell/admin-stores";
+import { useBilling } from "@/components/payments/store";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,11 +41,16 @@ function InvoiceList() {
   const [status, setStatus] = React.useState("all");
   const [doctor, setDoctor] = React.useState("all");
 
+  const { invoices, live } = useBilling();
+
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     return invoices.filter((inv) => {
       if (status !== "all" && statusOf(inv) !== status) return false;
-      if (doctor !== "all" && inv.doctorId !== doctor) return false;
+      // The database does not record which clinician billed the work,
+      // so every live invoice has an empty doctorId. Filtering on it
+      // would quietly return nothing for every choice but "all".
+      if (!live && doctor !== "all" && inv.doctorId !== doctor) return false;
       if (
         q &&
         !inv.patientName.toLowerCase().includes(q) &&
@@ -252,16 +257,24 @@ export function PaymentsModule() {
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { can } = useRole();
+  const { invoices, loading, error } = useBilling();
 
   return (
     <div className="space-y-4">
+      {error ? (
+        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[0.8rem] text-ink">
+          {t("pay.loadFailed")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {/* basis-full below sm: a long title squeezed beside two buttons
             wraps to three lines on a phone. */}
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
           <h1 className="text-title text-ink">{t("pay.heading")}</h1>
           <p className="text-[0.75rem] text-ink-muted">
-            {t("pay.subtitle", { count: fmt.number(invoices.length) })}
+            {loading
+              ? t("common.loading")
+              : t("pay.subtitle", { count: fmt.number(invoices.length) })}
           </p>
         </div>
         <Button
@@ -286,8 +299,9 @@ export function PaymentsModule() {
             toast({
               tone: "info",
               title: t("pay.invoicesFromTreatment"),
-              detail:
-                "A new invoice is raised by completing an appointment or a treatment-plan session, so the ledger always matches the clinical record.",
+              // This was an English sentence written into the component,
+              // which an Arabic-first clinic would have been shown as-is.
+              detail: t("pay.invoicesFromTreatmentBody"),
             })
           }
         >

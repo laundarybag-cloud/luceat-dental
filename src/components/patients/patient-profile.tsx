@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useDentalChart } from "@/components/patients/use-chart";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -62,7 +63,10 @@ export function PatientProfile({
 }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
-  const [chart, setChart] = React.useState<ToothRecord[]>(patient.chart);
+  const { chart, onChange: onChartChange } = useDentalChart(
+    patient.id,
+    patient.chart
+  );
   const clinician = useClinician();
   const doctor = clinician(patient.primaryDoctorId);
   const meta = PATIENT_STATUS_META[patient.status];
@@ -212,7 +216,7 @@ export function PatientProfile({
           </TabsContent>
           <TabsContent value="chart">
             <Panel title={t("patients.tab.chart")}>
-              <DentalChart chart={chart} onChange={setChart} />
+              <DentalChart chart={chart} onChange={onChartChange} />
             </Panel>
           </TabsContent>
           <TabsContent value="plans">

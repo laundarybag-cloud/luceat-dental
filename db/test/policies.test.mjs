@@ -32,6 +32,10 @@ await db.exec(read('../011_age_view_follows_the_table.sql'));
 // 012 lets the owner set up her own clinic. The cases near the end are
 // what prove it did not hand the same power to reception.
 await db.exec(read('../012_the_owner_can_run_the_clinic.sql'));
+// 013 lets the settings screen save the clinic's name and its hours.
+await db.exec(read('../013_the_clinic_can_change_its_own_hours.sql'));
+// 014 gives an invoice its number and its due date.
+await db.exec(read('../014_invoices_number_themselves.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
@@ -261,6 +265,72 @@ await canDo('owner', `DELETE FROM services WHERE id = ${SERVICE}`,
   'not even the owner can delete a treatment', false);
 await canDo('owner', `DELETE FROM staff WHERE role = 'dentist'`,
   'not even the owner can delete a clinician', false);
+
+// The settings screen: renaming the clinic and rewriting a day's hours.
+const clinicName = `SELECT name FROM branches LIMIT 1`;
+await changes('owner', `UPDATE branches SET name = 'عيادة جديدة'`,
+  clinicName, 'the owner can rename the clinic', true);
+await changes('reception', `UPDATE branches SET name = 'x'`,
+  clinicName, 'reception cannot rename the clinic', false);
+
+const sessionCount = `SELECT count(*) FROM opening_sessions`;
+await as('owner', `INSERT INTO opening_sessions (branch_id, weekday, opens_at, closes_at)
+  SELECT id, 3, '18:00', '22:00' FROM branches LIMIT 1`);
+await changes('reception', `DELETE FROM opening_sessions WHERE weekday = 3`,
+  sessionCount, 'reception cannot drop a shift', false);
+await changes('owner', `DELETE FROM opening_sessions WHERE weekday = 3`,
+  sessionCount, 'the owner can drop an evening shift', true);
+
+// A chair carries every appointment ever held in it.
+await canDo('owner', `DELETE FROM chairs WHERE true`,
+  'not even the owner can delete a chair', false);
+
+console.log('\n== invoices: the number and the due date ==');
+
+// Two invoices raised one after the other must not share a number. The
+// application used to be expected to invent it, which two receptionists
+// taking payment at once would have got wrong.
+const raise = `INSERT INTO invoices (patient_id, branch_id)
+  SELECT (SELECT id FROM patients LIMIT 1), (SELECT id FROM branches LIMIT 1)
+  RETURNING number, issued_on, due_on`;
+const one = await as('reception', raise);
+const two = await as('reception', raise);
+ok('an invoice numbers itself',
+   one.rows?.[0]?.number != null, one.error ?? one.rows?.[0]?.number);
+ok('two invoices cannot take the same number',
+   one.rows?.[0]?.number !== two.rows?.[0]?.number,
+   `${one.rows?.[0]?.number} vs ${two.rows?.[0]?.number}`);
+ok('the number carries the year',
+   /^INV-\d{4}-\d{5}$/.test(one.rows?.[0]?.number ?? ''),
+   one.rows?.[0]?.number);
+ok('an invoice is due the day it is issued unless told otherwise',
+   String(one.rows?.[0]?.due_on) === String(one.rows?.[0]?.issued_on));
+
+// Due before issued would make every ageing bucket meaningless. Read
+// the value back: an UPDATE that matches no row reports success, so
+// asserting on the error alone passes even when the target was missed.
+const raised = one.rows?.[0]?.number;
+const raisedDue = `SELECT due_on FROM invoices WHERE number = '` + raised + `'`;
+await changes('reception',
+  `UPDATE invoices SET due_on = issued_on - 1 WHERE number = '` + raised + `'`,
+  raisedDue, 'an invoice cannot fall due before it was issued', false);
+await changes('reception',
+  `UPDATE invoices SET due_on = issued_on + 30 WHERE number = '` + raised + `'`,
+  raisedDue, 'but it can be given terms', true);
+
+// A refund has to say why, the way a voided invoice does.
+await canDo('reception',
+  `INSERT INTO payments (patient_id, amount, method, is_refund)
+     SELECT id, -50, 'cash', true FROM patients LIMIT 1`,
+  'a refund cannot be taken without a reason', false);
+await canDo('reception',
+  `INSERT INTO payments (patient_id, amount, method, is_refund, note)
+     SELECT id, -50, 'cash', true, 'charged twice in error' FROM patients LIMIT 1`,
+  'but it can with one', true);
+
+// A dentist is not on the money.
+await canSee('dentist', `SELECT * FROM invoices`,
+  'a dentist cannot see invoices', false);
 
 console.log('\n== the anon key, which ships in the browser ==');
 await db.exec('RESET ROLE');

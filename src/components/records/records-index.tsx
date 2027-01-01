@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -77,7 +78,11 @@ export function RecordsIndex() {
   const rows = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     return sessionPatients.filter((p) => {
-      const rec = recordFor(p.id);
+      // Live, there is nothing to read: the database has no diagnoses,
+      // no assistant observations and no consent flag. Borrowing the
+      // sample record that happens to sit at this patient's id would
+      // flag a real patient with a stranger's diagnosis.
+      const rec = dbConfigured ? undefined : recordFor(p.id);
       if (filter === "allergies" && p.allergies.length === 0) return false;
       if (filter === "suggestions" && !rec?.suggestions.length) return false;
       if (filter === "consent" && !rec?.consentOutstanding) return false;
@@ -90,10 +95,9 @@ export function RecordsIndex() {
   }, [sessionPatients, query, filter]);
 
   const withAllergies = sessionPatients.filter((p) => p.allergies.length).length;
-  const pendingSuggestions = clinicalRecords.filter(
-    (r) => r.suggestions.length
-  ).length;
-  const consent = clinicalRecords.filter((r) => r.consentOutstanding).length;
+  const records = dbConfigured ? [] : clinicalRecords;
+  const pendingSuggestions = records.filter((r) => r.suggestions.length).length;
+  const consent = records.filter((r) => r.consentOutstanding).length;
 
   const columns: Column<Row>[] = [
     {
@@ -116,7 +120,11 @@ export function RecordsIndex() {
       id: "flags",
       header: t("col.clinicalFlags"),
       cell: (p) => {
-        const rec = recordFor(p.id);
+        // Live, there is nothing to read: the database has no diagnoses,
+      // no assistant observations and no consent flag. Borrowing the
+      // sample record that happens to sit at this patient's id would
+      // flag a real patient with a stranger's diagnosis.
+      const rec = dbConfigured ? undefined : recordFor(p.id);
         const flags: React.ReactNode[] = [];
         if (p.allergies.length)
           flags.push(
@@ -133,7 +141,11 @@ export function RecordsIndex() {
               key="med"
               tone="info"
               icon={<Pill />}
-              label={`${p.medications.length} current medication(s)`}
+              // An English sentence built in the component, shown as-is
+              // to an Arabic-reading clinic.
+              label={t("records.medicationCount", {
+                count: fmt.number(p.medications.length),
+              })}
             />
           );
         if (rec?.diagnoses.some((d) => d.status === "active"))

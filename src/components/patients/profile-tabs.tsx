@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useClinicalNotes } from "@/components/patients/use-chart";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -769,6 +770,32 @@ export function NotesTab({ patient }: { patient: PatientRecord }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
   const [draft, setDraft] = React.useState("");
+  const { notes, save, saving, error, live } = useClinicalNotes(
+    patient.id,
+    patient.notes
+  );
+
+  const store = async () => {
+    if (!draft.trim() || saving) return;
+    if (!live) {
+      toast({
+        tone: "info",
+        title: t("patients.noteNotSaved"),
+        detail: t("patients.noteNotSavedBody"),
+      });
+      setDraft("");
+      return;
+    }
+    const result = await save(draft);
+    if (!result.ok) {
+      // The draft is left in the box. A note a clinician has just
+      // written is not something to clear because a write failed.
+      toast({ tone: "warning", title: t("patients.noteNotStored") });
+      return;
+    }
+    toast({ tone: "success", title: t("patients.noteStored") });
+    setDraft("");
+  };
 
   return (
     <div className="space-y-4">
@@ -785,25 +812,30 @@ export function NotesTab({ patient }: { patient: PatientRecord }) {
           <Button
             variant="primary"
             size="sm"
-            disabled={!draft.trim()}
-            onClick={() => {
-              toast({
-                tone: "info",
-                title: t("patients.noteNotSaved"),
-                detail: t("patients.noteNotSavedBody"),
-              });
-              setDraft("");
-            }}
+            disabled={!draft.trim() || saving}
+            onClick={() => void store()}
           >
             {t("patients.saveNote")}
           </Button>
         </div>
       </Panel>
 
-      <Panel title={t("patients.previousNotesCount", { count: fmt.number(patient.notes.length) })}>
+      <Panel title={t("patients.previousNotesCount", { count: fmt.number(notes.length) })}>
+        {error ? (
+          <p className="mb-3 rounded-field border border-warning/40 bg-warning/10 px-3 py-2 text-[0.75rem] text-ink">
+            {t("patients.notesLoadFailed")}
+          </p>
+        ) : null}
         <ul className="space-y-3">
-          {patient.notes.map((n) => {
-            const d = doctorById(n.doctorId);
+          {notes.map((n) => {
+            /*
+              The author comes from the note's own staff row when the
+              note was read from the database. `doctorById` is the
+              fixture directory, and looking a real author up in it
+              would find nobody -- or worse, somebody.
+            */
+            const d = live ? undefined : doctorById(n.doctorId ?? "");
+            const author = live ? n.author : d?.name;
             return (
               <li
                 key={n.id}
@@ -812,7 +844,7 @@ export function NotesTab({ patient }: { patient: PatientRecord }) {
                 <div className="flex items-center gap-2">
                   {d && <Avatar src={d.avatar} name={d.name} size="xs" />}
                   <p className="text-[0.75rem] font-medium text-ink">
-                    {d?.name}
+                    {author}
                   </p>
                   <span className="ms-auto text-[0.6875rem] tabular-nums text-ink-faint">
                     {fmtDate(n.at)}

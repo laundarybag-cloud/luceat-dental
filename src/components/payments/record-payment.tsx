@@ -18,11 +18,11 @@ import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/components/i18n/locale-context";
 
 const METHODS: PaymentMethod[] = [
-  "Visa",
-  "Mastercard",
-  "Bank transfer",
-  "Cash",
-  "Insurance",
+  "card",
+  "card",
+  "bank_transfer",
+  "cash",
+  "insurance",
 ];
 
 /**
@@ -39,24 +39,35 @@ export function RecordPaymentDialog({
 }: {
   invoice: Invoice | null;
   onOpenChange: (open: boolean) => void;
-  onRecorded: (amount: number, method: PaymentMethod, date: string) => void;
+  /**
+   * Reports whether the payment was actually taken. It used to return
+   * nothing, so this dialog announced "amount received" and closed
+   * whatever the database had said -- and against a read-only table it
+   * would have told the clinic money was banked that never was.
+   */
+  onRecorded: (
+    amount: number,
+    method: PaymentMethod,
+    date: string
+  ) => Promise<{ ok: boolean }>;
 }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
   const balance = invoice ? balanceOf(invoice) : 0;
   const [amount, setAmount] = React.useState("");
-  const [method, setMethod] = React.useState<PaymentMethod>("Visa");
+  const [method, setMethod] = React.useState<PaymentMethod>("card");
   const [date, setDate] = React.useState(TODAY);
   const [touched, setTouched] = React.useState(false);
 
   React.useEffect(() => {
     if (!invoice) return;
     setAmount(String(balanceOf(invoice)));
-    setMethod("Visa");
+    setMethod("card");
     setDate(TODAY);
     setTouched(false);
   }, [invoice]);
 
+  const [taking, setTaking] = React.useState(false);
   const value = Number(amount);
   const invalid =
     amount.trim() === "" || Number.isNaN(value) || value <= 0;
@@ -65,6 +76,32 @@ export function RecordPaymentDialog({
   const remainingAfter = Math.max(0, balance - (invalid ? 0 : value));
 
   if (!invoice) return null;
+
+  /**
+   * Takes the payment and only then says so.
+   *
+   * The success toast and the close both wait for the result. A
+   * refusal leaves the dialog open with the amount still in it, so the
+   * clinic can see what happened and try again, rather than being told
+   * the money is in and finding the balance unchanged.
+   */
+  const take = async () => {
+    setTouched(true);
+    if (blocked || taking) return;
+    setTaking(true);
+    const result = await onRecorded(value, method, date);
+    setTaking(false);
+    if (!result.ok) return;
+    toast({
+      tone: "success",
+      title: t("toast.amountReceived", { amount: fmt.moneyPrecise(value) }),
+      detail: t("toast.paymentRecordedDetail", {
+        invoice: invoice?.number ?? "",
+        method: t(PAYMENT_METHOD_LABEL[method]),
+      }),
+    });
+    onOpenChange(false);
+  };
 
   return (
     <Dialog open={!!invoice} onOpenChange={onOpenChange}>
@@ -81,23 +118,8 @@ export function RecordPaymentDialog({
             </Button>
             <Button
               variant="primary"
-              disabled={blocked}
-              onClick={() => {
-                setTouched(true);
-                if (blocked) return;
-                onRecorded(value, method, date);
-                toast({
-                  tone: "success",
-                  title: t("toast.amountReceived", {
-                    amount: fmt.moneyPrecise(value),
-                  }),
-                  detail: t("toast.paymentRecordedDetail", {
-                    invoice: invoice.number,
-                    method: t(PAYMENT_METHOD_LABEL[method]),
-                  }),
-                });
-                onOpenChange(false);
-              }}
+              disabled={blocked || taking}
+              onClick={() => void take()}
             >
               <Wallet />
               {t("pay.recordPayment")}
@@ -204,11 +226,12 @@ export function RefundDialog({
 }: {
   invoice: Invoice | null;
   onOpenChange: (open: boolean) => void;
-  onRefunded: (amount: number, reason: string) => void;
+  onRefunded: (amount: number, reason: string) => Promise<{ ok: boolean }>;
 }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
   const [reason, setReason] = React.useState("");
+  const [giving, setGiving] = React.useState(false);
 
   React.useEffect(() => {
     if (invoice) setReason("");
@@ -216,6 +239,20 @@ export function RefundDialog({
 
   if (!invoice) return null;
   const paid = invoice.payments.reduce((s, p) => s + p.amount, 0);
+
+  const give = async () => {
+    if (!reason.trim() || paid <= 0 || giving) return;
+    setGiving(true);
+    const result = await onRefunded(paid, reason.trim());
+    setGiving(false);
+    if (!result.ok) return;
+    toast({
+      tone: "info",
+      title: t("pay.refundRecorded"),
+      detail: t("pay.refundBody"),
+    });
+    onOpenChange(false);
+  };
 
   return (
     <Dialog open={!!invoice} onOpenChange={onOpenChange}>
@@ -232,19 +269,11 @@ export function RefundDialog({
             </Button>
             <Button
               variant="danger"
-              disabled={!reason.trim() || paid <= 0}
-              onClick={() => {
-                onRefunded(paid, reason.trim());
-                toast({
-                  tone: "info",
-                  title: t("pay.refundRecorded"),
-                  detail: t("pay.refundBody"),
-                });
-                onOpenChange(false);
-              }}
+              disabled={!reason.trim() || paid <= 0 || giving}
+              onClick={() => void give()}
             >
               <Undo2 />
-              Refund {fmt.money(paid)}
+              {t("pay.refundAmount", { amount: fmt.money(paid) })}
             </Button>
           </>
         }

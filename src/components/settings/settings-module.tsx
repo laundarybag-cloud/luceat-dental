@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -304,7 +305,13 @@ export function SettingsModule() {
 {t("settings.subtitle")}
           </p>
         </div>
-        {edited && (
+        {/*
+          Restoring "the defaults" means the clinic the fixtures ship
+          with, which is nobody's clinic. Against a real database that
+          would replace this clinic's name, hours and chairs with a
+          sample one's and save the lot. The button is for the demo.
+        */}
+        {edited && !dbConfigured && (
           <Button
             variant="secondary"
             size="sm"

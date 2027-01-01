@@ -9,14 +9,35 @@ import type { MessageKey } from "./i18n";
  * midline out to 8 at the third molar.
  */
 
+/**
+ * The conditions a tooth can be recorded as.
+ *
+ * These are the `tooth_condition` enum's values, spelled the same way,
+ * plus `planned`. The chart used to carry eight of its own and the
+ * database twelve, which meant a recorded `bridge`, `veneer`, `sealant`
+ * or `fractured` had nowhere to go, and an `extracted` tooth would have
+ * had to be drawn as `missing` -- a tooth this clinic took out shown as
+ * one the patient never grew.
+ *
+ * `planned` is the exception and is not a recorded condition: nothing
+ * has happened to the tooth yet. It belongs to a treatment plan, and a
+ * chart drawn from the database will never show it until the plans are
+ * read alongside. It stays in the union because the demo uses it and
+ * because the distinction is worth keeping visible.
+ */
 export type ToothCondition =
   | "healthy"
   | "caries"
   | "filled"
   | "crown"
-  | "root_canal"
+  | "bridge"
   | "implant"
+  | "root_canal"
+  | "extracted"
   | "missing"
+  | "veneer"
+  | "sealant"
+  | "fractured"
   | "planned";
 
 export interface ToothRecord {
@@ -74,6 +95,41 @@ export const CONDITION_META: Record<
     chip: "bg-surface-sunken text-ink-soft",
     descriptionKey: "tooth.healthyDesc",
   },
+  bridge: {
+    labelKey: "tooth.bridge",
+    shortKey: "tooth.bridge",
+    swatch: "bg-accent/40 border-accent",
+    chip: "bg-accent/15 text-accent-strong",
+    descriptionKey: "tooth.bridgeDesc",
+  },
+  extracted: {
+    labelKey: "tooth.extracted",
+    shortKey: "tooth.extracted",
+    swatch: "bg-surface-sunken border-line-strong",
+    chip: "bg-surface-sunken text-ink-muted",
+    descriptionKey: "tooth.extractedDesc",
+  },
+  veneer: {
+    labelKey: "tooth.veneer",
+    shortKey: "tooth.veneer",
+    swatch: "bg-chart-4/50 border-chart-4",
+    chip: "bg-chart-4/15 text-ink-soft",
+    descriptionKey: "tooth.veneerDesc",
+  },
+  sealant: {
+    labelKey: "tooth.sealant",
+    shortKey: "tooth.sealant",
+    swatch: "bg-chart-2/40 border-chart-2",
+    chip: "bg-chart-2/15 text-ink-soft",
+    descriptionKey: "tooth.sealantDesc",
+  },
+  fractured: {
+    labelKey: "tooth.fractured",
+    shortKey: "tooth.fractured",
+    swatch: "bg-status-pending/70 border-status-pending",
+    chip: "bg-status-pending-bg text-status-pending",
+    descriptionKey: "tooth.fracturedDesc",
+  },
   caries: {
     labelKey: "tooth.caries",
     shortKey: "tooth.caries",
@@ -125,13 +181,23 @@ export const CONDITION_META: Record<
   },
 };
 
+/**
+ * The order conditions are offered and counted in, roughly from sound
+ * to gone. Every value appears: one left out here is one a clinician
+ * cannot pick in the chart, however well the database stores it.
+ */
 export const CONDITION_ORDER: ToothCondition[] = [
   "healthy",
+  "sealant",
   "caries",
+  "fractured",
   "filled",
-  "crown",
   "root_canal",
+  "veneer",
+  "crown",
+  "bridge",
   "implant",
   "planned",
+  "extracted",
   "missing",
 ];

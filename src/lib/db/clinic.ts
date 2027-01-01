@@ -7,7 +7,7 @@
  * already been told the slot was free.
  */
 import { db } from "./client";
-import { updateSettings } from "@/lib/settings";
+import { applySettings } from "@/lib/settings";
 
 export interface Branch {
   id: string;
@@ -161,7 +161,9 @@ export function applyClinicSettings(clinic: ClinicShape) {
     ];
   }
 
-  updateSettings({
+  // Applied, not updated: this IS the database's answer, and handing
+  // it to the persister would write it straight back.
+  applySettings({
     name: clinic.branch.name,
     hours,
     chairs: clinic.chairs.map((c) => c.name),

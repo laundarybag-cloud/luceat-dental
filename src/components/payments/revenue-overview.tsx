@@ -18,15 +18,16 @@ import { CheckCircle2, Info } from "lucide-react";
 import {
   ageingBuckets,
   PAYMENT_METHOD_LABEL,
-  collected,
-  discountsTotal,
-  invoicedTotal,
+  collectedOf,
+  discountsTotalOf,
+  invoicedTotalOf,
   methodMix,
   monthlyTotals,
-  outstanding,
+  outstandingOf,
   reconciliation,
-  refundedTotal,
+  refundedTotalOf,
 } from "@/lib/mock/billing";
+import { useBilling } from "@/components/payments/store";
 import { cn } from "@/lib/utils";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/primitives";
@@ -81,15 +82,33 @@ function MoneyTooltip({
 
 export function RevenueOverview() {
   const { t, fmt } = useI18n();
-  const months = monthlyTotals();
+  // The clinic's own invoices when there is a database, the fixtures
+  // otherwise. Every figure below is computed from this one list, so
+  // the headline and the table can no longer describe two clinics.
+  const { invoices, live } = useBilling();
+  const months = monthlyTotals(invoices);
   // The chart reads `name`, so give it the translated label rather than the
   // stored method value, which is always English.
-  const mix = methodMix().map((m) => ({
+  const mix = methodMix(invoices).map((m) => ({
     ...m,
     name: t(PAYMENT_METHOD_LABEL[m.method]),
   }));
-  const buckets = ageingBuckets();
-  const recon = reconciliation();
+  const buckets = ageingBuckets(invoices);
+  /*
+    Reconciliation asks whether every completed appointment and plan
+    session reached an invoice line. Answering it needs the clinic's
+    clinical activity, which this screen does not read -- the fixture
+    version walked the sample appointments. Against a real database it
+    would have compared real invoices with a sample clinic's diary and
+    announced the difference as missing income. The panel is hidden
+    rather than filled with a number nothing produced.
+  */
+  const recon = live ? null : reconciliation();
+  const collected = collectedOf(invoices);
+  const outstanding = outstandingOf(invoices);
+  const invoicedTotal = invoicedTotalOf(invoices);
+  const refundedTotal = refundedTotalOf(invoices);
+  const discountsTotal = discountsTotalOf(invoices);
   const mixTotal = mix.reduce((s, m) => s + m.amount, 0);
   const collectionRate = invoicedTotal
     ? (collected / invoicedTotal) * 100
@@ -118,7 +137,7 @@ export function RevenueOverview() {
           {
             label: t("plans.invoiced"),
             value: fmt.money(invoicedTotal),
-            hint: t("pay.raisedCount", { count: fmt.number(recon.invoices) }),
+            hint: t("pay.raisedCount", { count: fmt.number(invoices.length) }),
           },
           {
             label: t("pay.refunded"),
@@ -343,70 +362,72 @@ export function RevenueOverview() {
         </Card>
 
         {/* Reconciliation — the claim, proven */}
-        <Card>
+        {recon ? (
+          <Card>
           <CardHeader>
-            <CardTitle hint={t("pay.billingAgainstRecord")}>
-              {t("pay.reconciliation")}
-            </CardTitle>
-          </CardHeader>
-          <CardBody>
-            <ul className="space-y-2.5 text-small">
-              <li className="flex items-center justify-between">
-                <span className="text-ink-muted">{t("pay.completedAppointments")}</span>
-                <span className="font-semibold tabular-nums text-ink">
-                  {recon.appointments}
-                </span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="text-ink-muted">
-                  {t("pay.completedSessions")}
-                </span>
-                <span className="font-semibold tabular-nums text-ink">
-                  {recon.planSteps}
-                </span>
-              </li>
-              <li className="flex items-center justify-between border-t border-line pt-2.5">
-                <span className="text-ink-muted">{t("pay.invoiceLines")}</span>
-                <span className="font-semibold tabular-nums text-ink">
-                  {recon.lines}
-                </span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="text-ink-muted">{t("pay.acrossInvoices")}</span>
-                <span className="font-semibold tabular-nums text-ink">
-                  {recon.invoices}
-                </span>
-              </li>
-            </ul>
-
-            <div
-              className={cn(
-                "mt-3 flex items-start gap-2 rounded-field border px-3 py-2.5 text-[0.75rem] leading-[1.15rem]",
-                recon.missing === 0
-                  ? "border-status-completed/25 bg-status-completed-bg/60 text-status-completed"
-                  : "border-status-cancelled/25 bg-status-cancelled-bg/60 text-status-cancelled"
-              )}
-            >
-              {recon.missing === 0 ? (
-                <CheckCircle2 className="mt-px size-3.5 shrink-0" />
-              ) : (
-                <Info className="mt-px size-3.5 shrink-0" />
-              )}
-              {recon.missing === 0
-                ? t("pay.reconAllBilled")
-                : t(
-                    recon.missing === 1
-                      ? "pay.reconMissingOne"
-                      : "pay.reconMissingMany",
-                    { count: fmt.number(recon.missing) }
-                  )}
-            </div>
-
-            <p className="mt-3 text-[0.75rem] leading-[1.15rem] text-ink-faint">
-              {t("pay.figuresNotSeparateLedger")}
-            </p>
-          </CardBody>
-        </Card>
+              <CardTitle hint={t("pay.billingAgainstRecord")}>
+                {t("pay.reconciliation")}
+              </CardTitle>
+            </CardHeader>
+            <CardBody>
+              <ul className="space-y-2.5 text-small">
+                <li className="flex items-center justify-between">
+                  <span className="text-ink-muted">{t("pay.completedAppointments")}</span>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {recon.appointments}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span className="text-ink-muted">
+                    {t("pay.completedSessions")}
+                  </span>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {recon.planSteps}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between border-t border-line pt-2.5">
+                  <span className="text-ink-muted">{t("pay.invoiceLines")}</span>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {recon.lines}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span className="text-ink-muted">{t("pay.acrossInvoices")}</span>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {recon.invoices}
+                  </span>
+                </li>
+              </ul>
+    
+              <div
+                className={cn(
+                  "mt-3 flex items-start gap-2 rounded-field border px-3 py-2.5 text-[0.75rem] leading-[1.15rem]",
+                  recon.missing === 0
+                    ? "border-status-completed/25 bg-status-completed-bg/60 text-status-completed"
+                    : "border-status-cancelled/25 bg-status-cancelled-bg/60 text-status-cancelled"
+                )}
+              >
+                {recon.missing === 0 ? (
+                  <CheckCircle2 className="mt-px size-3.5 shrink-0" />
+                ) : (
+                  <Info className="mt-px size-3.5 shrink-0" />
+                )}
+                {recon.missing === 0
+                  ? t("pay.reconAllBilled")
+                  : t(
+                      recon.missing === 1
+                        ? "pay.reconMissingOne"
+                        : "pay.reconMissingMany",
+                      { count: fmt.number(recon.missing) }
+                    )}
+              </div>
+    
+              <p className="mt-3 text-[0.75rem] leading-[1.15rem] text-ink-faint">
+                {t("pay.figuresNotSeparateLedger")}
+              </p>
+            </CardBody>
+          </Card>
+        ) : null}
       </div>
     </div>
   );

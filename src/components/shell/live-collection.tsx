@@ -13,7 +13,17 @@ import {
   type CatalogueService as CatalogueServiceRow,
   type ServiceDraft,
 } from "@/lib/db/services";
-import { applyClinicSettings, loadClinic } from "@/lib/db/clinic";
+import {
+  applyClinicSettings,
+  loadClinic,
+  type ClinicShape,
+} from "@/lib/db/clinic";
+import {
+  saveChairs,
+  saveClinicName,
+  saveDayHours,
+} from "@/lib/db/clinic-write";
+import { setSettingsPersister } from "@/lib/settings";
 import type { DoctorProfile } from "@/lib/mock/doctors";
 import type { CatalogueEntry } from "@/lib/mock/catalogue";
 import type { Collection, MutationResult } from "./session-collection";
@@ -61,6 +71,14 @@ export function useLiveCollection(): LiveStores {
    * and leaves the rest of the row as it was.
    */
   const rawServices = React.useRef<Map<string, CatalogueServiceRow>>(new Map());
+  /**
+   * The clinic as the database gave it.
+   *
+   * Saving a settings change needs the branch id and the chairs' own
+   * ids, neither of which survives the trip through the settings store:
+   * it holds a clinic name and a list of chair names and nothing else.
+   */
+  const clinicRef = React.useRef<ClinicShape | null>(null);
   const [loading, setLoading] = React.useState(dbConfigured);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -77,7 +95,10 @@ export function useLiveCollection(): LiveStores {
     // used to load them for itself and leave the settings page, the
     // catalogue's prices and every other module on the shipped
     // defaults.
-    if (clinic.ok) applyClinicSettings(clinic.clinic);
+    if (clinic.ok) {
+      clinicRef.current = clinic.clinic;
+      applyClinicSettings(clinic.clinic);
+    }
 
     if (!staff.ok) {
       setError(staff.error);
@@ -152,6 +173,61 @@ export function useLiveCollection(): LiveStores {
 
   React.useEffect(() => {
     void reload();
+  }, [reload]);
+
+  /**
+   * Sends settings edits to the database.
+   *
+   * Without this the settings screen accepted a change, showed it
+   * applied, and lost it on the next reload -- because the read came
+   * back from a database that had never heard about it. A screen that
+   * takes an edit and quietly drops it is worse than one that refuses,
+   * and this build had shipped exactly that for as long as the settings
+   * were read from the clinic.
+   */
+  React.useEffect(() => {
+    if (!dbConfigured) return;
+
+    const report = (result: { ok: boolean; error?: string }) => {
+      if (!result.ok) setError(result.error ?? "the change was not saved");
+    };
+
+    setSettingsPersister({
+      settings: (patch) => {
+        const clinic = clinicRef.current;
+        if (!clinic) return;
+        if (patch.name !== undefined) {
+          void saveClinicName(clinic.branch.id, patch.name).then(report);
+        }
+        if (patch.chairs !== undefined) {
+          void saveChairs(clinic.branch.id, clinic.chairs, patch.chairs).then(
+            (r) => {
+              report(r);
+              // The chairs' own ids change when one is added, and the
+              // next save matches by position against this list. Read
+              // again rather than guess what the database made.
+              if (r.ok) void reload();
+            }
+          );
+        }
+        // `hours` arriving through a whole-settings update is the same
+        // edit as `setDayHours`, one day at a time.
+        if (patch.hours !== undefined) {
+          for (const [day, sessions] of Object.entries(patch.hours)) {
+            void saveDayHours(clinic.branch.id, Number(day), sessions).then(
+              report
+            );
+          }
+        }
+      },
+      dayHours: (day, hours) => {
+        const clinic = clinicRef.current;
+        if (!clinic) return;
+        void saveDayHours(clinic.branch.id, day, hours).then(report);
+      },
+    });
+
+    return () => setSettingsPersister(null);
   }, [reload]);
 
   const saveDoctor = React.useCallback(

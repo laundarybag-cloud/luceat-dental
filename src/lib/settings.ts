@@ -152,14 +152,53 @@ export function subscribeSettings(listener: () => void) {
   };
 }
 
-export function updateSettings(patch: Partial<ClinicSettings>) {
+/**
+ * Where a settings change is sent to be kept.
+ *
+ * Registered by the application when there is a database, left unset
+ * otherwise. It lives here rather than in the settings screen because
+ * the screen is not the only thing that changes settings, and a screen
+ * that saved while another path did not would be a worse bug than
+ * neither saving.
+ *
+ * It is deliberately fire-and-forget from the store's point of view:
+ * the screen's state changes either way, and the persister is the one
+ * that reports a refusal. A settings store that awaited the network
+ * would make every switch on the page wait for Cairo.
+ */
+type Persister = {
+  settings: (patch: Partial<ClinicSettings>) => void;
+  dayHours: (day: number, hours: DaySessions) => void;
+};
+let persister: Persister | null = null;
+
+export function setSettingsPersister(next: Persister | null) {
+  persister = next;
+}
+
+/**
+ * Applies a change without sending it anywhere.
+ *
+ * This is how a clinic read *out* of the database is put into the
+ * store. Going through `updateSettings` would hand it straight back to
+ * the persister and write the database's own answer back to it on every
+ * load -- harmless on a good day, and on a bad one a half-read clinic
+ * overwriting a whole one.
+ */
+export function applySettings(patch: Partial<ClinicSettings>) {
   current = { ...current, ...patch, hours: { ...current.hours, ...patch.hours } };
   listeners.forEach((l) => l());
+}
+
+export function updateSettings(patch: Partial<ClinicSettings>) {
+  applySettings(patch);
+  persister?.settings(patch);
 }
 
 export function setDayHours(day: number, hours: DaySessions) {
   current = { ...current, hours: { ...current.hours, [day]: hours } };
   listeners.forEach((l) => l());
+  persister?.dayHours(day, hours);
 }
 
 export function resetSettings() {

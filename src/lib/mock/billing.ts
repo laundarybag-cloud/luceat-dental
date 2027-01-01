@@ -21,12 +21,22 @@ export type InvoiceStatus =
   | "overdue"
   | "refunded";
 
+/**
+ * The clinic's payment methods, spelled as the database spells them.
+ *
+ * These used to be "card" and "card", which the `payment_method`
+ * enum has no room for: it records `card`. Mapping one onto the other
+ * would have put a card brand on a receipt that never recorded one.
+ * The brand is not something the clinic captures, so the vocabulary is
+ * the database's and the screens translate it for reading.
+ */
 export type PaymentMethod =
-  | "Visa"
-  | "Mastercard"
-  | "Bank transfer"
-  | "Cash"
-  | "Insurance";
+  | "cash"
+  | "card"
+  | "bank_transfer"
+  | "wallet"
+  | "insurance"
+  | "other";
 
 /**
  * The union members are the stored values, so they stay English — a record
@@ -34,11 +44,12 @@ export type PaymentMethod =
  * goes through this map.
  */
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, MessageKey> = {
-  Visa: "method.visa",
-  Mastercard: "method.mastercard",
-  "Bank transfer": "method.bankTransfer",
-  Cash: "method.cash",
-  Insurance: "method.insurance",
+  cash: "method.cash",
+  card: "method.card",
+  bank_transfer: "method.bankTransfer",
+  wallet: "method.wallet",
+  insurance: "method.insurance",
+  other: "method.other",
 };
 
 export interface InvoiceLine {
@@ -100,11 +111,11 @@ function rng(seed: number) {
 }
 
 const METHODS: PaymentMethod[] = [
-  "Visa",
-  "Mastercard",
-  "Bank transfer",
-  "Cash",
-  "Insurance",
+  "card",
+  "card",
+  "bank_transfer",
+  "cash",
+  "insurance",
 ];
 
 /* ------------------------------------------------------------- totals -- */
@@ -333,23 +344,26 @@ export const patientLifetimeBilled = (patientId: string) =>
 
 /* ------------------------------------------------------------ analytics */
 
-export const collected = invoices.reduce(
-  (sum, i) => sum + paidOf(i) - (i.refund?.amount ?? 0),
-  0
-);
-export const outstanding = invoices.reduce(
-  (sum, i) => (i.refund ? sum : sum + balanceOf(i)),
-  0
-);
-export const invoicedTotal = invoices.reduce((sum, i) => sum + totalOf(i), 0);
-export const refundedTotal = invoices.reduce(
-  (sum, i) => sum + (i.refund?.amount ?? 0),
-  0
-);
-export const discountsTotal = invoices.reduce(
-  (sum, i) => sum + (i.discount?.amount ?? 0),
-  0
-);
+/**
+ * The analytics below take the invoices they are to summarise.
+ *
+ * They used to close over the fixture list, which made them constants
+ * computed once at import. That was invisible and wrong the moment the
+ * clinic had a database: the revenue screen imported `collected` and
+ * printed a sample clinic's takings above a table of the real one's
+ * invoices. Passing the list in means the same arithmetic serves both,
+ * and a caller cannot accidentally get the fixtures.
+ */
+export const collectedOf = (list: Invoice[]) =>
+  list.reduce((sum, i) => sum + paidOf(i) - (i.refund?.amount ?? 0), 0);
+export const outstandingOf = (list: Invoice[]) =>
+  list.reduce((sum, i) => (i.refund ? sum : sum + balanceOf(i)), 0);
+export const invoicedTotalOf = (list: Invoice[]) =>
+  list.reduce((sum, i) => sum + totalOf(i), 0);
+export const refundedTotalOf = (list: Invoice[]) =>
+  list.reduce((sum, i) => sum + (i.refund?.amount ?? 0), 0);
+export const discountsTotalOf = (list: Invoice[]) =>
+  list.reduce((sum, i) => sum + (i.discount?.amount ?? 0), 0);
 
 /**
  * Stable identity for an ageing bucket. The UI picks its colour from this,
@@ -358,7 +372,7 @@ export const discountsTotal = invoices.reduce(
 export type AgeingBucketId = "notYetDue" | "1to30" | "31to60" | "60plus";
 
 /** Outstanding balances bucketed by how long they have been owed. */
-export function ageingBuckets() {
+export function ageingBuckets(list: Invoice[]) {
   const buckets: {
     id: AgeingBucketId;
     labelKey: MessageKey;
@@ -372,7 +386,7 @@ export function ageingBuckets() {
     { id: "31to60", labelKey: "age.31to60", min: 31, max: 60, amount: 0, count: 0 },
     { id: "60plus", labelKey: "age.60plus", min: 61, max: 9999, amount: 0, count: 0 },
   ];
-  for (const inv of invoices) {
+  for (const inv of list) {
     if (inv.refund) continue;
     const balance = balanceOf(inv);
     if (balance <= 0) continue;
@@ -389,22 +403,32 @@ export function ageingBuckets() {
 }
 
 /** Collected amount by payment method. */
-export function methodMix() {
+export function methodMix(list: Invoice[]) {
   const map = new Map<PaymentMethod, number>();
-  for (const inv of invoices) {
+  for (const inv of list) {
     for (const p of inv.payments) {
       map.set(p.method, (map.get(p.method) ?? 0) + p.amount);
     }
   }
-  return METHODS.map((m) => ({ method: m, amount: map.get(m) ?? 0 })).filter(
-    (m) => m.amount > 0
-  );
+  // Every method the clinic can record, not only the ones the fixture
+  // used: a clinic taking wallet payments would have seen them dropped.
+  const all: PaymentMethod[] = [
+    "cash",
+    "card",
+    "bank_transfer",
+    "wallet",
+    "insurance",
+    "other",
+  ];
+  return all
+    .map((m) => ({ method: m, amount: map.get(m) ?? 0 }))
+    .filter((m) => m.amount > 0);
 }
 
 /** Invoiced and collected by month, oldest first. */
-export function monthlyTotals() {
+export function monthlyTotals(list: Invoice[]) {
   const map = new Map<string, { invoiced: number; collected: number }>();
-  for (const inv of invoices) {
+  for (const inv of list) {
     const key = inv.issued.slice(0, 7);
     if (!map.has(key)) map.set(key, { invoiced: 0, collected: 0 });
     map.get(key)!.invoiced += totalOf(inv);
