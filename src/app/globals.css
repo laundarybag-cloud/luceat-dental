@@ -96,7 +96,7 @@
 
   /* ---- Type ------------------------------------------------------------- */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: var(--font-cairo), var(--font-inter), sans-serif;
+  --font-arabic: var(--font-arabic-face), var(--font-inter), sans-serif;
 
   --text-display: 1.75rem;
   --text-display--line-height: 2.125rem;
@@ -133,6 +133,63 @@
   --text-metric--line-height: 1.875rem;
   --text-metric--letter-spacing: -0.03em;
   --text-metric--font-weight: 650;
+
+  /* ---- The phone's own type scale --------------------------------------
+     The scale above is the clinic suite's, and it is right there: a
+     dense desktop tool where a hundred rows share one screen, so its
+     largest heading is 28px and most of it sits at 14.
+
+     Carried onto a phone that scale collapses. A 28px heading over 14px
+     body on a 390px screen is two sizes pretending to be five, and the
+     result is the flat, switched-off look -- every screen opening on a
+     small grey line with no first thing for the eye to land on.
+
+     So the patient app gets its own steps. They are deliberately far
+     apart: a figure is not slightly bigger than a heading, it is twice
+     it. The body sits at 15px rather than 14 because this is read at
+     arm's length, and the labels keep their width so a caption under a
+     large number still reads as a caption.                              */
+
+  --text-pa-figure: 2.75rem;
+  --text-pa-figure--line-height: 1;
+  --text-pa-figure--letter-spacing: -0.04em;
+  --text-pa-figure--font-weight: 600;
+
+  --text-pa-hero: 2.125rem;
+  --text-pa-hero--line-height: 2.5rem;
+  --text-pa-hero--letter-spacing: -0.03em;
+  --text-pa-hero--font-weight: 600;
+
+  --text-pa-display: 1.75rem;
+  --text-pa-display--line-height: 2.25rem;
+  --text-pa-display--letter-spacing: -0.028em;
+  --text-pa-display--font-weight: 600;
+
+  --text-pa-title: 1.3125rem;
+  --text-pa-title--line-height: 1.75rem;
+  --text-pa-title--letter-spacing: -0.022em;
+  --text-pa-title--font-weight: 600;
+
+  --text-pa-section: 1.0625rem;
+  --text-pa-section--line-height: 1.5rem;
+  --text-pa-section--letter-spacing: -0.015em;
+  --text-pa-section--font-weight: 600;
+
+  --text-pa-card: 0.9375rem;
+  --text-pa-card--line-height: 1.375rem;
+  --text-pa-card--letter-spacing: -0.01em;
+  --text-pa-card--font-weight: 600;
+
+  --text-pa-body: 0.9375rem;
+  --text-pa-body--line-height: 1.5rem;
+
+  --text-pa-small: 0.8125rem;
+  --text-pa-small--line-height: 1.25rem;
+
+  --text-pa-label: 0.6875rem;
+  --text-pa-label--line-height: 1rem;
+  --text-pa-label--letter-spacing: 0.08em;
+  --text-pa-label--font-weight: 600;
 
   /* ---- Radius ----------------------------------------------------------- */
   --radius-field: 0.5rem;
@@ -172,11 +229,21 @@
 
   --animate-fade-up: fade-up 0.35s var(--ease-out-soft) both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-sweep: sweep 1.4s ease-in-out infinite;
 }
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
+}
+/* A band of light crossing the placeholder, rather than the whole box
+   dimming. Dimming reads as something switching off; a sweep reads as
+   something on its way. Both directions are covered because the inline
+   axis flips in Arabic -- a sweep that always ran left to right would
+   travel backwards against the text on most of this app's screens. */
+@keyframes sweep {
+  from { background-position: 180% 0; }
+  to   { background-position: -80% 0; }
 }
 @keyframes shimmer {
   0%, 100% { opacity: 1; }
@@ -245,6 +312,14 @@
     :is(main, [role="dialog"])
     :is(p, h1, h2, h3, h4, li, dt, dd, label, figcaption) {
     unicode-bidi: plaintext;
+  }
+/* Letter-spacing is a Latin device. Arabic letters join, and pushing
+     them apart severs the connecting strokes -- a tracked-out Arabic
+     label does not look airy, it looks misspelt. Every token in the
+     scale that carries tracking is therefore neutralised under an
+     Arabic document, which is most of this app's life. */
+  html[lang="ar"] :is(.text-pa-label, .text-label, .tracking-widest, .tracking-wider, .tracking-wide) {
+    letter-spacing: normal;
   }
   ::selection {
     background: var(--color-forest-100);

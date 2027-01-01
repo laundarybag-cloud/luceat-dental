@@ -17,7 +17,7 @@ import { motion } from "motion/react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { usePatientAuth } from "./auth-context";
 import { useClinic } from "./clinic-provider";
-import { Tile, SectionHeading, Skeleton, StatusPill, Tap } from "./ui";
+import { Tile, SectionHeading, Skeleton, StatusPill, Tap, Figure, TINTS } from "./ui";
 import {
   loadMyAppointments, loadMyInvoices,
   type MyAppointment, type MyInvoice,
@@ -79,7 +79,7 @@ export function PatientHome() {
 
   return (
     <motion.div
-      className="space-y-7"
+      className="space-y-8"
       initial="hidden"
       animate="shown"
       variants={{ shown: { transition: { staggerChildren: 0.07 } } }}
@@ -87,38 +87,53 @@ export function PatientHome() {
       {/*
         The greeting and the next visit are one block, not two. They are
         the same thought -- hello, here is where you stand -- and when
-        they were separate cards the screen opened on a bare line of
-        text over an empty white box, which is the part that felt like
-        a form rather than an app.
+        they were separate cards the screen opened on a bare line of text
+        over an empty white box, which is the part that felt like a form
+        rather than an app.
       */}
       <Rise>
-        <section className="overflow-hidden rounded-sheet bg-gradient-to-br from-forest-800 via-forest-700 to-forest-600 p-5 shadow-lift">
-          <p className="text-small text-forest-200">{clinicName}</p>
-          <h1 className="mt-1 text-display text-white">
-            {t("pa.home.greeting", { name: firstName })}
-          </h1>
+        <section className="relative overflow-hidden rounded-sheet bg-forest-800 p-5 shadow-[0_4px_12px_rgba(18,60,53,0.12),0_24px_48px_-20px_rgba(18,60,53,0.45)]">
+          {/*
+            Light falling across the panel from the top corner, drawn
+            rather than photographed. A flat block of green at this size
+            is a painted wall; one that is a shade lighter where the
+            light lands has a surface.
+          */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -top-24 end-[-15%] size-72 rounded-pill bg-forest-500/35 blur-3xl"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -bottom-20 start-[-20%] size-64 rounded-pill bg-forest-900/50 blur-3xl"
+          />
 
-          <div className="mt-5">
-            <p className="text-label uppercase text-forest-200">{t("pa.home.next")}</p>
-            {appointments === null ? (
-              <Skeleton className="mt-2 h-24 w-full rounded-tile bg-forest-600/40" />
-            ) : next ? (
-              <NextAppointment appointment={next} />
-            ) : (
-              /* Still the honest line -- the clinic has nothing booked.
-                 It is only dressed for the panel it now sits in. */
-              <div className="mt-2 rounded-tile border border-dashed border-forest-400/60 bg-forest-900/25 p-4 text-center">
-                <p className="text-card text-white">{t("pa.home.none")}</p>
-                <p className="mx-auto mt-1 max-w-[34ch] text-small text-forest-200">
-                  {t("pa.home.noneBody")}
-                </p>
-                <Link href="/my/book" className="mt-4 inline-block w-full max-w-[16rem]">
-                  <Tap size="md" className="w-full bg-white text-forest-800 hover:bg-forest-50">
-                    {t("pa.home.bookNow")}
-                  </Tap>
-                </Link>
-              </div>
-            )}
+          <div className="relative">
+            <p className="text-pa-label uppercase text-forest-200">{clinicName}</p>
+            <h1 className="mt-2 text-pa-hero text-white">
+              {t("pa.home.greeting", { name: firstName })}
+            </h1>
+
+            <div className="mt-6">
+              <p className="mb-2 text-pa-label uppercase text-forest-200">{t("pa.home.next")}</p>
+              {appointments === null ? (
+                <Skeleton className="h-32 w-full rounded-[1.25rem] bg-forest-700" />
+              ) : next ? (
+                <NextAppointment appointment={next} />
+              ) : (
+                /* Still the honest line -- the clinic has nothing
+                   booked. It is only dressed for the panel it sits in. */
+                <div className="rounded-[1.25rem] bg-forest-900/40 p-5 text-center ring-1 ring-inset ring-forest-400/30">
+                  <p className="text-pa-section text-white">{t("pa.home.none")}</p>
+                  <p className="mx-auto mt-1.5 max-w-[32ch] text-pa-small leading-relaxed text-forest-200">
+                    {t("pa.home.noneBody")}
+                  </p>
+                  <Link href="/my/book" className="mt-5 inline-block w-full max-w-[17rem]">
+                    <Tap variant="onDark">{t("pa.home.bookNow")}</Tap>
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </section>
       </Rise>
@@ -136,23 +151,23 @@ export function PatientHome() {
         <section>
           <SectionHeading>{t("pa.home.outstanding")}</SectionHeading>
           {invoices === null ? (
-            <Skeleton className="h-20 w-full rounded-tile" />
+            <Skeleton className="h-28 w-full rounded-[1.25rem]" />
           ) : (
-            <Tile className="flex items-center justify-between shadow-lift">
-              <span className="text-metric text-ink">
-                {/* Rounded to the piastre and never below nought: an
-                    overpayment is the clinic's business to refund, not a
-                    negative number printed at a patient. */}
+            <Tile className="flex items-end justify-between gap-4 p-5">
+              {/* Rounded to the piastre and never below nought: an
+                  overpayment is the clinic's business to refund, not a
+                  negative number printed at a patient. */}
+              <Figure label={t("pa.home.outstanding")}>
                 {fmt.moneyPrecise(Math.max(0, outstanding))}
-              </span>
+              </Figure>
               {outstanding <= 0 ? (
-                <span className="rounded-pill bg-forest-50 px-3 py-1 text-small font-medium text-forest-700">
+                <span className="rounded-pill bg-forest-50 px-3.5 py-1.5 text-pa-small font-semibold text-forest-700">
                   {t("pa.home.settled")}
                 </span>
               ) : (
                 <Link
                   href="/my/invoices"
-                  className="inline-flex items-center gap-1 rounded-pill bg-forest-800 px-4 py-2 text-small font-semibold text-white transition-transform active:scale-95"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-forest-800 px-4 py-2.5 text-pa-small font-semibold text-white shadow-[0_8px_20px_-8px_rgba(18,60,53,0.45)] transition-transform active:scale-95"
                 >
                   {t("pa.common.seeAll")}
                   <ArrowLeft className="size-4 rtl:rotate-180" />
@@ -171,8 +186,8 @@ function Rise({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 12 },
-        shown: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
+        hidden: { opacity: 0, y: 14 },
+        shown: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
       }}
     >
       {children}
@@ -195,14 +210,14 @@ function NextAppointment({ appointment }: { appointment: MyAppointment }) {
     card is placed around it.
   */
   return (
-    <div className="mt-2 rounded-tile bg-white p-4 shadow-lift">
+    <div className="rounded-[1.25rem] bg-white p-4 shadow-[0_8px_24px_-8px_rgba(8,32,28,0.4)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-card text-ink">
+          <p className="truncate text-pa-card text-ink">
             {appointment.serviceName ?? t("pa.nav.appointments")}
           </p>
           {appointment.dentistName ? (
-            <p className="mt-0.5 truncate text-small text-ink-muted">
+            <p className="mt-0.5 truncate text-pa-small text-ink-muted">
               {t("pa.appts.with", { name: appointment.dentistName })}
             </p>
           ) : null}
@@ -213,21 +228,21 @@ function NextAppointment({ appointment }: { appointment: MyAppointment }) {
         />
       </div>
 
-      <div className="mt-4 flex items-end gap-3 border-t border-line pt-3">
-        <span className="text-[2rem] font-semibold leading-none tracking-tight text-forest-800 tabular-nums">
+      <div className="mt-4 flex items-end gap-3 border-t border-line pt-4">
+        <span className="text-pa-figure tabular-nums text-forest-800" data-metric>
           {fmt.time(appointment.startsAt)}
         </span>
-        <span className="pb-0.5 text-small text-ink-muted">
+        <span className="pb-1 text-pa-small text-ink-muted">
           {fmt.longDate(appointment.startsAt)}
         </span>
-        <span className="ms-auto rounded-pill bg-forest-50 px-2.5 py-1 text-small font-semibold text-forest-700">
+        <span className="ms-auto shrink-0 rounded-pill bg-forest-50 px-3 py-1.5 text-pa-small font-semibold text-forest-700">
           {when}
         </span>
       </div>
 
       <Link
         href="/my/appointments"
-        className="mt-3 inline-flex items-center gap-1 text-small font-semibold text-forest-700"
+        className="mt-3 inline-flex items-center gap-1.5 text-pa-small font-semibold text-forest-700"
       >
         {t("pa.common.seeAll")}
         <ArrowLeft className="size-3.5 rtl:rotate-180" />
@@ -240,38 +255,30 @@ function NextAppointment({ appointment }: { appointment: MyAppointment }) {
  * One of the four places a patient goes from the home screen.
  *
  * Each gets a tint of its own, taken from the palette the clinic
- * already has -- its green, the mauve of her scarf, the gold of the
- * mark on her pocket, and the greige of the coat. Four outlined boxes
- * with identical grey icons told the eye nothing about which was
- * which; four colours mean the third one is found without reading.
+ * already has. Four outlined boxes with identical grey icons told the
+ * eye nothing about which was which; four colours mean the third one is
+ * found without reading.
  */
-const TONES = {
-  forest: "bg-forest-100 text-forest-700",
-  mauve: "bg-mauve-100 text-mauve-600",
-  gold: "bg-gold-100 text-gold-600",
-  warm: "bg-warm-200 text-warm-700",
-} as const;
-
 function QuickLink({
   href, icon, labelKey, tone,
 }: {
   href: string;
   icon: React.ReactNode;
   labelKey: MessageKey;
-  tone: keyof typeof TONES;
+  tone: keyof typeof TINTS;
 }) {
   const { t } = useI18n();
   return (
     <Link
       href={href}
-      className="group flex flex-col gap-3 rounded-tile border border-line bg-surface p-4 shadow-lift transition-transform duration-200 active:scale-[0.97]"
+      className="group flex flex-col gap-3.5 rounded-[1.25rem] bg-surface p-4 shadow-lift transition-transform duration-200 ease-[var(--ease-out-soft)] active:scale-[0.97]"
     >
       <span
-        className={`inline-flex size-11 items-center justify-center rounded-[0.875rem] transition-transform duration-300 group-hover:scale-105 [&_svg]:size-[1.375rem] ${TONES[tone]}`}
+        className={`inline-flex size-[3.25rem] items-center justify-center rounded-[1.125rem] transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 [&_svg]:size-6 ${TINTS[tone]}`}
       >
         {icon}
       </span>
-      <span className="text-card text-ink">{t(labelKey)}</span>
+      <span className="text-pa-card text-ink">{t(labelKey)}</span>
     </Link>
   );
 }

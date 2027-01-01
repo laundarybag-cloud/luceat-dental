@@ -13,10 +13,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import { Bell, Clock, Receipt } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { useClinic } from "./clinic-provider";
-import { Tile, SectionHeading, EmptyState, Skeleton, NotBuiltYet } from "./ui";
+import {
+  Tile, SectionHeading, EmptyState, Skeleton, NotBuiltYet, ScreenTitle,
+} from "./ui";
 import {
   loadMyAppointments, loadMyInvoices,
   type MyAppointment, type MyInvoice,
@@ -76,7 +78,7 @@ export function NotificationsScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-display text-ink">{t("pa.notif.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.notif.eyebrow")}>{t("pa.notif.title")}</ScreenTitle>
 
       <NotBuiltYet
         title={t("pa.notif.notBuilt")}
@@ -86,16 +88,27 @@ export function NotificationsScreen() {
       <section>
         <SectionHeading>{t("pa.notif.title")}</SectionHeading>
         {items === null ? (
-          <Skeleton className="h-20 w-full rounded-tile" />
+          <Skeleton className="h-20 w-full rounded-[1.25rem]" />
         ) : items.length === 0 ? (
-          <EmptyState icon={<Bell />} title={t("pa.notif.none")} />
+          <EmptyState icon={<Bell />} tone="mauve" title={t("pa.notif.none")} />
         ) : (
           <ul className="space-y-2">
             {items.map((n) => (
               <li key={n.id}>
                 <Link href={n.href}>
-                  <Tile className="transition-colors hover:border-forest-200 hover:bg-forest-50">
-                    <p className="text-body text-ink">{n.text}</p>
+                  <Tile className="flex items-center gap-3.5 transition-shadow duration-200 hover:shadow-float">
+                    <span
+                      aria-hidden
+                      className={
+                        "inline-flex size-10 shrink-0 items-center justify-center rounded-[0.875rem] [&_svg]:size-[1.125rem] " +
+                        (n.id === "owed"
+                          ? "bg-status-cancelled-bg text-status-cancelled"
+                          : "bg-status-pending-bg text-status-pending")
+                      }
+                    >
+                      {n.id === "owed" ? <Receipt /> : <Clock />}
+                    </span>
+                    <p className="min-w-0 flex-1 text-pa-body text-ink">{n.text}</p>
                   </Tile>
                 </Link>
               </li>

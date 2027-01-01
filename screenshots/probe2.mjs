@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport:{width:390,height:844}, locale:'ar-EG' })).newPage();
+p.on('console', m => { if (m.type()==='error') console.log('ERR:', m.text().slice(0,160)); });
+p.on('pageerror', e => console.log('PAGEERR:', String(e).slice(0,300)));
+await p.goto('http://localhost:3000/my', { waitUntil:'domcontentloaded' });
+await p.waitForTimeout(18000);
+console.log('inputs:', await p.locator('input').count());
+console.log('text:', (await p.innerText('body')).slice(0,220).replace(/\n+/g,' | '));
+await b.close();

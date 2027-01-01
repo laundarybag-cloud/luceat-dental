@@ -18,10 +18,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { motion } from "motion/react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { useClinic } from "./clinic-provider";
 import {
   Tile, SectionHeading, Chip, Tap, Stepper, EmptyState, Skeleton, Avatar, ServiceIcon,
+  ScreenTitle,
 } from "./ui";
 import {
   loadFreeSlots, requestAppointment,
@@ -102,26 +104,42 @@ export function BookingFlow() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-24 w-full rounded-tile" />
-        <Skeleton className="h-24 w-full rounded-tile" />
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-2 w-full rounded-pill" />
+        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
+        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
+        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
       </div>
     );
   }
 
   if (done) {
     return (
-      <div className="space-y-6 py-6 text-center">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-pill bg-forest-100 text-forest-700">
-          <Check className="size-8" />
-        </div>
+      /*
+        The tick is drawn once, growing, and then left alone. A
+        confirmation that keeps animating reads as something still
+        working; this one has finished, and the screen should look
+        finished with it.
+      */
+      <div className="flex flex-col items-center gap-7 py-10 text-center">
+        <motion.span
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 18 }}
+          className="relative flex size-24 items-center justify-center"
+        >
+          <span aria-hidden className="absolute inset-0 rounded-pill bg-forest-100" />
+          <span aria-hidden className="absolute -inset-4 rounded-pill border border-forest-100" />
+          <span aria-hidden className="absolute -inset-8 rounded-pill border border-forest-50" />
+          <Check className="relative size-11 text-forest-700" strokeWidth={2.4} />
+        </motion.span>
         <div>
-          <h1 className="text-title text-ink">{t("pa.book.done")}</h1>
-          <p className="mx-auto mt-2 max-w-[36ch] text-body leading-relaxed text-ink-muted">
+          <h1 className="text-pa-display text-ink">{t("pa.book.done")}</h1>
+          <p className="mx-auto mt-2.5 max-w-[34ch] text-pa-body leading-relaxed text-ink-muted">
             {t("pa.book.doneBody")}
           </p>
         </div>
-        <Tap onClick={() => router.push("/my/appointments")} size="lg">
+        <Tap onClick={() => router.push("/my/appointments")} size="lg" className="max-w-[18rem]">
           {t("pa.nav.appointments")}
         </Tap>
       </div>
@@ -132,18 +150,24 @@ export function BookingFlow() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         {step > 0 ? (
           <button
             type="button"
             onClick={() => { setStep(step - 1); setError(null); }}
             aria-label={t("pa.book.back")}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-pill border border-line-strong text-ink-soft hover:bg-warm-50"
+            className="mt-1 inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface text-ink-soft shadow-lift transition-transform active:scale-95"
           >
             <Back className="size-5" />
           </button>
         ) : null}
-        <h1 className="text-display text-ink">{t("pa.book.title")}</h1>
+        <div className="min-w-0 flex-1">
+          <ScreenTitle
+            eyebrow={t("pa.book.stepOf", { n: String(step + 1), total: String(steps.length) })}
+          >
+            {steps[step]}
+          </ScreenTitle>
+        </div>
       </div>
 
       <Stepper steps={steps} current={step} />
@@ -157,14 +181,15 @@ export function BookingFlow() {
       />
 
       {error ? (
-        <p className="rounded-field border border-status-cancelled/30 bg-status-cancelled-bg px-4 py-3 text-small text-status-cancelled">
+        <p className="rounded-[1.25rem] bg-status-cancelled-bg px-4 py-3.5 text-pa-small text-status-cancelled">
           {t(error)}
         </p>
       ) : null}
 
       {step === 0 ? (
         <section>
-          <SectionHeading>{t("pa.book.step1")}</SectionHeading>
+          {/* The screen's own title is the step's name, so repeating it
+              here was the same four words twice, 40px apart. */}
           {treatments.length === 0 ? (
             <EmptyState title={t("pa.record.empty")} />
           ) : (
@@ -174,16 +199,16 @@ export function BookingFlow() {
                   <button
                     type="button"
                     onClick={() => { setService(s); setSlot(null); setStep(1); }}
-                    className="flex w-full items-center gap-3 rounded-tile border border-line bg-surface p-3.5 text-start shadow-lift transition-all duration-200 hover:border-forest-300 active:scale-[0.98]"
+                    className="flex w-full items-center gap-3.5 rounded-[1.25rem] bg-surface p-3.5 text-start shadow-lift transition-all duration-200 ease-[var(--ease-out-soft)] hover:shadow-float active:scale-[0.98]"
                   >
                     <ServiceIcon category={s.category} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-card text-ink">{s.nameAr}</span>
-                      <span className="mt-0.5 block truncate text-small text-ink-muted">
+                      <span className="block truncate text-pa-card text-ink">{s.nameAr}</span>
+                      <span className="mt-0.5 block truncate text-pa-small text-ink-muted">
                         {t("pa.book.minutes", { n: String(s.durationMin) })}
                       </span>
                     </span>
-                    <span className="shrink-0 text-small font-semibold text-forest-700">
+                    <span className="shrink-0 text-pa-small font-semibold text-forest-700">
                       {s.price > 0 ? fmt.money(s.price) : t("pa.book.noPrice")}
                     </span>
                   </button>
@@ -196,8 +221,7 @@ export function BookingFlow() {
 
       {step === 1 ? (
         <section>
-          <SectionHeading>{t("pa.book.step2")}</SectionHeading>
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
             <li>
               <ClinicianRow
                 label={t("pa.book.anyClinician")}
@@ -234,7 +258,7 @@ export function BookingFlow() {
               {slots === null ? (
                 <div className="flex flex-wrap gap-2">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <Skeleton key={i} className="h-11 w-20 rounded-pill" />
+                    <Skeleton key={i} className="h-12 w-[4.75rem] rounded-pill" />
                   ))}
                 </div>
               ) : slots.length === 0 ? (
@@ -268,7 +292,7 @@ export function BookingFlow() {
       {step === 3 && service && slot ? (
         <section className="space-y-4">
           <SectionHeading>{t("pa.book.summary")}</SectionHeading>
-          <Tile className="space-y-2">
+          <Tile className="space-y-3 p-5">
             <Row label={t("pa.book.step1")} value={service.nameAr} />
             <Row
               label={t("pa.book.step2")}
@@ -283,7 +307,9 @@ export function BookingFlow() {
               value={service.price > 0 ? fmt.money(service.price) : t("pa.book.noPrice")}
             />
           </Tile>
-          <p className="text-small leading-relaxed text-ink-muted">{t("pa.book.priceNote")}</p>
+          <p className="rounded-[1.25rem] bg-warm-50 px-4 py-3.5 text-pa-small leading-relaxed text-ink-muted">
+            {t("pa.book.priceNote")}
+          </p>
           <Tap size="lg" onClick={() => void submit()} disabled={busy}>
             {busy ? t("pa.book.sending") : t("pa.book.confirm")}
           </Tap>
@@ -332,7 +358,16 @@ function Chosen({
   else if (step > 2 && day) lines.push(fmt.longDate(`${day}T00:00:00.000Z`));
   if (lines.length === 0) return null;
   return (
-    <p className="text-small text-ink-muted">{lines.join(" · ")}</p>
+    <div className="flex flex-wrap items-center gap-1.5">
+      {lines.map((line, i) => (
+        <span
+          key={line + i}
+          className="rounded-pill bg-warm-100 px-3 py-1.5 text-pa-small text-ink-soft"
+        >
+          {line}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -353,22 +388,22 @@ function ClinicianRow({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 rounded-tile border bg-surface p-3.5 text-start shadow-lift transition-all duration-200 active:scale-[0.98]",
+        "flex w-full items-center gap-3.5 rounded-[1.25rem] p-3.5 text-start shadow-lift transition-all duration-200 ease-[var(--ease-out-soft)] active:scale-[0.98]",
         selected
-          ? "border-forest-400 bg-forest-50 ring-2 ring-forest-200"
-          : "border-line hover:border-forest-300"
+          ? "bg-forest-50 ring-2 ring-forest-400"
+          : "bg-surface hover:shadow-float"
       )}
     >
       {avatar ? (
         <Avatar name={avatar.name} photo={avatar.photo} />
       ) : icon ? (
-        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-pill bg-warm-200 text-warm-700 [&_svg]:size-[1.375rem]">
+        <span className="inline-flex size-[3.25rem] shrink-0 items-center justify-center rounded-pill bg-warm-200 text-warm-700 [&_svg]:size-6">
           {icon}
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-card text-ink">{label}</span>
-        {sub ? <span className="mt-0.5 block truncate text-small text-ink-muted">{sub}</span> : null}
+        <span className="block truncate text-pa-card text-ink">{label}</span>
+        {sub ? <span className="mt-0.5 block truncate text-pa-small text-ink-muted">{sub}</span> : null}
       </span>
       <Check
         className={cn(
@@ -399,14 +434,16 @@ function DayStrip({
             onClick={() => onPick(d)}
             aria-pressed={on}
             className={cn(
-              "flex h-[4.5rem] w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-tile border transition-all active:scale-[0.97]",
+              "flex h-[4.75rem] w-[3.75rem] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[1.125rem] transition-all duration-200 ease-[var(--ease-out-soft)] active:scale-[0.96]",
               on
-                ? "border-forest-800 bg-forest-800 text-white"
-                : "border-line-strong bg-white text-ink-soft hover:border-forest-300"
+                ? "bg-forest-800 text-white shadow-[0_4px_10px_rgba(18,60,53,0.18),0_12px_26px_-10px_rgba(18,60,53,0.5)]"
+                : "bg-surface text-ink-soft shadow-lift"
             )}
           >
-            <span className="text-label uppercase">{weekday.format(at)}</span>
-            <span className="text-card">{dayNum.format(at)}</span>
+            <span className={cn("text-pa-label uppercase", on ? "text-forest-200" : "text-ink-faint")}>
+              {weekday.format(at)}
+            </span>
+            <span className="text-pa-section tabular-nums">{dayNum.format(at)}</span>
           </button>
         );
       })}
@@ -417,8 +454,8 @@ function DayStrip({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <span className="shrink-0 text-small text-ink-muted">{label}</span>
-      <span className="text-end text-body text-ink">{value}</span>
+      <span className="shrink-0 text-pa-small text-ink-muted">{label}</span>
+      <span className="text-end text-pa-card text-ink">{value}</span>
     </div>
   );
 }

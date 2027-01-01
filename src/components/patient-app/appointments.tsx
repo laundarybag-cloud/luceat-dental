@@ -13,14 +13,28 @@
 import * as React from "react";
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
+import { motion } from "motion/react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { useClinic } from "./clinic-provider";
-import { Tile, SectionHeading, EmptyState, Skeleton, StatusPill, Tap } from "./ui";
+import {
+  Tile, EmptyState, Skeleton, StatusPill, Tap, ScreenTitle, SegmentedControl,
+} from "./ui";
 import {
   loadMyAppointments, cancelAppointment, type MyAppointment,
 } from "@/lib/db/patient";
 import type { MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+/** The stripe down the side of a card, by what the booking is doing. */
+const EDGE: Record<string, string> = {
+  pending: "bg-status-pending",
+  confirmed: "bg-status-confirmed",
+  checked_in: "bg-status-checkedin",
+  in_progress: "bg-status-progress",
+  completed: "bg-status-completed",
+  cancelled: "bg-status-cancelled",
+  no_show: "bg-status-noshow",
+};
 
 export function MyAppointments() {
   const { t, fmt } = useI18n();
@@ -73,43 +87,38 @@ export function MyAppointments() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-display text-ink">{t("pa.appts.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.appts.eyebrow")}>{t("pa.appts.title")}</ScreenTitle>
 
-      <div role="tablist" className="flex gap-1 rounded-pill bg-warm-100 p-1">
-        {(["upcoming", "past"] as const).map((key) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={cn(
-              "h-10 flex-1 rounded-pill text-small font-semibold transition-colors",
-              tab === key ? "bg-surface text-ink shadow-card" : "text-ink-muted"
-            )}
-          >
-            {t(key === "upcoming" ? "pa.appts.upcoming" : "pa.appts.past")}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label={t("pa.appts.title")}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "upcoming", label: t("pa.appts.upcoming") },
+          { value: "past", label: t("pa.appts.past") },
+        ]}
+      />
 
       {error ? (
-        <p className="rounded-field border border-status-cancelled/30 bg-status-cancelled-bg px-4 py-3 text-small text-status-cancelled">
+        <p className="rounded-[1.25rem] bg-status-cancelled-bg px-4 py-3 text-pa-small text-status-cancelled">
           {error}
         </p>
       ) : null}
 
       {all === null ? (
         <div className="space-y-3">
-          <Skeleton className="h-28 w-full rounded-tile" />
-          <Skeleton className="h-28 w-full rounded-tile" />
+          <Skeleton className="h-36 w-full rounded-[1.25rem]" />
+          <Skeleton className="h-36 w-full rounded-[1.25rem]" />
         </div>
       ) : shown.length === 0 ? (
         <EmptyState
           icon={<CalendarPlus />}
+          tone="forest"
           title={t(tab === "upcoming" ? "pa.appts.none" : "pa.appts.nonePast")}
+          body={tab === "upcoming" ? t("pa.home.noneBody") : undefined}
           action={
             tab === "upcoming" ? (
-              <Link href="/my/book" className="mt-1 w-full max-w-[16rem]">
+              <Link href="/my/book" className="block">
                 <Tap size="md">{t("pa.home.bookNow")}</Tap>
               </Link>
             ) : undefined
@@ -117,16 +126,35 @@ export function MyAppointments() {
         />
       ) : (
         <ul className="space-y-3">
-          {shown.map((a) => (
-            <li key={a.id}>
-              <Tile className="space-y-3">
+          {shown.map((a, i) => (
+            <motion.li
+              key={a.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: Math.min(i, 5) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/*
+                The stripe carries the status as a colour down the whole
+                card, so a list is readable as a shape before a word of
+                it is read. The pill still spells it out -- colour alone
+                is not a label, and two of these seven greens differ by
+                less than somebody glancing at a phone will catch.
+              */}
+              <Tile className="relative overflow-hidden ps-5">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-y-0 start-0 w-1.5",
+                    EDGE[a.status] ?? "bg-warm-300"
+                  )}
+                />
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-card text-ink">
+                    <p className="truncate text-pa-card text-ink">
                       {a.serviceName ?? t("pa.nav.appointments")}
                     </p>
                     {a.dentistName ? (
-                      <p className="mt-0.5 text-small text-ink-muted">
+                      <p className="mt-0.5 truncate text-pa-small text-ink-muted">
                         {t("pa.appts.with", { name: a.dentistName })}
                       </p>
                     ) : null}
@@ -134,41 +162,57 @@ export function MyAppointments() {
                   <StatusPill status={a.status} label={t(`status.${a.status}` as MessageKey)} />
                 </div>
 
-                <p className="text-body text-ink-soft">
-                  {fmt.longDate(a.startsAt)} · {fmt.time(a.startsAt)}
-                </p>
+                <div className="mt-3.5 flex items-end gap-3">
+                  <span className="text-pa-figure tabular-nums text-forest-800" data-metric>
+                    {fmt.time(a.startsAt)}
+                  </span>
+                  <span className="pb-1 text-pa-small text-ink-muted">
+                    {fmt.longDate(a.startsAt)}
+                  </span>
+                </div>
 
                 {a.status === "pending" ? (
-                  <p className="text-small text-status-pending">{t("pa.appts.awaiting")}</p>
+                  <p className="mt-2 text-pa-small text-status-pending">{t("pa.appts.awaiting")}</p>
                 ) : null}
 
                 {tab === "upcoming" && ["pending", "confirmed"].includes(a.status) ? (
-                  <div className="space-y-2 border-t border-line pt-3">
-                    <p className="text-small text-ink-faint">{t("pa.appts.reschedule")}</p>
+                  <div className="mt-4 space-y-2.5 border-t border-line pt-3.5">
+                    <p className="text-pa-small text-ink-faint">{t("pa.appts.reschedule")}</p>
                     <Tap variant="danger" size="inline" onClick={() => setConfirming(a)}>
                       {t("pa.appts.cancel")}
                     </Tap>
                   </div>
                 ) : null}
               </Tile>
-            </li>
+            </motion.li>
           ))}
         </ul>
       )}
 
       {confirming ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-forest-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-[26rem] space-y-4 rounded-sheet bg-surface p-6 shadow-overlay">
-            <h2 className="text-title text-ink">{t("pa.appts.cancelConfirm")}</h2>
-            <p className="text-body leading-relaxed text-ink-muted">{t("pa.appts.cancelBody")}</p>
-            <p className="text-small text-ink-soft">
+          {/*
+            A sheet that comes up from the bottom edge on a phone, which
+            is where a thumb already is, and a centred card once there
+            is room for one.
+          */}
+          <motion.div
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-[26rem] space-y-4 rounded-t-sheet bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-overlay sm:rounded-sheet sm:pb-6"
+          >
+            <span aria-hidden className="mx-auto block h-1 w-10 rounded-pill bg-warm-300 sm:hidden" />
+            <h2 className="text-pa-title text-ink">{t("pa.appts.cancelConfirm")}</h2>
+            <p className="text-pa-body leading-relaxed text-ink-muted">{t("pa.appts.cancelBody")}</p>
+            <p className="rounded-[0.875rem] bg-warm-50 px-4 py-3 text-pa-small text-ink-soft">
               {fmt.longDate(confirming.startsAt)} · {fmt.time(confirming.startsAt)}
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5 pt-1">
               <Tap variant="secondary" onClick={() => setConfirming(null)} disabled={busy}>
                 {t("pa.appts.cancelKeep")}
               </Tap>
@@ -176,7 +220,7 @@ export function MyAppointments() {
                 {busy ? t("pa.appts.cancelling") : t("pa.appts.cancel")}
               </Tap>
             </div>
-          </div>
+          </motion.div>
         </div>
       ) : null}
     </div>

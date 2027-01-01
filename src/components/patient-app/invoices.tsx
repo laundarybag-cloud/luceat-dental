@@ -12,7 +12,7 @@
 import * as React from "react";
 import { Receipt } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-context";
-import { Tile, SectionHeading, EmptyState, Skeleton } from "./ui";
+import { Tile, SectionHeading, EmptyState, Skeleton, ScreenTitle, Figure } from "./ui";
 import { loadMyInvoices, type MyInvoice } from "@/lib/db/patient";
 import { cn } from "@/lib/utils";
 
@@ -34,19 +34,23 @@ export function MyInvoices() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-display text-ink">{t("pa.inv.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.inv.eyebrow")}>{t("pa.inv.title")}</ScreenTitle>
 
       {invoices === null ? (
-        <Skeleton className="h-24 w-full rounded-tile" />
+        <Skeleton className="h-40 w-full rounded-sheet" />
       ) : invoices.length === 0 ? (
-        <EmptyState icon={<Receipt />} title={t("pa.inv.none")} />
+        <EmptyState icon={<Receipt />} tone="warm" title={t("pa.inv.none")} body={t("pa.inv.noneBody")} />
       ) : (
         <>
-          <Tile className="flex items-baseline justify-between bg-warm-50">
-            <span className="text-small text-ink-muted">{t("pa.inv.outstanding")}</span>
-            <span className="text-metric text-ink">
+          <Tile className="flex flex-col items-center gap-1 p-6 text-center">
+            <Figure label={t("pa.inv.outstanding")} tone={outstanding > 0 ? "ink" : "forest"}>
               {fmt.moneyPrecise(Math.max(0, outstanding))}
-            </span>
+            </Figure>
+            {outstanding <= 0 ? (
+              <span className="mt-3 rounded-pill bg-status-completed-bg px-3.5 py-1.5 text-pa-small font-semibold text-status-completed">
+                {t("pa.home.settled")}
+              </span>
+            ) : null}
           </Tile>
 
           <section>
@@ -58,19 +62,19 @@ export function MyInvoices() {
                   owed > 0 && inv.dueOn !== null && inv.dueOn < today;
                 return (
                   <li key={inv.id}>
-                    <Tile className="space-y-3">
+                    <Tile className="space-y-3.5 p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="truncate text-card text-ink">
+                          <p className="truncate text-pa-card text-ink" dir="ltr">
                             {inv.number ?? inv.id.slice(0, 8)}
                           </p>
-                          <p className="mt-0.5 text-small text-ink-muted">
+                          <p className="mt-0.5 text-pa-small text-ink-muted">
                             {fmt.longDate(`${inv.issuedOn}T00:00:00.000Z`)}
                           </p>
                         </div>
                         <span
                           className={cn(
-                            "shrink-0 rounded-pill px-2.5 py-1 text-label uppercase",
+                            "inline-flex shrink-0 items-center rounded-pill px-2.5 py-1 text-pa-label font-semibold",
                             owed <= 0
                               ? "bg-status-completed-bg text-status-completed"
                               : overdue
@@ -89,11 +93,11 @@ export function MyInvoices() {
                       <ul className="space-y-1">
                         {inv.items.map((line) => (
                           <li key={line.id} className="flex items-baseline justify-between gap-3">
-                            <span className="min-w-0 truncate text-small text-ink-soft">
+                            <span className="min-w-0 truncate text-pa-small text-ink-soft">
                               {line.description}
                               {line.quantity !== 1 ? ` ×${fmt.number(line.quantity)}` : ""}
                             </span>
-                            <span className="shrink-0 text-small text-ink">
+                            <span className="shrink-0 text-pa-small tabular-nums text-ink">
                               {fmt.money(line.lineTotal)}
                             </span>
                           </li>
@@ -111,7 +115,7 @@ export function MyInvoices() {
                           />
                         ) : null}
                         {owed > 0 && inv.dueOn ? (
-                          <p className="pt-1 text-small text-ink-faint">
+                          <p className="pt-1 text-pa-small text-ink-faint">
                             {t("pa.inv.due", {
                               date: fmt.dayMonth(`${inv.dueOn}T00:00:00.000Z`),
                             })}
@@ -127,7 +131,7 @@ export function MyInvoices() {
         </>
       )}
 
-      <p className="rounded-tile bg-warm-50 px-4 py-3 text-small leading-relaxed text-ink-muted">
+      <p className="rounded-[1.25rem] bg-warm-50 px-5 py-4 text-center text-pa-small leading-relaxed text-ink-muted">
         {t("pa.inv.payAtClinic")} {t("pa.inv.payOnline")}
       </p>
     </div>
@@ -137,8 +141,8 @@ export function MyInvoices() {
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-small text-ink-muted">{label}</span>
-      <span className={cn("text-small", strong ? "font-semibold text-ink" : "text-ink-soft")}>
+      <span className="text-pa-small text-ink-muted">{label}</span>
+      <span className={cn("text-pa-small tabular-nums", strong ? "font-semibold text-ink" : "text-ink-soft")}>
         {value}
       </span>
     </div>

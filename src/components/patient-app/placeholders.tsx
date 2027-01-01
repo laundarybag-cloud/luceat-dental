@@ -17,14 +17,23 @@ import * as React from "react";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n/locale-context";
 import { useClinic } from "./clinic-provider";
-import { NotBuiltYet, Tap } from "./ui";
+import { NotBuiltYet, Tap, ScreenTitle, EmptyState } from "./ui";
+import { BookOpen, Sparkles } from "lucide-react";
 
 export function LearnScreen() {
   const { t } = useI18n();
   return (
     <div className="space-y-6">
-      <h1 className="text-display text-ink">{t("pa.learn.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.learn.eyebrow")}>{t("pa.learn.title")}</ScreenTitle>
       <NotBuiltYet title={t("pa.learn.empty")} body={t("pa.learn.emptyBody")} />
+      {/* The warning says what is missing; this says what will be here,
+          so the screen is not only an apology. */}
+      <EmptyState
+        icon={<BookOpen />}
+        tone="gold"
+        title={t("pa.learn.futureTitle")}
+        body={t("pa.learn.futureBody")}
+      />
     </div>
   );
 }
@@ -34,7 +43,7 @@ export function AssistantScreen() {
   const { clinic } = useClinic();
   return (
     <div className="space-y-6">
-      <h1 className="text-display text-ink">{t("pa.ai.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.ai.eyebrow")}>{t("pa.ai.title")}</ScreenTitle>
       <NotBuiltYet
         title={t("pa.ai.offline")}
         body={t("pa.ai.offlineBody")}
@@ -49,6 +58,12 @@ export function AssistantScreen() {
             </Link>
           )
         }
+      />
+      <EmptyState
+        icon={<Sparkles />}
+        tone="forest"
+        title={t("pa.ai.futureTitle")}
+        body={t("pa.ai.futureBody")}
       />
     </div>
   );

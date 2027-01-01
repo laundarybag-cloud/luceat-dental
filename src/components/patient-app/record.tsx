@@ -14,7 +14,7 @@
 import * as React from "react";
 import { FileText, Pill, Image as ImageIcon, HeartPulse } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-context";
-import { Tile, SectionHeading, EmptyState, Skeleton } from "./ui";
+import { Tile, SectionHeading, EmptyState, Skeleton, ScreenTitle } from "./ui";
 import { loadMyRecord, type MyRecord } from "@/lib/db/patient";
 import type { MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -47,7 +47,7 @@ export function MyRecordScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-display text-ink">{t("pa.record.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.record.eyebrow")}>{t("pa.record.title")}</ScreenTitle>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
         {tabs.map((tb) => (
@@ -57,10 +57,10 @@ export function MyRecordScreen() {
             aria-selected={tab === tb.key}
             onClick={() => setTab(tb.key)}
             className={cn(
-              "h-10 shrink-0 rounded-pill border px-4 text-small font-semibold transition-colors",
+              "h-11 shrink-0 rounded-pill px-4 text-pa-card transition-all duration-200 ease-[var(--ease-out-soft)] active:scale-[0.96]",
               tab === tb.key
-                ? "border-forest-800 bg-forest-800 text-white"
-                : "border-line-strong bg-white text-ink-soft"
+                ? "bg-forest-800 text-white shadow-[0_2px_4px_rgba(18,60,53,0.14),0_8px_20px_-8px_rgba(18,60,53,0.4)]"
+                : "bg-warm-100 text-ink-soft hover:bg-warm-200"
             )}
           >
             {t(tb.labelKey)}
@@ -70,31 +70,31 @@ export function MyRecordScreen() {
 
       {record === null ? (
         <div className="space-y-3">
-          <Skeleton className="h-20 w-full rounded-tile" />
-          <Skeleton className="h-20 w-full rounded-tile" />
+          <Skeleton className="h-24 w-full rounded-[1.25rem]" />
+          <Skeleton className="h-24 w-full rounded-[1.25rem]" />
         </div>
       ) : (
         <>
           {tab === "teeth" ? (
             record.teeth.length === 0 ? (
-              <EmptyState icon={<HeartPulse />} title={t("pa.record.empty")} />
+              <EmptyState icon={<HeartPulse />} tone="mauve" title={t("pa.record.empty")} body={t("pa.record.emptyBody")} />
             ) : (
               <ul className="space-y-2">
                 {record.teeth.map((e) => (
                   <li key={e.id}>
                     <Tile className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-card text-ink">
+                        <p className="text-pa-card text-ink">
                           {t("pa.record.tooth", { n: String(e.fdi) })} ·{" "}
                           {t(toothLabelKey(e.condition))}
                         </p>
                         {e.surfaces ? (
-                          <p className="mt-0.5 text-small text-ink-muted">
+                          <p className="mt-0.5 text-pa-small text-ink-muted">
                             {t("pa.record.surfaces", { s: e.surfaces })}
                           </p>
                         ) : null}
                       </div>
-                      <span className="shrink-0 text-small text-ink-faint">
+                      <span className="shrink-0 text-pa-small text-ink-faint">
                         {fmt.dayMonth(`${e.occurredOn}T00:00:00.000Z`)}
                       </span>
                     </Tile>
@@ -106,19 +106,19 @@ export function MyRecordScreen() {
 
           {tab === "prescriptions" ? (
             record.prescriptions.length === 0 ? (
-              <EmptyState icon={<Pill />} title={t("pa.record.empty")} />
+              <EmptyState icon={<Pill />} tone="forest" title={t("pa.record.empty")} body={t("pa.record.emptyBody")} />
             ) : (
               <ul className="space-y-3">
                 {record.prescriptions.map((rx) => (
                   <li key={rx.id}>
                     <Tile className="space-y-2">
-                      <p className="text-small text-ink-faint">
+                      <p className="text-pa-small text-ink-faint">
                         {fmt.longDate(`${rx.issuedOn}T00:00:00.000Z`)}
                       </p>
                       <ul className="space-y-1.5">
                         {rx.lines.map((l) => (
                           <li key={l.id}>
-                            <p className="text-card text-ink">{l.drug}</p>
+                            <p className="text-pa-card text-ink">{l.drug}</p>
                             {l.dose || l.instructions ? (
                               <p className="text-small text-ink-muted">
                                 {[l.dose, l.instructions].filter(Boolean).join(" · ")}
@@ -136,7 +136,7 @@ export function MyRecordScreen() {
 
           {tab === "documents" ? (
             record.documents.length === 0 ? (
-              <EmptyState icon={<ImageIcon />} title={t("pa.record.empty")} />
+              <EmptyState icon={<ImageIcon />} tone="gold" title={t("pa.record.empty")} body={t("pa.record.emptyBody")} />
             ) : (
               <ul className="space-y-2">
                 {record.documents.map((d) => (
@@ -150,11 +150,11 @@ export function MyRecordScreen() {
                     */}
                     <Tile className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-card text-ink">{d.title}</p>
-                        <p className="mt-0.5 text-small text-ink-muted">{d.kind}</p>
+                        <p className="truncate text-pa-card text-ink">{d.title}</p>
+                        <p className="mt-0.5 text-pa-small text-ink-muted">{d.kind}</p>
                       </div>
                       {d.takenOn ? (
-                        <span className="shrink-0 text-small text-ink-faint">
+                        <span className="shrink-0 text-pa-small text-ink-faint">
                           {fmt.dayMonth(`${d.takenOn}T00:00:00.000Z`)}
                         </span>
                       ) : null}
@@ -167,25 +167,25 @@ export function MyRecordScreen() {
 
           {tab === "allergies" ? (
             record.flags.length === 0 && record.history.length === 0 ? (
-              <EmptyState icon={<FileText />} title={t("pa.record.empty")} />
+              <EmptyState icon={<FileText />} tone="warm" title={t("pa.record.empty")} body={t("pa.record.emptyBody")} />
             ) : (
               <div className="space-y-3">
                 {record.flags.map((f) => (
                   <Tile key={f.flag}>
-                    <p className="text-card text-ink">
+                    <p className="text-pa-card text-ink">
                       {t(`pa.flag.${f.flag}` as MessageKey)}
                     </p>
                     {f.note ? (
-                      <p className="mt-0.5 text-small text-ink-muted">{f.note}</p>
+                      <p className="mt-0.5 text-pa-small text-ink-muted">{f.note}</p>
                     ) : null}
                   </Tile>
                 ))}
                 {record.history.map((h) => (
                   <Tile key={h.id}>
-                    <p className="text-label uppercase text-ink-faint">
+                    <p className="text-pa-label uppercase text-ink-faint">
                       {t(`pa.history.${h.kind}` as MessageKey)}
                     </p>
-                    <p className="mt-0.5 text-card text-ink">{h.label}</p>
+                    <p className="mt-0.5 text-pa-card text-ink">{h.label}</p>
                   </Tile>
                 ))}
               </div>
@@ -196,7 +196,7 @@ export function MyRecordScreen() {
 
       <section>
         <SectionHeading>{t("pa.record.notesWithheld")}</SectionHeading>
-        <p className="rounded-tile bg-warm-50 px-4 py-3 text-small leading-relaxed text-ink-muted">
+        <p className="rounded-[1.25rem] bg-warm-50 px-5 py-4 text-pa-small leading-relaxed text-ink-muted">
           {t("pa.record.notesWhy")}
         </p>
       </section>

@@ -15,7 +15,9 @@ import * as React from "react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { setLocale, type Locale } from "@/lib/i18n/locale";
 import { usePatientAuth } from "./auth-context";
-import { Tile, SectionHeading, PatientField, PatientInput, Tap } from "./ui";
+import {
+  Tile, SectionHeading, PatientField, PatientInput, Tap, ScreenTitle, Avatar,
+} from "./ui";
 
 export function ProfileScreen() {
   const { t, locale } = useI18n();
@@ -74,7 +76,21 @@ export function ProfileScreen() {
 
   return (
     <div className="space-y-7">
-      <h1 className="text-display text-ink">{t("pa.profile.title")}</h1>
+      <ScreenTitle eyebrow={t("pa.profile.eyebrow")}>{t("pa.profile.title")}</ScreenTitle>
+
+      {patient ? (
+        <Tile className="flex items-center gap-3.5 p-5">
+          <Avatar name={patient.fullName} size="lg" />
+          <div className="min-w-0">
+            <p className="truncate text-pa-title text-ink">{patient.fullName}</p>
+            {patient.email ? (
+              <p className="mt-1 truncate text-pa-small text-ink-muted" dir="ltr">
+                {patient.email}
+              </p>
+            ) : null}
+          </div>
+        </Tile>
+      ) : null}
 
       <form onSubmit={save} className="space-y-4">
         <SectionHeading>{t("pa.profile.details")}</SectionHeading>
@@ -107,18 +123,22 @@ export function ProfileScreen() {
           <PatientInput id="p-ep" type="tel" dir="ltr" value={draft.emergencyPhone} onChange={set("emergencyPhone")} />
         </PatientField>
 
-        {note ? <p className="text-small text-ink-muted">{note}</p> : null}
+        {note ? (
+          <p className="rounded-[1rem] bg-forest-50 px-4 py-3 text-pa-small text-forest-700">
+            {note}
+          </p>
+        ) : null}
 
-        <Tap type="submit" size="lg" disabled={busy}>
+        <Tap type="submit" size="lg" disabled={busy} className="!mt-6">
           {busy ? t("pa.common.saving") : t("pa.common.save")}
         </Tap>
       </form>
 
       <section>
         <SectionHeading>{t("pa.profile.fileNumber")}</SectionHeading>
-        <Tile className="flex items-baseline justify-between gap-3">
-          <span className="text-small text-ink-muted">{t("pa.profile.fileNumber")}</span>
-          <span className="text-body text-ink" dir="ltr">
+        <Tile className="flex items-center justify-between gap-3 p-5">
+          <span className="text-pa-small text-ink-muted">{t("pa.profile.fileNumber")}</span>
+          <span className="text-pa-section text-ink" dir="ltr">
             {patient?.reference ?? t("pa.profile.noFileNumber")}
           </span>
         </Tile>
@@ -131,7 +151,7 @@ export function ProfileScreen() {
         </Tap>
       </section>
 
-      <Tap variant="ghost" onClick={() => void signOut()}>
+      <Tap variant="ghost" onClick={() => void signOut()} className="text-status-cancelled">
         {t("pa.auth.signOut")}
       </Tap>
     </div>

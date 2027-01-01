@@ -43,3 +43,6 @@ build.log
 
 # ...but the example is committed, since it carries no secrets.
 !.env.example
+
+# Screenshot runs leave these; the captures themselves are kept.
+screenshots/*.html
