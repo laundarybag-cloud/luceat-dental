@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Cairo } from "next/font/google";
 import "./globals.css";
-import { AppShell } from "@/components/shell/app-shell";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -16,7 +15,7 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: "Luceat Dental — Clinic Suite",
+  title: "Luceat Dental",
   description:
     "Premium practice management for modern dental clinics: scheduling, patients, clinical records, billing and an AI patient assistant.",
 };
@@ -27,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en" dir="ltr" className={`${inter.variable} ${cairo.variable}`}>
       <body className="antialiased">
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

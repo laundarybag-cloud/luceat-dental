@@ -40,6 +40,13 @@ await db.exec(read('../014_invoices_number_themselves.sql'));
 await db.exec(read('../015_the_clinic_keeps_its_own_currency.sql'));
 // 016 gives the clinic somewhere to keep the number patients ring.
 await db.exec(read('../016_the_clinic_keeps_its_own_contact_details.sql'));
+// 017 lets a patient hold their own file. The cases at the end are what
+// prove a patient sees their own rows and nobody else's -- and that a
+// self-registered account cannot reach a file the clinic already holds.
+await db.exec(read('../017_a_patient_can_hold_their_own_file.sql'));
+// 018 lets the patient app find a free hour without reading anybody
+// else's diary.
+await db.exec(read('../018_the_patient_can_see_what_is_free.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
@@ -375,6 +382,273 @@ await changes('owner', "UPDATE branches SET phone = '   '",
   phone, 'a blank telephone number is refused', false);
 await changes('owner', 'UPDATE branches SET phone = NULL',
   phone, 'the clinic may say it has no telephone number', true);
+
+// =====================================================================
+// 017 — a patient holding their own file
+//
+// This is the section that matters most in this file. Every other case
+// here asks whether a member of staff can do their job; these ask
+// whether a stranger who signed up with an e-mail address can read
+// somebody's medical record. A pass here is the only thing standing
+// between the clinic and that.
+// =====================================================================
+console.log('\n== a patient in the patient app ==');
+
+const PT = { mine: 'bbbbbbbb-0000-0000-0000-000000000001',
+             other:'bbbbbbbb-0000-0000-0000-000000000002',
+             nobody:'bbbbbbbb-0000-0000-0000-000000000009',
+             // A login that never registers, kept apart from `nobody`,
+             // which does register further down and is a patient from
+             // that line onward. One id serving both meanings made the
+             // booking case below pass for the wrong reason.
+             stranger:'bbbbbbbb-0000-0000-0000-00000000000f' };
+const MINE  = '44444444-4444-4444-4444-44444444444a';
+const OTHER = '44444444-4444-4444-4444-44444444444b';
+
+await db.exec(`
+  INSERT INTO patients (id, full_name, phone, auth_user_id, verified_at, verified_by)
+  SELECT '${MINE}', 'Sara Fouad', '0100 000 0001', '${PT.mine}', now(), s.id
+    FROM staff s WHERE s.auth_user_id = '${ID.owner}';
+  INSERT INTO patients (id, full_name, phone, auth_user_id)
+  VALUES ('${OTHER}', 'Khaled Amin', '0100 000 0002', '${PT.other}');
+
+  -- A row of each kind belonging to the other patient, so that "I can
+  -- see mine" and "I cannot see theirs" are both real comparisons
+  -- rather than a query that happens to return nothing.
+  INSERT INTO invoices (id, patient_id, branch_id, issued_on, status)
+  VALUES ('55555555-0000-0000-0000-00000000000a', '${MINE}',  '${B}', current_date, 'issued'),
+         ('55555555-0000-0000-0000-00000000000b', '${OTHER}', '${B}', current_date, 'issued');
+  INSERT INTO clinical_notes (patient_id, body, author_id)
+  SELECT '${MINE}', 'Nervous; prefers the morning', s.id
+    FROM staff s WHERE s.auth_user_id = '${ID.dentist}';
+  INSERT INTO treatment_plans (id, patient_id, title, status)
+  VALUES ('66666666-0000-0000-0000-00000000000a', '${MINE}',  'Upper arch', 'proposed'),
+         ('66666666-0000-0000-0000-00000000000b', '${OTHER}', 'Lower arch', 'proposed');
+`);
+
+// --- their own file, and only their own -----------------------------
+await canSee(PT.mine, `SELECT * FROM patients WHERE id = '${MINE}'`,
+  'a patient can read their own file', true);
+await canSee(PT.mine, `SELECT * FROM patients WHERE id = '${OTHER}'`,
+  "a patient cannot read another patient's file", false);
+await canSee(PT.mine, 'SELECT * FROM patients', 'a patient sees exactly one file', true);
+{
+  const r = await as(PT.mine, 'SELECT count(*)::int AS n FROM patients');
+  ok('and that file is the only row they get', r.rows?.[0]?.n === 1,
+     r.error ?? `${r.rows?.[0]?.n} rows`);
+}
+
+// --- the record -------------------------------------------------------
+await canSee(PT.mine, `SELECT * FROM invoices WHERE patient_id = '${MINE}'`,
+  'a patient can read their own invoice', true);
+await canSee(PT.mine, `SELECT * FROM invoices WHERE patient_id = '${OTHER}'`,
+  "a patient cannot read another patient's invoice", false);
+await canSee(PT.mine, `SELECT * FROM treatment_plans WHERE patient_id = '${MINE}'`,
+  'a patient can read their own treatment plan', true);
+await canSee(PT.mine, `SELECT * FROM treatment_plans WHERE patient_id = '${OTHER}'`,
+  "a patient cannot read another patient's treatment plan", false);
+
+// The one absence that is a feature. A note is where the clinician
+// writes what they actually think; a patient who can read it changes
+// what gets written.
+await canSee(PT.mine, 'SELECT * FROM clinical_notes',
+  'a patient cannot read clinical notes — not even their own', false);
+await canSee(PT.mine, 'SELECT * FROM audit_log',
+  'a patient cannot read the audit log', false);
+
+// --- staff details ----------------------------------------------------
+await canSee(PT.mine, 'SELECT * FROM clinicians_public',
+  'a patient can see who the clinicians are', true);
+{
+  const r = await as(PT.mine, "SELECT * FROM clinicians_public");
+  const cols = Object.keys(r.rows?.[0] ?? {});
+  ok("and not their phone, e-mail or registration number",
+     !cols.some((c) => ['phone','email','registration'].includes(c)),
+     cols.join(', '));
+}
+await canSee(PT.mine, 'SELECT * FROM services', 'a patient can browse the treatments', true);
+
+// --- what they may change --------------------------------------------
+const myPhone = `SELECT phone FROM patients WHERE id = '${MINE}'`;
+await changes(PT.mine, `UPDATE patients SET phone = '0100 999 8888' WHERE id = '${MINE}'`,
+  myPhone, 'a patient can correct their own telephone number', true);
+await changes(PT.mine, `UPDATE patients SET phone = '0100 777 6666' WHERE id = '${OTHER}'`,
+  `SELECT phone FROM patients WHERE id = '${OTHER}'`,
+  "a patient cannot edit another patient's file", false);
+
+// The column guard. Each of these is an UPDATE the row policy allows —
+// it is their own row — and the trigger is the only thing refusing it.
+await changes(PT.other, `UPDATE patients SET verified_at = now(), verified_by = (SELECT id FROM staff LIMIT 1) WHERE id = '${OTHER}'`,
+  `SELECT verified_at FROM patients WHERE id = '${OTHER}'`,
+  'a patient cannot mark themselves verified', false);
+await changes(PT.other, `UPDATE patients SET reference = 'LUC-0001' WHERE id = '${OTHER}'`,
+  `SELECT reference FROM patients WHERE id = '${OTHER}'`,
+  'a patient cannot award themselves a clinic file number', false);
+await changes(PT.other, `UPDATE patients SET auth_user_id = '${PT.nobody}' WHERE id = '${OTHER}'`,
+  `SELECT auth_user_id FROM patients WHERE id = '${OTHER}'`,
+  'a patient cannot hand their file to another login', false);
+await changes(PT.other, `UPDATE patients SET status = 'active' WHERE id = '${OTHER}'`,
+  `SELECT status FROM patients WHERE id = '${OTHER}'`,
+  'a patient cannot change their own status', false);
+// The same statement from somebody who is allowed to, so that the four
+// cases above are shown to be the trigger refusing and not the UPDATE
+// silently matching nothing.
+await changes('owner', `UPDATE patients SET reference = 'LUC-0001' WHERE id = '${OTHER}'`,
+  `SELECT reference FROM patients WHERE id = '${OTHER}'`,
+  'and the clinic still can', true);
+
+// --- registering ------------------------------------------------------
+{
+  const r = await as(PT.nobody,
+    `INSERT INTO patients (full_name, phone, auth_user_id)
+     VALUES ('New Person', '0100 555 4444', '${PT.nobody}')`);
+  ok('a new account can register itself', r.error === null, r.error ?? '');
+}
+{
+  const r = await as(PT.nobody,
+    `INSERT INTO patients (full_name, phone, auth_user_id, verified_at, verified_by)
+     VALUES ('Liar', '0100 1', '${PT.nobody}', now(), (SELECT id FROM staff LIMIT 1))`);
+  ok('a new account cannot register itself as already verified', r.error !== null, r.error ?? 'allowed');
+}
+{
+  // The attack this whole file is shaped around: claiming somebody
+  // else's file by pointing a fresh login at it.
+  const r = await as(PT.nobody,
+    `INSERT INTO patients (full_name, phone, auth_user_id)
+     VALUES ('Impostor', '0100 2', '${PT.other}')`);
+  ok("a new account cannot register under somebody else's login", r.error !== null, r.error ?? 'allowed');
+}
+
+// --- booking ----------------------------------------------------------
+{
+  const r = await as(PT.mine, `SELECT (request_appointment(
+      (SELECT id FROM services ORDER BY name_en LIMIT 1),
+      (SELECT id FROM staff WHERE auth_user_id = '${ID.dentist}'),
+      date_trunc('hour', now()) - interval '2 days')).id`);
+  ok('a patient cannot book a time that has gone', r.error !== null, r.error ?? 'allowed');
+}
+{
+  const r = await as(PT.stranger, `SELECT (request_appointment(
+      (SELECT id FROM services ORDER BY name_en LIMIT 1),
+      (SELECT id FROM staff WHERE auth_user_id = '${ID.dentist}'),
+      now() + interval '3 days')).id`);
+  ok('somebody with no patient row cannot book at all', r.error !== null, r.error ?? 'allowed');
+}
+// The clinic above opens on Mondays only, 09:00-21:00 Cairo. These two
+// are the same statement an hour apart in the week, and the difference
+// between them is the whole of 007: the hours are the clinic's wall
+// clock, not the server's.
+const NEXT_MON_NOON =
+  `((date_trunc('week', (now() AT TIME ZONE 'Africa/Cairo')::date + 7)
+     + interval '12 hours') AT TIME ZONE 'Africa/Cairo')`;
+const NEXT_SUN_NOON =
+  `((date_trunc('week', (now() AT TIME ZONE 'Africa/Cairo')::date + 7)
+     + interval '6 days 12 hours') AT TIME ZONE 'Africa/Cairo')`;
+const CHECKUP = '55555555-5555-5555-5555-555555555551';
+const DR = `(SELECT id FROM staff WHERE auth_user_id = '${ID.dentist}')`;
+
+{
+  const r = await as(PT.mine,
+    `SELECT (request_appointment('${CHECKUP}', ${DR}, ${NEXT_SUN_NOON})).id`);
+  ok('a patient cannot book on a day the clinic is shut',
+     r.error === 'clinic-is-closed-then', r.error ?? 'allowed');
+}
+{
+  const r = await as(PT.mine,
+    `SELECT (request_appointment('${CHECKUP}', ${DR}, ${NEXT_MON_NOON})).status::text AS status`);
+  ok('a patient can book a slot the clinic is open for',
+     r.error === null && r.rows?.[0]?.status === 'pending',
+     r.error ?? JSON.stringify(r.rows?.[0]));
+}
+{
+  // The clinic seeded one chair, so the second request for the same hour
+  // has nowhere to put anybody. This is the exclusion constraint in 001
+  // doing the refusing, reached through the chair search.
+  const r = await as(PT.other,
+    `SELECT (request_appointment('${CHECKUP}', ${DR}, ${NEXT_MON_NOON})).id`);
+  ok('a second patient cannot take a slot that is already held',
+     r.error !== null, r.error ?? 'allowed');
+}
+{
+  // And the booking is the patient's own, marked as coming from outside.
+  const r = await as(PT.mine,
+    `SELECT status::text AS status, created_by FROM appointments
+      WHERE patient_id = '${MINE}' ORDER BY starts_at DESC LIMIT 1`);
+  ok("a patient's own booking arrives as a request, not a confirmation",
+     r.rows?.[0]?.status === 'pending' && r.rows?.[0]?.created_by === null,
+     r.error ?? JSON.stringify(r.rows?.[0]));
+}
+{
+  const r = await as(PT.mine,
+    `SELECT (cancel_my_appointment(
+       (SELECT id FROM appointments WHERE patient_id = '${MINE}'
+         ORDER BY starts_at DESC LIMIT 1))).status::text AS status`);
+  ok('a patient can cancel their own appointment ahead of time',
+     r.error === null && r.rows?.[0]?.status === 'cancelled',
+     r.error ?? JSON.stringify(r.rows?.[0]));
+}
+
+{
+  const r = await as(PT.mine,
+    `SELECT cancel_my_appointment('77777777-0000-0000-0000-00000000000f')`);
+  ok('cancelling an appointment that is not theirs fails loudly',
+     r.error !== null, r.error ?? 'reported success');
+}
+
+// --- 018: finding a free hour without reading the diary ---------------
+console.log('\n== what the patient app is allowed to know about the diary ==');
+
+const MONDAY = `(date_trunc('week', (now() AT TIME ZONE 'Africa/Cairo')::date + 7))::date`;
+const SUNDAY = `(date_trunc('week', (now() AT TIME ZONE 'Africa/Cairo')::date + 7) + interval '6 days')::date`;
+
+{
+  const r = await as(PT.mine,
+    `SELECT count(*)::int AS n FROM free_slots('${CHECKUP}', ${MONDAY})`);
+  ok('a patient is offered times on a day the clinic opens',
+     r.error === null && r.rows?.[0]?.n > 0, r.error ?? `${r.rows?.[0]?.n} slots`);
+}
+{
+  const r = await as(PT.mine,
+    `SELECT count(*)::int AS n FROM free_slots('${CHECKUP}', ${SUNDAY})`);
+  ok('and none on a day it does not',
+     r.error === null && r.rows?.[0]?.n === 0, r.error ?? `${r.rows?.[0]?.n} slots`);
+}
+{
+  // The point of the whole function: it answers from a table the asker
+  // can only see their own rows in.
+  const direct = await as(PT.mine,
+    `SELECT count(*)::int AS n FROM appointments WHERE patient_id <> '${MINE}'`);
+  const viaFn  = await as(PT.mine,
+    `SELECT count(*)::int AS n FROM free_slots('${CHECKUP}', ${MONDAY})`);
+  ok('the patient sees none of the diary the function consults',
+     direct.rows?.[0]?.n === 0 && viaFn.rows?.[0]?.n > 0,
+     `${direct.rows?.[0]?.n} other rows visible, ${viaFn.rows?.[0]?.n} slots offered`);
+}
+{
+  // Book noon, then ask again: the hour that was offered is gone, and
+  // the patient learns that without learning whose it is.
+  const before = await as(PT.mine,
+    `SELECT count(*)::int AS n FROM free_slots('${CHECKUP}', ${MONDAY})
+      WHERE starts_at = ${NEXT_MON_NOON}`);
+  await as(PT.other,
+    `SELECT (request_appointment('${CHECKUP}', ${DR}, ${NEXT_MON_NOON})).id`);
+  const after = await as(PT.mine,
+    `SELECT count(*)::int AS n FROM free_slots('${CHECKUP}', ${MONDAY})
+      WHERE starts_at = ${NEXT_MON_NOON}`);
+  // Before: one row per clinician who could take it. After: none at
+  // all, because this clinic seeded a single chair -- so one booking
+  // closes the hour for everybody, which is the chair constraint in 001
+  // showing up in the patient's booking screen exactly as it should.
+  ok('an hour somebody else booked stops being offered',
+     before.rows?.[0]?.n > 0 && after.rows?.[0]?.n === 0,
+     `${before.rows?.[0]?.n} before, ${after.rows?.[0]?.n} after`);
+}
+{
+  const r = await as(PT.stranger,
+    `SELECT count(*)::int AS n FROM free_slots('${CHECKUP}', ${MONDAY})`);
+  ok('a login that is neither patient nor staff is told nothing',
+     r.error === null && r.rows?.[0]?.n === 0, r.error ?? `${r.rows?.[0]?.n} slots`);
+}
 
 console.log('\n== the anon key, which ships in the browser ==');
 await db.exec('RESET ROLE');

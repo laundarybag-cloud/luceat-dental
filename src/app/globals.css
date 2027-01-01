@@ -28,6 +28,35 @@
   /* Text-safe gold: 5.1:1 on --color-gold-100. */
   --color-gold-600: #7e5f2f;
 
+  /* ---- Warm neutrals, for the patient app ------------------------------
+     Drawn from the clinic's own photography rather than invented: the coat
+     is a warm greige, the scarf a dusty mauve, and the mark on the pocket
+     is the same gold as above. The forest green stays what it has always
+     been -- the colour of an action -- but a forest panel behind that
+     photograph fought it, so the patient app rests on these instead. One
+     identity, two temperatures, no second brand.                        */
+  --color-warm-50: #faf8f6;
+  --color-warm-100: #f4f0eb;
+  --color-warm-200: #e9e1d8;
+  --color-warm-300: #d8cabc;
+  --color-warm-400: #bfa896;
+  --color-warm-500: #9c8472;
+  --color-warm-600: #7b6756;
+  --color-warm-700: #5d4e41;
+
+  --color-mauve-100: #efe8ea;
+  --color-mauve-200: #ded0d4;
+  --color-mauve-400: #a98e96;
+  --color-mauve-600: #7a626a;
+
+  /* ---- The patient app's own shapes ------------------------------------
+     A phone is held, not pointed at. Everything is rounder and the touch
+     targets are larger than the clinic suite's, which is a dense desktop
+     tool used all day by somebody who knows it.                         */
+  --radius-pill: 999px;
+  --radius-sheet: 1.5rem;
+  --radius-tile: 1.125rem;
+
   /* ---- Surfaces & text -------------------------------------------------- */
   --color-canvas: #f5f7f4;
   --color-surface: #ffffff;
