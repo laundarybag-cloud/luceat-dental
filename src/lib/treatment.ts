@@ -7,7 +7,15 @@ import type { MessageKey } from "./i18n";
  */
 import type { TreatmentPlan, TreatmentStep } from "@/lib/mock/patients";
 
-export type PlanStatus = "not_started" | "in_progress" | "completed" | "stalled";
+export type PlanStatus =
+  | "not_started"
+  | "in_progress"
+  | "completed"
+  | "stalled"
+  // Stored on the plan, not derived from its steps.
+  | "draft"
+  | "proposed"
+  | "abandoned";
 
 export interface PlanSummary {
   total: number;
@@ -26,14 +34,20 @@ export interface PlanSummary {
 export function summarise(plan: TreatmentPlan): PlanSummary {
   const steps = plan.steps;
   const completed = steps.filter((s) => s.status === "done");
-  const scheduled = steps.filter((s) => s.status !== "done" && s.date);
-  const unscheduled = steps.filter((s) => s.status !== "done" && !s.date);
+  // A skipped step is not coming, so it is not waiting to be booked and
+  // it is not a gap in the plan's progress either. Counting it as
+  // unscheduled would put it on the list of work still to arrange.
+  const live = steps.filter((s) => s.status !== "skipped");
+  const scheduled = live.filter((s) => s.status !== "done" && s.date);
+  const unscheduled = live.filter((s) => s.status !== "done" && !s.date);
 
-  const total = steps.reduce((sum, s) => sum + s.cost, 0);
+  // Cost follows the same rule: work the clinic decided against is not
+  // money the patient owes.
+  const total = live.reduce((sum, s) => sum + s.cost, 0);
   const invoiced = completed.reduce((sum, s) => sum + s.cost, 0);
 
-  const status: PlanStatus =
-    completed.length === steps.length
+  const derived: PlanStatus =
+    completed.length === live.length
       ? "completed"
       : completed.length === 0
         ? "not_started"
@@ -42,15 +56,29 @@ export function summarise(plan: TreatmentPlan): PlanSummary {
           ? "stalled"
           : "in_progress";
 
+  /*
+    A stored status wins where it says something the steps cannot. A
+    draft or a proposal has not been agreed, and an abandoned plan is
+    over however many of its steps were finished; the rest -- accepted,
+    in progress, completed -- are the step pattern said twice, and the
+    derived one is the more informative of the two.
+  */
+  const status: PlanStatus =
+    plan.storedStatus === "draft" ||
+    plan.storedStatus === "proposed" ||
+    plan.storedStatus === "abandoned"
+      ? plan.storedStatus
+      : derived;
+
   return {
     total,
     invoiced,
     remaining: total - invoiced,
-    sessions: steps.length,
+    sessions: live.length,
     completed: completed.length,
     scheduled: scheduled.length,
     unscheduled: unscheduled.length,
-    progress: steps.length ? (completed.length / steps.length) * 100 : 0,
+    progress: live.length ? (completed.length / live.length) * 100 : 0,
     status,
     nextUnscheduled: unscheduled[0],
   };
@@ -80,6 +108,21 @@ export const PLAN_STATUS_META: Record<
     chip: "bg-status-completed-bg text-status-completed",
     hintKey: "planStatus.completed.hint",
   },
+  draft: {
+    labelKey: "plans.draft",
+    chip: "bg-surface-sunken text-ink-muted",
+    hintKey: "planStatus.draft.hint",
+  },
+  proposed: {
+    labelKey: "plans.proposed",
+    chip: "bg-status-pending-bg text-status-pending",
+    hintKey: "planStatus.proposed.hint",
+  },
+  abandoned: {
+    labelKey: "plans.abandoned",
+    chip: "bg-surface-sunken text-ink-faint",
+    hintKey: "planStatus.abandoned.hint",
+  },
 };
 
 export const STEP_STATUS_META = {
@@ -94,5 +137,9 @@ export const STEP_STATUS_META = {
   planned: {
     labelKey: "stepStatus.planned",
     chip: "bg-surface-sunken text-ink-soft",
+  },
+  skipped: {
+    labelKey: "stepStatus.skipped",
+    chip: "bg-surface-sunken text-ink-faint line-through",
   },
 } as const;

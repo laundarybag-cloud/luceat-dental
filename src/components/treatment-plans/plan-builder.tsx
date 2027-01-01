@@ -12,12 +12,14 @@ import {
 } from "lucide-react";
 import { patientRecords } from "@/lib/mock/patients";
 import { doctorProfiles } from "@/lib/mock/doctors";
-import { catalogue, isBookable } from "@/lib/mock/catalogue";
+import { isBookable } from "@/lib/mock/catalogue";
+import { useServicesStore } from "@/components/shell/admin-stores";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/overlay";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { usePlans } from "@/components/treatment-plans/store";
 import { useI18n } from "@/components/i18n/locale-context";
 
 interface DraftStep {
@@ -36,6 +38,8 @@ export function PlanBuilderDialog({
 }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
+  const { add, live } = usePlans();
+  const [saving, setSaving] = React.useState(false);
   const [title, setTitle] = React.useState("");
   const [patient, setPatient] = React.useState(patientId ?? "");
   const [doctorId, setDoctorId] = React.useState("");
@@ -53,14 +57,27 @@ export function PlanBuilderDialog({
   }, [open, patientId]);
 
   const doctor = doctorProfiles.find((d) => d.id === doctorId);
+  // The clinic's own catalogue when there is a database, the fixture's
+  // otherwise. A plan built from sample services would name treatments
+  // this clinic does not offer and price them at a sample clinic's
+  // rates -- and the service ids would belong to no row, so the steps
+  // would point at nothing.
+  const { items: catalogue } = useServicesStore();
 
-  // Only services this clinician provides can be sequenced into their plan.
+  // Only services this clinician provides can be sequenced into their
+  // plan -- in the demo. Live, `staff_services` is read by nothing here
+  // and a clinician's service list is empty, so restricting by it would
+  // offer no services at all.
   const available = React.useMemo(
     () =>
       catalogue.filter(
-        (s) => isBookable(s) && (!doctor || doctor.serviceIds.includes(s.id))
+        (s) =>
+          isBookable(s) &&
+          (!doctor ||
+            !doctor.serviceIds.length ||
+            doctor.serviceIds.includes(s.id))
       ),
-    [doctor]
+    [catalogue, doctor]
   );
 
   const resolved = steps.map((s) => ({
@@ -98,14 +115,48 @@ export function PlanBuilderDialog({
       return next;
     });
 
-  const submit = () => {
+  const submit = async () => {
     setTouched(true);
-    if (blocked) return;
-    toast({
-      tone: "info",
-      title: t("plans.notSaved"),
-      detail: t("plans.notSavedBody"),
+    if (blocked || saving) return;
+
+    if (!live) {
+      toast({
+        tone: "info",
+        title: t("plans.notSaved"),
+        detail: t("plans.notSavedBody"),
+      });
+      onOpenChange(false);
+      return;
+    }
+
+    setSaving(true);
+    const result = await add({
+      // `patient` is the chosen one; the `patientId` prop only seeds it.
+      patientId: patient,
+      title,
+      steps: steps.map((st) => {
+        const service = catalogue.find((c) => c.id === st.serviceId);
+        return {
+          // A step is stored by its description, and the description is
+          // the service's name: the builder offers nothing else to type.
+          description: service?.name ?? "",
+          serviceId: st.serviceId || null,
+          // The catalogue price is the plan's price. Sending null would
+          // make the step free, which is not the same statement.
+          price: service?.price ?? null,
+        };
+      }),
     });
+    setSaving(false);
+
+    if (!result.ok) {
+      // The dialog stays open with the plan still in it. A plan is a
+      // sequence somebody worked out; losing it to a failed write is
+      // worse than a second attempt.
+      toast({ tone: "warning", title: t("plans.couldNotSave") });
+      return;
+    }
+    toast({ tone: "success", title: t("plans.saved") });
     onOpenChange(false);
   };
 

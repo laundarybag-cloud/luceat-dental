@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, SearchX } from "lucide-react";
-import { planIndex, type PlanIndexEntry } from "@/lib/mock/treatment-plans";
+import { type PlanIndexEntry } from "@/lib/mock/treatment-plans";
+import { usePlans } from "@/components/treatment-plans/store";
 import { doctorProfiles } from "@/lib/mock/doctors";
 import { PLAN_STATUS_META } from "@/lib/treatment";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
 }
 
 export function PlansIndex() {
+  const { entries: planIndex, loading, error, live } = usePlans();
   const { t, fmt } = useI18n();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
@@ -41,7 +43,11 @@ export function PlansIndex() {
     const q = query.trim().toLowerCase();
     return planIndex.filter((e) => {
       if (status !== "all" && e.summary.status !== status) return false;
-      if (doctor !== "all" && e.plan.doctorId !== doctor) return false;
+      // The database does not record a plan's treating clinician, so
+      // every live plan has an empty doctorId and this filter would
+      // return nothing for every choice but "all".
+      if (!live && doctor !== "all" && e.plan.doctorId !== doctor)
+        return false;
       if (
         q &&
         !e.patient.name.toLowerCase().includes(q) &&
@@ -51,7 +57,7 @@ export function PlansIndex() {
         return false;
       return true;
     });
-  }, [query, status, doctor]);
+  }, [planIndex, live, query, status, doctor]);
 
   const value = planIndex.reduce((sum, e) => sum + e.summary.total, 0);
   const outstanding = planIndex.reduce((sum, e) => sum + e.summary.remaining, 0);
@@ -179,16 +185,28 @@ export function PlansIndex() {
 
   return (
     <div className="space-y-4">
+      {error ? (
+        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[0.8rem] text-ink">
+          {t("plans.loadFailed")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-title text-ink">{t("plans.title")}</h1>
           <p className="text-[0.75rem] text-ink-muted">
-            {t("plans.subtitle", {
-              count: fmt.number(planIndex.length),
-              clinicians: fmt.number(
-                new Set(planIndex.map((e) => e.plan.doctorId)).size
-              ),
-            })}
+            {loading
+              ? t("common.loading")
+              : t("plans.subtitle", {
+                  count: fmt.number(planIndex.length),
+                  clinicians: fmt.number(
+                    // Live this is always nought: a plan's clinician is
+                    // not recorded. Counting the empty string as one
+                    // would report "1 clinician" for the whole clinic.
+                    new Set(
+                      planIndex.map((e) => e.plan.doctorId).filter(Boolean)
+                    ).size
+                  ),
+                })}
           </p>
         </div>
         <Button variant="primary" size="md" onClick={() => setBuilderOpen(true)}>

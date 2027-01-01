@@ -45,7 +45,13 @@ export interface TreatmentStep {
   name: string;
   /** The catalogue service this step books. Cost and duration come from it. */
   serviceId: string;
-  status: "done" | "active" | "planned";
+  /**
+   * `skipped` is the database's fourth value and had no equivalent here,
+   * so a step the clinic had decided against would have been drawn as
+   * one still to come. The other three map onto `completed`,
+   * `scheduled` and `pending`.
+   */
+  status: "done" | "active" | "planned" | "skipped";
   /** Set once the step has an appointment. */
   date?: string;
   appointmentId?: string;
@@ -60,6 +66,25 @@ export interface TreatmentPlan {
   doctorId: string;
   created: string;
   steps: TreatmentStep[];
+  /**
+   * What the clinic has recorded about the plan itself.
+   *
+   * The summary derives a status from the steps, which works for "half
+   * done, nothing booked" but cannot express the three things only the
+   * clinic knows: that a plan is still a draft, that it has been put to
+   * the patient, or that it has been abandoned. A plan the clinic
+   * abandoned would otherwise be shown as in progress because its steps
+   * say so. Absent in the demo, where plans have no stored status.
+   */
+  storedStatus?:
+    | "draft"
+    | "proposed"
+    | "accepted"
+    | "in_progress"
+    | "completed"
+    | "abandoned";
+  /** Set when the patient consented to the plan as it now stands. */
+  consentedAt?: string;
 }
 
 export interface Prescription {

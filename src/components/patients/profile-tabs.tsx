@@ -450,6 +450,9 @@ const STEP_ICON = {
   done: CheckCircle2,
   active: CircleDot,
   planned: Circle,
+  // Decided against. Drawn like a planned step, struck through by the
+  // chip, rather than given an icon that suggests it is coming.
+  skipped: Circle,
 } as const;
 
 export function TreatmentPlansTab({ patient }: { patient: PatientRecord }) {

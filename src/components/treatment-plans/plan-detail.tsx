@@ -21,6 +21,7 @@ import { doctorProfileById } from "@/lib/mock/doctors";
 import { serviceById } from "@/lib/mock/schedule";
 import { summarise, PLAN_STATUS_META, STEP_STATUS_META } from "@/lib/treatment";
 import { relocalizePlan } from "@/lib/mock/treatment-plans";
+import { usePlans } from "@/components/treatment-plans/store";
 import { formatTime } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
@@ -41,6 +42,9 @@ const STEP_ICON = {
   done: CheckCircle2,
   active: CircleDot,
   planned: Circle,
+  // Decided against. Drawn like a planned step, struck through by the
+  // chip, rather than given an icon that suggests it is coming.
+  skipped: Circle,
 } as const;
 
 function Stat({
@@ -81,7 +85,18 @@ export function PlanDetail({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { can } = useRole();
-  const [plan, setPlan] = React.useState(initialPlan);
+  const [localPlan, setPlan] = React.useState(initialPlan);
+  const { entries, live, markStep } = usePlans();
+  /*
+    Live, the plan is whatever the store last read. Marking a step
+    complete used to change React state and nothing else, so a clinician
+    could tick off a session, be told the amount was invoiced, and find
+    it pending again on the next visit -- and the consent the patient
+    gave to the earlier plan would still have looked current.
+  */
+  const plan = live
+    ? (entries.find((e) => e.plan.id === initialPlan.id)?.plan ?? initialPlan)
+    : localPlan;
   const [scheduling, setScheduling] = React.useState<TreatmentStep | null>(null);
   const [note, setNote] = React.useState("");
 
@@ -113,7 +128,23 @@ export function PlanDetail({
     }));
   };
 
-  const complete = (step: TreatmentStep) => {
+  const complete = async (step: TreatmentStep) => {
+    if (live) {
+      const result = await markStep(plan.id, step.id, "done");
+      if (!result.ok) {
+        toast({ tone: "warning", title: t("plans.stepNotSaved") });
+        return;
+      }
+      toast({
+        tone: "success",
+        title: t("toast.stepCompleted", { step: step.name }),
+        // The money is a separate act: marking a session done does not
+        // raise an invoice, and saying an amount was invoiced when no
+        // invoice exists is the claim this screen used to make.
+        detail: t("plans.stepDoneConsentCleared"),
+      });
+      return;
+    }
     // Cloning drops the language getters, so the copy is re-resolved.
     setPlan((p) =>
       relocalizePlan({
@@ -340,7 +371,7 @@ export function PlanDetail({
                             variant="ghost"
                             size="sm"
                             disabled={!can("records.notes.add")}
-                            onClick={() => complete(step)}
+                            onClick={() => void complete(step)}
                           >
                             <Check />
                             {t("appt.drawer.markCompleted")}
