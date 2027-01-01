@@ -18,7 +18,7 @@ import {
   setAppointmentStatus,
   type Refusal,
 } from "@/lib/db/appointments";
-import { TODAY } from "@/lib/now";
+import { openingDay } from "@/lib/now";
 
 /**
  * In-memory appointment book.
@@ -147,9 +147,10 @@ export function AppointmentsProvider({
 
       // A generous window either side of the clinic's today: enough for
       // the month view to be whole, without dragging in years of history.
-      const from = new Date(`${TODAY}T00:00:00.000Z`);
+      const anchor = openingDay();
+      const from = new Date(`${anchor}T00:00:00.000Z`);
       from.setUTCDate(from.getUTCDate() - 45);
-      const to = new Date(`${TODAY}T00:00:00.000Z`);
+      const to = new Date(`${anchor}T00:00:00.000Z`);
       to.setUTCDate(to.getUTCDate() + 120);
 
       const book = await listAppointments(

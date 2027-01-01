@@ -6,7 +6,7 @@ import { patientRecords, type PatientRecord } from "@/lib/mock/patients";
 import { useI18n } from "@/components/i18n/locale-context";
 import type { MessageKey } from "@/lib/i18n";
 import { ageOn } from "@/lib/age";
-import { TODAY } from "@/lib/now";
+import { openingDay } from "@/lib/now";
 import { dbConfigured } from "@/lib/db/client";
 import {
   listPatients,
@@ -178,8 +178,11 @@ export function PatientsProvider({ children }: { children: React.ReactNode }) {
       // with something invented just to get past it.
       const dateOfBirth = intake.dateOfBirth.trim();
       if (dateOfBirth) {
-        if (dateOfBirth > TODAY) errors.dateOfBirth = "v.dobFuture";
-        else if (ageOn(dateOfBirth, TODAY) > 120)
+        // Against the frozen fixture date this refused a baby born
+        // after it as "in the future". It asks the clock now.
+        const day = openingDay();
+        if (dateOfBirth > day) errors.dateOfBirth = "v.dobFuture";
+        else if (ageOn(dateOfBirth, day) > 120)
           errors.dateOfBirth = "v.dobTooOld";
       }
 

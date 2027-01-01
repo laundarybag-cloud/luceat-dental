@@ -13,6 +13,7 @@ import {
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 
 import { TODAY } from "@/lib/mock/schedule";
+import { openingDay } from "@/lib/now";
 import { useLiveClinicians } from "@/components/patients/clinicians";
 import { useSettings } from "@/components/settings/settings-context";
 import { describeHours } from "@/lib/settings";
@@ -62,6 +63,7 @@ function Toolbar({
   setView,
   cursor,
   setCursor,
+  today,
   doctorId,
   setDoctorId,
   serviceId,
@@ -78,6 +80,7 @@ function Toolbar({
   setView: (v: View) => void;
   cursor: string;
   setCursor: (d: string) => void;
+  today: string;
   doctorId: string;
   setDoctorId: (v: string) => void;
   serviceId: string;
@@ -134,9 +137,9 @@ function Toolbar({
         </div>
 
         <Button
-          variant={cursor === TODAY ? "subtle" : "secondary"}
+          variant={cursor === today ? "subtle" : "secondary"}
           size="md"
-          onClick={() => setCursor(TODAY)}
+          onClick={() => setCursor(today)}
         >
           {t("common.today")}
         </Button>
@@ -300,7 +303,21 @@ function Module() {
   const { appointments, live, error } = useAppointments();
 
   const [view, setView] = React.useState<View>("day");
+  /*
+    The cursor starts on the fixture day and moves to the real one once
+    the component is mounted, rather than being read from the clock in
+    the initialiser. This page is prerendered, so an initialiser that
+    asked what day it is would bake the build's date into the HTML and
+    disagree with the browser the first time somebody opened it after
+    midnight. The effect runs before anything is drawn against it.
+  */
   const [cursor, setCursor] = React.useState(TODAY);
+  const [today, setToday] = React.useState(TODAY);
+  React.useEffect(() => {
+    const day = openingDay();
+    setToday(day);
+    setCursor(day);
+  }, []);
   const [doctorId, setDoctorId] = React.useState("all");
   const [serviceId, setServiceId] = React.useState("all");
   const [statuses, setStatuses] = React.useState<AppointmentStatus[]>([]);
@@ -408,6 +425,7 @@ function Module() {
         setView={setView}
         cursor={cursor}
         setCursor={setCursor}
+        today={today}
         doctorId={doctorId}
         setDoctorId={setDoctorId}
         serviceId={serviceId}

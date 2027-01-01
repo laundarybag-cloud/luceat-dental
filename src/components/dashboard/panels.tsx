@@ -30,6 +30,7 @@ import {
 } from "@/lib/mock/clinic";
 import type { ActivityEntry, Appointment } from "@/lib/types";
 import { NOW, TODAY, weekAppointments } from "@/lib/mock/schedule";
+import { openingDay } from "@/lib/now";
 import { useClinicHeadline } from "@/components/dashboard/use-headline";
 import { useNotifications } from "@/components/notifications/notification-context";
 import { useAppointments } from "@/components/appointments/store";
@@ -90,7 +91,13 @@ function useHeroFacts() {
     : weekAppointments.filter((a) => a.start.startsWith(TODAY));
   // Who is in today, from who is booked in today.
   const onShift = new Set(today.map((a) => a.doctorId).filter(Boolean)).size;
-  const hour = new Date(NOW).getUTCHours();
+  /*
+    The greeting and the date printed beside it had stayed on the
+    fixture Friday while the numbers under them came from the clinic's
+    own rows, so the clinic was wished a good morning on a day six
+    weeks gone. They follow the same clock the figures do.
+  */
+  const hour = live ? new Date().getHours() : new Date(NOW).getUTCHours();
   const greetingKey =
     hour < 12
       ? ("dashboard.greeting.morning" as const)
@@ -101,6 +108,7 @@ function useHeroFacts() {
   return {
     greetingKey,
     onShift,
+    day: live ? openingDay() : TODAY,
     done: headline.completedToday,
     total: headline.appointmentsToday,
   };
@@ -195,7 +203,7 @@ export function WelcomeBanner() {
             <HeroFact
               icon={<CalendarClock />}
               label={t("dashboard.fact.today")}
-              value={fmt.fullDate(TODAY)}
+              value={fmt.fullDate(facts.day)}
             />
             <HeroFact
               icon={<Activity />}
