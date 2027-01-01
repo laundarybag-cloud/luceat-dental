@@ -51,6 +51,16 @@ export interface Clinician {
   id: string;
   fullName: string;
   specialty: string | null;
+  /**
+   * Always null until migration 019 adds `staff.photo_url` and puts it
+   * in `clinicians_public`. The field is here because the screens that
+   * show a clinician should be written once, for the clinic that has
+   * photographs, rather than rewritten when it gets them; `Avatar`
+   * draws initials while this is null and changes nothing when it is
+   * not. Selecting a column the database does not have would fail the
+   * whole query, so the loader does not ask for it yet.
+   */
+  photo: string | null;
 }
 
 export interface MyAppointment {
@@ -186,6 +196,7 @@ export async function loadClinicians(): Promise<Clinician[]> {
     id: s.id,
     fullName: s.full_name,
     specialty: s.specialty ?? null,
+    photo: null, // see Clinician.photo -- waiting on 019
   }));
 }
 

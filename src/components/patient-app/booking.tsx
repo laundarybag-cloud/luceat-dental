@@ -17,11 +17,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { useClinic } from "./clinic-provider";
 import {
-  Tile, SectionHeading, Chip, Tap, Stepper, EmptyState, Skeleton,
+  Tile, SectionHeading, Chip, Tap, Stepper, EmptyState, Skeleton, Avatar, ServiceIcon,
 } from "./ui";
 import {
   loadFreeSlots, requestAppointment,
@@ -174,11 +174,12 @@ export function BookingFlow() {
                   <button
                     type="button"
                     onClick={() => { setService(s); setSlot(null); setStep(1); }}
-                    className="flex w-full items-center justify-between gap-3 rounded-tile border border-line bg-surface p-4 text-start shadow-card transition-colors hover:border-forest-300 hover:bg-forest-50"
+                    className="flex w-full items-center gap-3 rounded-tile border border-line bg-surface p-3.5 text-start shadow-lift transition-all duration-200 hover:border-forest-300 active:scale-[0.98]"
                   >
-                    <span className="min-w-0">
+                    <ServiceIcon category={s.category} />
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate text-card text-ink">{s.nameAr}</span>
-                      <span className="mt-0.5 block text-small text-ink-muted">
+                      <span className="mt-0.5 block truncate text-small text-ink-muted">
                         {t("pa.book.minutes", { n: String(s.durationMin) })}
                       </span>
                     </span>
@@ -200,6 +201,7 @@ export function BookingFlow() {
             <li>
               <ClinicianRow
                 label={t("pa.book.anyClinician")}
+                icon={<Users />}
                 onClick={() => { setClinician(null); setSlot(null); setStep(2); }}
                 selected={clinician === null}
               />
@@ -208,6 +210,7 @@ export function BookingFlow() {
               <li key={c.id}>
                 <ClinicianRow
                   label={c.fullName}
+                  avatar={{ name: c.fullName, photo: c.photo }}
                   sub={c.specialty ?? undefined}
                   onClick={() => { setClinician(c); setSlot(null); setStep(2); }}
                   selected={clinician?.id === c.id}
@@ -334,21 +337,45 @@ function Chosen({
 }
 
 function ClinicianRow({
-  label, sub, onClick, selected,
-}: { label: string; sub?: string; onClick: () => void; selected?: boolean }) {
+  label, sub, onClick, selected, avatar, icon,
+}: {
+  label: string;
+  sub?: string;
+  onClick: () => void;
+  selected?: boolean;
+  /** The clinician this row is for, when it is for one. */
+  avatar?: { name: string; photo: string | null };
+  /** Used instead, for the row that is not a person. */
+  icon?: React.ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-tile border bg-surface p-4 text-start shadow-card transition-colors",
-        selected ? "border-forest-400 bg-forest-50" : "border-line hover:border-forest-300 hover:bg-forest-50"
+        "flex w-full items-center gap-3 rounded-tile border bg-surface p-3.5 text-start shadow-lift transition-all duration-200 active:scale-[0.98]",
+        selected
+          ? "border-forest-400 bg-forest-50 ring-2 ring-forest-200"
+          : "border-line hover:border-forest-300"
       )}
     >
-      <span className="min-w-0">
+      {avatar ? (
+        <Avatar name={avatar.name} photo={avatar.photo} />
+      ) : icon ? (
+        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-pill bg-warm-200 text-warm-700 [&_svg]:size-[1.375rem]">
+          {icon}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
         <span className="block truncate text-card text-ink">{label}</span>
-        {sub ? <span className="mt-0.5 block text-small text-ink-muted">{sub}</span> : null}
+        {sub ? <span className="mt-0.5 block truncate text-small text-ink-muted">{sub}</span> : null}
       </span>
+      <Check
+        className={cn(
+          "size-5 shrink-0 transition-opacity",
+          selected ? "text-forest-700 opacity-100" : "opacity-0"
+        )}
+      />
     </button>
   );
 }

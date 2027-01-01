@@ -15,6 +15,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import {
   House, CalendarPlus, CalendarDays, Stethoscope, Ellipsis, LogOut,
 } from "lucide-react";
@@ -112,15 +113,40 @@ function Chrome({ children }: { children: React.ReactNode }) {
 
       {patient && !patient.verified ? <UnverifiedBanner /> : null}
 
-      <main className="mx-auto w-full max-w-[42rem] px-4 pb-28 pt-5">
-        {children}
+      {/*
+        Keyed on the path, so moving between tabs is a short rise rather
+        than a cut. It is deliberately quick and small: a patient moves
+        through these five screens constantly, and an animation that is
+        charming the first time is in the way by the tenth.
+      */}
+      <main className="mx-auto w-full max-w-[42rem] px-4 pb-32 pt-5">
+        <motion.div
+          key={pathname}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {children}
+        </motion.div>
       </main>
 
+      {/*
+        A floating bar rather than a strip welded to the bottom edge.
+        The edge-to-edge version read as part of the page it was sitting
+        on; lifted off it, with the page visibly running underneath, it
+        reads as the app's own furniture -- which is what it is.
+
+        The forest pill behind the active icon is one element that moves
+        between tabs rather than one per tab being faded in and out, so
+        the eye follows a thing travelling instead of guessing which of
+        five places just lit up. `layoutId` is what makes it the same
+        element across renders.
+      */}
       <nav
         aria-label={t("pa.nav.home")}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        <ul className="mx-auto flex w-full max-w-[42rem] items-stretch">
+        <ul className="mx-auto flex w-full max-w-[28rem] items-stretch rounded-[1.75rem] border border-line bg-surface/92 p-1.5 shadow-float backdrop-blur-xl">
           {TABS.map((tab) => {
             // `/my` would otherwise look active on every page under it.
             const active =
@@ -131,20 +157,38 @@ function Chrome({ children }: { children: React.ReactNode }) {
                 <Link
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-[4.25rem] flex-col items-center justify-center gap-1 text-label transition-colors",
-                    active ? "text-forest-800" : "text-ink-faint hover:text-ink-soft"
-                  )}
+                  className="group flex flex-col items-center gap-1 rounded-[1.375rem] px-1 py-2 text-label transition-colors"
                 >
-                  <Icon className={cn("size-5", active && "stroke-[2.25]")} />
-                  <span className="truncate px-1">{t(tab.labelKey)}</span>
+                  <span className="relative inline-flex size-9 items-center justify-center">
+                    {active ? (
+                      <motion.span
+                        layoutId="pa-tab-pill"
+                        className="absolute inset-0 rounded-pill bg-forest-800"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    ) : null}
+                    <Icon
+                      className={cn(
+                        "relative size-[1.1875rem] transition-colors duration-200",
+                        active
+                          ? "stroke-[2.25] text-white"
+                          : "text-ink-faint group-hover:text-ink-soft group-active:scale-90"
+                      )}
+                    />
+                  </span>
+                  <span
+                    className={cn(
+                      "max-w-full truncate transition-colors",
+                      active ? "font-semibold text-forest-800" : "text-ink-faint"
+                    )}
+                  >
+                    {t(tab.labelKey)}
+                  </span>
                 </Link>
               </li>
             );
           })}
         </ul>
-        {/* Clears the home indicator on a notched phone. */}
-        <div className="h-[env(safe-area-inset-bottom)]" />
       </nav>
     </div>
   );

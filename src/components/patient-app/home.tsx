@@ -12,11 +12,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CalendarPlus, Stethoscope, Receipt, ClipboardList } from "lucide-react";
+import { CalendarPlus, Stethoscope, Receipt, ClipboardList, ArrowLeft } from "lucide-react";
+import { motion } from "motion/react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { usePatientAuth } from "./auth-context";
 import { useClinic } from "./clinic-provider";
-import { Tile, SectionHeading, EmptyState, Skeleton, StatusPill, Tap } from "./ui";
+import { Tile, SectionHeading, Skeleton, StatusPill, Tap } from "./ui";
 import {
   loadMyAppointments, loadMyInvoices,
   type MyAppointment, type MyInvoice,
@@ -35,7 +36,7 @@ function daysAway(clinicTime: string): number {
 export function PatientHome() {
   const { t, fmt } = useI18n();
   const { patient } = usePatientAuth();
-  const { zone, loading: clinicLoading } = useClinic();
+  const { zone, clinic, loading: clinicLoading } = useClinic();
 
   const [appointments, setAppointments] = React.useState<MyAppointment[] | null>(null);
   const [invoices, setInvoices] = React.useState<MyInvoice[] | null>(null);
@@ -72,68 +73,110 @@ export function PatientHome() {
   }, [invoices]);
 
   const firstName = (patient?.fullName ?? "").split(" ")[0] ?? "";
+  // The clinic's own name, never the shipped one. Until it answers the
+  // line is simply absent, which is better than a placeholder clinic.
+  const clinicName = clinic?.name ?? "";
 
   return (
-    <div className="space-y-7">
-      <h1 className="text-display text-ink">
-        {t("pa.home.greeting", { name: firstName })}
-      </h1>
+    <motion.div
+      className="space-y-7"
+      initial="hidden"
+      animate="shown"
+      variants={{ shown: { transition: { staggerChildren: 0.07 } } }}
+    >
+      {/*
+        The greeting and the next visit are one block, not two. They are
+        the same thought -- hello, here is where you stand -- and when
+        they were separate cards the screen opened on a bare line of
+        text over an empty white box, which is the part that felt like
+        a form rather than an app.
+      */}
+      <Rise>
+        <section className="overflow-hidden rounded-sheet bg-gradient-to-br from-forest-800 via-forest-700 to-forest-600 p-5 shadow-lift">
+          <p className="text-small text-forest-200">{clinicName}</p>
+          <h1 className="mt-1 text-display text-white">
+            {t("pa.home.greeting", { name: firstName })}
+          </h1>
 
-      <section>
-        <SectionHeading>{t("pa.home.next")}</SectionHeading>
-        {appointments === null ? (
-          <Skeleton className="h-32 w-full rounded-tile" />
-        ) : next ? (
-          <NextAppointment appointment={next} />
-        ) : (
-          <EmptyState
-            icon={<CalendarPlus />}
-            title={t("pa.home.none")}
-            body={t("pa.home.noneBody")}
-            action={
-              <Link href="/my/book" className="mt-1 w-full max-w-[16rem]">
-                <Tap size="md">{t("pa.home.bookNow")}</Tap>
-              </Link>
-            }
-          />
-        )}
-      </section>
-
-      <section>
-        <div className="grid grid-cols-2 gap-3">
-          <QuickLink href="/my/book" icon={<CalendarPlus />} labelKey="pa.home.bookNow" />
-          <QuickLink href="/my/record" icon={<Stethoscope />} labelKey="pa.home.quickRecord" />
-          <QuickLink href="/my/plan" icon={<ClipboardList />} labelKey="pa.home.quickPlan" />
-          <QuickLink href="/my/invoices" icon={<Receipt />} labelKey="pa.home.quickInvoices" />
-        </div>
-      </section>
-
-      <section>
-        <SectionHeading>{t("pa.home.outstanding")}</SectionHeading>
-        {invoices === null ? (
-          <Skeleton className="h-20 w-full rounded-tile" />
-        ) : (
-          <Tile className="flex items-center justify-between">
-            <span className="text-metric text-ink">
-              {/* Rounded to the piastre and never below nought: an
-                  overpayment is the clinic's business to refund, not a
-                  negative number printed at a patient. */}
-              {fmt.moneyPrecise(Math.max(0, outstanding))}
-            </span>
-            {outstanding <= 0 ? (
-              <span className="text-small text-ink-muted">{t("pa.home.settled")}</span>
+          <div className="mt-5">
+            <p className="text-label uppercase text-forest-200">{t("pa.home.next")}</p>
+            {appointments === null ? (
+              <Skeleton className="mt-2 h-24 w-full rounded-tile bg-forest-600/40" />
+            ) : next ? (
+              <NextAppointment appointment={next} />
             ) : (
-              <Link
-                href="/my/invoices"
-                className="text-small font-semibold text-forest-700 underline underline-offset-4"
-              >
-                {t("pa.common.seeAll")}
-              </Link>
+              /* Still the honest line -- the clinic has nothing booked.
+                 It is only dressed for the panel it now sits in. */
+              <div className="mt-2 rounded-tile border border-dashed border-forest-400/60 bg-forest-900/25 p-4 text-center">
+                <p className="text-card text-white">{t("pa.home.none")}</p>
+                <p className="mx-auto mt-1 max-w-[34ch] text-small text-forest-200">
+                  {t("pa.home.noneBody")}
+                </p>
+                <Link href="/my/book" className="mt-4 inline-block w-full max-w-[16rem]">
+                  <Tap size="md" className="w-full bg-white text-forest-800 hover:bg-forest-50">
+                    {t("pa.home.bookNow")}
+                  </Tap>
+                </Link>
+              </div>
             )}
-          </Tile>
-        )}
-      </section>
-    </div>
+          </div>
+        </section>
+      </Rise>
+
+      <Rise>
+        <div className="grid grid-cols-2 gap-3">
+          <QuickLink href="/my/book" icon={<CalendarPlus />} labelKey="pa.home.bookNow" tone="forest" />
+          <QuickLink href="/my/record" icon={<Stethoscope />} labelKey="pa.home.quickRecord" tone="mauve" />
+          <QuickLink href="/my/plan" icon={<ClipboardList />} labelKey="pa.home.quickPlan" tone="gold" />
+          <QuickLink href="/my/invoices" icon={<Receipt />} labelKey="pa.home.quickInvoices" tone="warm" />
+        </div>
+      </Rise>
+
+      <Rise>
+        <section>
+          <SectionHeading>{t("pa.home.outstanding")}</SectionHeading>
+          {invoices === null ? (
+            <Skeleton className="h-20 w-full rounded-tile" />
+          ) : (
+            <Tile className="flex items-center justify-between shadow-lift">
+              <span className="text-metric text-ink">
+                {/* Rounded to the piastre and never below nought: an
+                    overpayment is the clinic's business to refund, not a
+                    negative number printed at a patient. */}
+                {fmt.moneyPrecise(Math.max(0, outstanding))}
+              </span>
+              {outstanding <= 0 ? (
+                <span className="rounded-pill bg-forest-50 px-3 py-1 text-small font-medium text-forest-700">
+                  {t("pa.home.settled")}
+                </span>
+              ) : (
+                <Link
+                  href="/my/invoices"
+                  className="inline-flex items-center gap-1 rounded-pill bg-forest-800 px-4 py-2 text-small font-semibold text-white transition-transform active:scale-95"
+                >
+                  {t("pa.common.seeAll")}
+                  <ArrowLeft className="size-4 rtl:rotate-180" />
+                </Link>
+              )}
+            </Tile>
+          )}
+        </section>
+      </Rise>
+    </motion.div>
+  );
+}
+
+/** One block of the page, arriving a beat after the one above it. */
+function Rise({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 12 },
+        shown: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
+      }}
+    >
+      {children}
+    </motion.div>
   );
 }
 
@@ -145,15 +188,21 @@ function NextAppointment({ appointment }: { appointment: MyAppointment }) {
     : away === 1 ? t("pa.home.tomorrow")
     : t("pa.home.inDays", { n: String(away) });
 
+  /*
+    A white card inside the green panel rather than more green on green.
+    The time is the largest thing on the screen because it is the one
+    fact a patient opens this app to check, and everything else on the
+    card is placed around it.
+  */
   return (
-    <Tile className="space-y-3 border-forest-200 bg-gradient-to-br from-forest-50 to-warm-50">
+    <div className="mt-2 rounded-tile bg-white p-4 shadow-lift">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-card text-forest-900">
+        <div className="min-w-0">
+          <p className="truncate text-card text-ink">
             {appointment.serviceName ?? t("pa.nav.appointments")}
           </p>
           {appointment.dentistName ? (
-            <p className="mt-0.5 text-small text-ink-muted">
+            <p className="mt-0.5 truncate text-small text-ink-muted">
               {t("pa.appts.with", { name: appointment.dentistName })}
             </p>
           ) : null}
@@ -163,31 +212,65 @@ function NextAppointment({ appointment }: { appointment: MyAppointment }) {
           label={t(`status.${appointment.status}` as MessageKey)}
         />
       </div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-title text-forest-900">{fmt.time(appointment.startsAt)}</span>
-        <span className="text-body text-ink-soft">{fmt.longDate(appointment.startsAt)}</span>
-        <span className="ms-auto text-small font-semibold text-forest-700">{when}</span>
+
+      <div className="mt-4 flex items-end gap-3 border-t border-line pt-3">
+        <span className="text-[2rem] font-semibold leading-none tracking-tight text-forest-800 tabular-nums">
+          {fmt.time(appointment.startsAt)}
+        </span>
+        <span className="pb-0.5 text-small text-ink-muted">
+          {fmt.longDate(appointment.startsAt)}
+        </span>
+        <span className="ms-auto rounded-pill bg-forest-50 px-2.5 py-1 text-small font-semibold text-forest-700">
+          {when}
+        </span>
       </div>
+
       <Link
         href="/my/appointments"
-        className="inline-block text-small font-semibold text-forest-700 underline underline-offset-4"
+        className="mt-3 inline-flex items-center gap-1 text-small font-semibold text-forest-700"
       >
         {t("pa.common.seeAll")}
+        <ArrowLeft className="size-3.5 rtl:rotate-180" />
       </Link>
-    </Tile>
+    </div>
   );
 }
 
+/**
+ * One of the four places a patient goes from the home screen.
+ *
+ * Each gets a tint of its own, taken from the palette the clinic
+ * already has -- its green, the mauve of her scarf, the gold of the
+ * mark on her pocket, and the greige of the coat. Four outlined boxes
+ * with identical grey icons told the eye nothing about which was
+ * which; four colours mean the third one is found without reading.
+ */
+const TONES = {
+  forest: "bg-forest-100 text-forest-700",
+  mauve: "bg-mauve-100 text-mauve-600",
+  gold: "bg-gold-100 text-gold-600",
+  warm: "bg-warm-200 text-warm-700",
+} as const;
+
 function QuickLink({
-  href, icon, labelKey,
-}: { href: string; icon: React.ReactNode; labelKey: MessageKey }) {
+  href, icon, labelKey, tone,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  labelKey: MessageKey;
+  tone: keyof typeof TONES;
+}) {
   const { t } = useI18n();
   return (
     <Link
       href={href}
-      className="flex flex-col gap-2 rounded-tile border border-line bg-surface p-4 shadow-card transition-colors hover:border-forest-200 hover:bg-forest-50"
+      className="group flex flex-col gap-3 rounded-tile border border-line bg-surface p-4 shadow-lift transition-transform duration-200 active:scale-[0.97]"
     >
-      <span className="text-forest-700 [&_svg]:size-5">{icon}</span>
+      <span
+        className={`inline-flex size-11 items-center justify-center rounded-[0.875rem] transition-transform duration-300 group-hover:scale-105 [&_svg]:size-[1.375rem] ${TONES[tone]}`}
+      >
+        {icon}
+      </span>
       <span className="text-card text-ink">{t(labelKey)}</span>
     </Link>
   );

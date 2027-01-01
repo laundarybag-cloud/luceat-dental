@@ -16,7 +16,7 @@ import Link from "next/link";
 import { Phone, Mail, MapPin, Stethoscope } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-context";
 import { useClinic } from "./clinic-provider";
-import { Tile, SectionHeading, EmptyState, Skeleton } from "./ui";
+import { Tile, SectionHeading, EmptyState, Skeleton, Avatar, ServiceIcon } from "./ui";
 import { pickText } from "@/lib/mock/localize";
 import { SERVICE_CATEGORY_AR } from "@/lib/mock/content-ar";
 
@@ -57,18 +57,19 @@ export function ClinicScreen() {
           <ul className="space-y-2">
             {clinicians.map((c) => (
               <li key={c.id}>
-                <Tile className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
+                <Tile className="flex items-center gap-3 shadow-lift">
+                  <Avatar name={c.fullName} photo={c.photo} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-card text-ink">{c.fullName}</p>
                     {c.specialty ? (
-                      <p className="mt-0.5 text-small text-ink-muted">
+                      <p className="mt-0.5 truncate text-small text-ink-muted">
                         {pickText(c.specialty, SERVICE_CATEGORY_AR)}
                       </p>
                     ) : null}
                   </div>
                   <Link
                     href="/my/book"
-                    className="shrink-0 text-small font-semibold text-forest-700 underline underline-offset-4"
+                    className="shrink-0 rounded-pill bg-forest-50 px-3.5 py-2 text-small font-semibold text-forest-700 transition-transform active:scale-95"
                   >
                     {t("pa.home.bookNow")}
                   </Link>
@@ -87,10 +88,11 @@ export function ClinicScreen() {
           <ul className="space-y-2">
             {treatments.map((s) => (
               <li key={s.id}>
-                <Tile className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
+                <Tile className="flex items-center gap-3 shadow-lift">
+                  <ServiceIcon category={s.category} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-card text-ink">{s.nameAr}</p>
-                    <p className="mt-0.5 text-small text-ink-muted">
+                    <p className="mt-0.5 truncate text-small text-ink-muted">
                       {t("pa.book.minutes", { n: String(s.durationMin) })}
                       {s.category ? ` · ${pickText(s.category, SERVICE_CATEGORY_AR)}` : ""}
                     </p>

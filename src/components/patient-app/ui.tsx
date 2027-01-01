@@ -13,6 +13,11 @@
  */
 
 import * as React from "react";
+import Image from "next/image";
+import {
+  Sparkles, Gem, Wrench, Syringe, Crown, Scissors,
+  AlignHorizontalDistributeCenter, HeartPulse, Baby, Search, Stethoscope,
+} from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { LuceatMark, LuceatWordmark } from "@/components/brand/logo";
@@ -200,11 +205,26 @@ export function EmptyState({
   body?: string;
   action?: React.ReactNode;
 }) {
+  /*
+    The dashed box this used to be read as a form field waiting to be
+    filled in, which is the opposite of what it says: nothing is
+    missing, there is simply nothing here yet. A settled surface with
+    the icon resting in a ring of its own says that instead, and the
+    rings are drawn rather than drop-shadowed so they cost nothing on a
+    phone that is scrolling.
+  */
   return (
-    <div className="flex flex-col items-center gap-3 rounded-tile border border-dashed border-line-strong bg-warm-50 px-6 py-10 text-center">
-      {icon ? <div className="text-warm-500 [&_svg]:size-7">{icon}</div> : null}
+    <div className="flex flex-col items-center gap-3 rounded-sheet bg-warm-50 px-6 py-12 text-center">
+      {icon ? (
+        <span className="relative mb-1 inline-flex size-16 items-center justify-center">
+          <span className="absolute inset-0 rounded-pill bg-warm-200/50" />
+          <span className="absolute -inset-3 rounded-pill border border-warm-200/70" />
+          <span className="absolute -inset-6 rounded-pill border border-warm-200/40" />
+          <span className="relative text-warm-600 [&_svg]:size-7">{icon}</span>
+        </span>
+      ) : null}
       <p className="text-card text-ink">{title}</p>
-      {body ? <p className="max-w-[34ch] text-small text-ink-muted">{body}</p> : null}
+      {body ? <p className="max-w-[34ch] text-small leading-relaxed text-ink-muted">{body}</p> : null}
       {action}
     </div>
   );
@@ -235,9 +255,156 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-shimmer rounded-field bg-warm-100", className)} />;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Avatars                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A person, shown as a person.
+ *
+ * The clinic has no photograph of anybody in its database yet, so this
+ * has to be good without one rather than being a grey circle waiting
+ * for an upload. The initials sit on a tint chosen from the name
+ * itself, which means two dentists are never the same colour and the
+ * same dentist is the same colour on every screen -- the thing that
+ * makes a face recognisable at a glance is that it does not change.
+ *
+ * `photo` is honoured when it is there. Nothing invents one: a missing
+ * photograph shows initials, never a stock portrait of a stranger
+ * standing in for the person a patient is about to be treated by.
+ */
+/**
+ * The four tints the patient app colours things with, taken from the
+ * clinic's own palette: its green, the mauve of her scarf, the gold of
+ * the mark on her pocket, the greige of the coat. No fifth colour is
+ * invented -- four is enough to tell things apart and few enough that
+ * the app still looks like one thing.
+ */
+export const TINTS = {
+  forest: "bg-forest-100 text-forest-700",
+  mauve: "bg-mauve-100 text-mauve-600",
+  gold: "bg-gold-100 text-gold-600",
+  warm: "bg-warm-200 text-warm-700",
+} as const;
+
+const TINT_ORDER = Object.values(TINTS);
+
+function initialsOf(name: string): string {
+  const parts = name
+    .replace(/^(\u062f\.|dr\.?|prof\.?)\s*/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    // "\u0627\u0644\u0646\u0641\u064a\u0644\u064a" begins with the definite article, so taking its
+    // first letter gave every such surname the same meaningless alif --
+    // "\u062f. \u0645\u0631\u064a\u0645 \u0627\u0644\u0646\u0641\u064a\u0644\u064a" came out as "\u0645\u0627". The article is not part of the
+    // name any more than "the" is, so it is dropped before the letter
+    // is taken, and a part that is nothing else is dropped with it.
+    .map((w) => (w.length > 2 && w.startsWith("\u0627\u0644") ? w.slice(2) : w))
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = [...parts[0]][0] ?? "";
+  const last = parts.length > 1 ? ([...parts[parts.length - 1]][0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
+
+export function Avatar({
+  name, photo, size = "md", className,
+}: {
+  name: string;
+  photo?: string | null;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  // Sum of code points, so the colour is stable for a name and spread
+  // across the four tints rather than clustering on the first letter.
+  const tint =
+    TINT_ORDER[
+      [...name].reduce((n, ch) => n + ch.codePointAt(0)!, 0) % TINT_ORDER.length
+    ];
+  const box =
+    size === "lg" ? "size-16 text-title" : size === "sm" ? "size-9 text-small" : "size-12 text-card";
+
+  if (photo) {
+    return (
+      <Image
+        src={photo}
+        alt={name}
+        width={128}
+        height={128}
+        className={cn("shrink-0 rounded-pill object-cover object-top", box, className)}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex shrink-0 select-none items-center justify-center rounded-pill font-semibold",
+        box, tint, className
+      )}
+    >
+      {initialsOf(name)}
+    </span>
+  );
+}
+
+
+/**
+ * A treatment, given a face.
+ *
+ * Twelve rows of identical text is a price list, not a menu. Each
+ * speciality gets an icon and one of the palette's four tints, so a
+ * patient scanning for "the cleaning one" finds it by shape and
+ * colour before reading a word -- and the mapping is by the category
+ * the database stores, not by the name, so a clinic that renames a
+ * treatment keeps its icon.
+ *
+ * A category nobody anticipated falls back to the tooth, which is true
+ * of everything in here, rather than to a blank square.
+ */
+const CATEGORY_LOOKS: Record<string, { icon: React.ReactNode; tone: keyof typeof TINTS }> = {
+  Preventive: { icon: <Sparkles />, tone: "forest" },
+  Cosmetic: { icon: <Gem />, tone: "mauve" },
+  Restorative: { icon: <Wrench />, tone: "warm" },
+  Endodontics: { icon: <Syringe />, tone: "mauve" },
+  Prosthodontics: { icon: <Crown />, tone: "gold" },
+  "Oral Surgery": { icon: <Scissors />, tone: "warm" },
+  Orthodontics: { icon: <AlignHorizontalDistributeCenter />, tone: "forest" },
+  Periodontics: { icon: <HeartPulse />, tone: "mauve" },
+  Paediatric: { icon: <Baby />, tone: "gold" },
+  Diagnostics: { icon: <Search />, tone: "forest" },
+};
+
+export function ServiceIcon({
+  category, className,
+}: {
+  category: string | null;
+  className?: string;
+}) {
+  const look = (category && CATEGORY_LOOKS[category]) || {
+    icon: <Stethoscope />,
+    tone: "warm" as const,
+  };
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] [&_svg]:size-[1.25rem]",
+        TINTS[look.tone],
+        className
+      )}
+    >
+      {look.icon}
+    </span>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Chips                                                               */
 /* ------------------------------------------------------------------ */
+
+
 
 export function Chip({
   selected, disabled, children, onClick,
