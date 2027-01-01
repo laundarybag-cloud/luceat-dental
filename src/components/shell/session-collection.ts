@@ -44,6 +44,8 @@ export function changedFields<T extends object>(
   return out;
 }
 
+export type MutationResult = { ok: true } | { ok: false; error: string };
+
 export interface Collection<T> {
   /** The fixture with this session's edits applied, newest additions first. */
   items: T[];
@@ -51,8 +53,19 @@ export interface Collection<T> {
   addedIds: Set<string>;
   /** Ids of fixture records edited this session. */
   editedIds: Set<string>;
-  create: (record: T) => T;
-  update: (id: string, patch: Partial<T>) => void;
+  /**
+   * Both writes are asynchronous and report their outcome.
+   *
+   * The session-only version below resolves immediately and always
+   * succeeds, because it only touches React state. The database-backed
+   * version cannot promise either: a clinician may be refused, a
+   * service may collide with another's code. A screen that assumed the
+   * write had happened would tell the clinic a record was saved while
+   * the database had rejected it -- the same fault this build has
+   * already had to fix once, on the patient form.
+   */
+  create: (record: T) => Promise<MutationResult>;
+  update: (id: string, patch: Partial<T>) => Promise<MutationResult>;
   /** Next free id, e.g. nextId("sv") when the fixture holds sv1…sv12. */
   nextId: (prefix: string) => string;
 }
@@ -81,14 +94,18 @@ export function useSessionCollection<T extends { id: string }>(
     [edits, addedIds]
   );
 
-  const create = React.useCallback((record: T) => {
+  const create = React.useCallback(async (record: T): Promise<MutationResult> => {
     setAdded((all) => [record, ...all]);
-    return record;
+    return { ok: true };
   }, []);
 
-  const update = React.useCallback((id: string, patch: Partial<T>) => {
-    setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
-  }, []);
+  const update = React.useCallback(
+    async (id: string, patch: Partial<T>): Promise<MutationResult> => {
+      setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
+      return { ok: true };
+    },
+    []
+  );
 
   const nextId = React.useCallback(
     (prefix: string) => {

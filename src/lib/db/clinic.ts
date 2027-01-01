@@ -7,6 +7,7 @@
  * already been told the slot was free.
  */
 import { db } from "./client";
+import { updateSettings } from "@/lib/settings";
 
 export interface Branch {
   id: string;
@@ -128,4 +129,47 @@ export async function loadClinic(
       })),
     },
   };
+}
+
+
+/**
+ * Teaches the application's settings what the clinic actually is.
+ *
+ * The opening hours strip, the diary's bounds, the chair pickers and
+ * every printed price read the settings store, so writing the real
+ * clinic in here once makes all of them true at the same moment.
+ * Called from the shell rather than from one module, because a clinic
+ * whose hours were right on the diary and wrong on the settings page
+ * would just be a slower way of being wrong.
+ */
+export function applyClinicSettings(clinic: ClinicShape) {
+  const hours: Record<number, { open: number; close: number }[]> = {
+    0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [],
+  };
+  for (const session of clinic.opening) {
+    hours[session.weekday] = [
+      ...(hours[session.weekday] ?? []),
+      {
+        open: Math.floor(Number(session.opensAt.slice(0, 2))),
+        // Rounded up so a clinic shutting at 22:30 keeps its last half
+        // hour: the grid works in whole hours.
+        close: Math.ceil(
+          Number(session.closesAt.slice(0, 2)) +
+            (Number(session.closesAt.slice(3, 5)) > 0 ? 1 : 0)
+        ),
+      },
+    ];
+  }
+
+  updateSettings({
+    name: clinic.branch.name,
+    hours,
+    chairs: clinic.chairs.map((c) => c.name),
+    // The only currency the schema names for this clinic's money is the
+    // default on `invoices`, which is EGP. Leaving the shipped USD would
+    // print dollar signs on an Egyptian clinic's own prices. There is no
+    // clinic-level currency column yet, so this follows that default
+    // rather than guessing from the clinic's name or language.
+    currency: "EGP",
+  });
 }

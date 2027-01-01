@@ -7,7 +7,11 @@ import { findAvailabilityProblem, findConflict, findHoursProblem } from "@/lib/s
 import { useDoctorLookup } from "@/components/shell/admin-stores";
 import { useI18n } from "@/components/i18n/locale-context";
 import { dbConfigured } from "@/lib/db/client";
-import { loadClinic, type ClinicShape } from "@/lib/db/clinic";
+import {
+  applyClinicSettings,
+  loadClinic,
+  type ClinicShape,
+} from "@/lib/db/clinic";
 import {
   listAppointments,
   saveAppointment,
@@ -15,7 +19,6 @@ import {
   type Refusal,
 } from "@/lib/db/appointments";
 import { TODAY } from "@/lib/now";
-import { updateSettings, type DaySessions } from "@/lib/settings";
 
 /**
  * In-memory appointment book.
@@ -138,33 +141,9 @@ export function AppointmentsProvider({
       }
       setClinic(shape.clinic);
 
-      // The hours strip, the grid's bounds and the chair pickers all read
-      // the clinic settings, so pushing the real ones in here makes every
-      // one of them true at once. Without this the diary draws the
-      // fixture's 08:00-18:00 over a clinic the database opens at ten,
-      // and offers chairs it does not own.
-      const hours: Record<number, DaySessions> = {
-        0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [],
-      };
-      for (const session of shape.clinic.opening) {
-        // The grid works in whole hours. Rounding the close time up keeps
-        // a clinic that shuts at 22:30 from losing its last half hour.
-        hours[session.weekday] = [
-          ...(hours[session.weekday] ?? []),
-          {
-            open: Math.floor(Number(session.opensAt.slice(0, 2))),
-            close: Math.ceil(
-              Number(session.closesAt.slice(0, 2)) +
-                (Number(session.closesAt.slice(3, 5)) > 0 ? 1 : 0)
-            ),
-          },
-        ];
-      }
-      updateSettings({
-        name: shape.clinic.branch.name,
-        hours,
-        chairs: shape.clinic.chairs.map((c) => c.name),
-      });
+      // The same settings the shell applies, re-applied here so the
+      // diary does not draw one frame against the shipped defaults.
+      applyClinicSettings(shape.clinic);
 
       // A generous window either side of the clinic's today: enough for
       // the month view to be whole, without dragging in years of history.

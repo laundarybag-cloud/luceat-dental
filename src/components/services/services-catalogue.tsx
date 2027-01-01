@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useAdminLoad } from "@/components/shell/admin-stores";
 import Image from "next/image";
 import {
   LayoutGrid,
@@ -52,11 +53,23 @@ import {
   SERVICE_CATEGORY_BLURB_AR,
 } from "@/lib/mock/content-ar";
 import { useServicesStore } from "@/components/shell/admin-stores";
+import { dbConfigured } from "@/lib/db/client";
 
-/** Bookings per service in the current week — derived, not invented. */
+/**
+ * Bookings per service in the current week.
+ *
+ * Derived from the sample diary, which makes it a real figure in the
+ * demo and a fabricated one against a live database -- this screen
+ * does not read the clinic's appointments. So it is left empty when
+ * there is a database, and the screens print an em dash instead of a
+ * number nobody booked.
+ */
 const bookings = new Map<string, number>();
-for (const a of weekAppointments) {
-  if (a.serviceId) bookings.set(a.serviceId, (bookings.get(a.serviceId) ?? 0) + 1);
+if (!dbConfigured) {
+  for (const a of weekAppointments) {
+    if (a.serviceId)
+      bookings.set(a.serviceId, (bookings.get(a.serviceId) ?? 0) + 1);
+  }
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
@@ -74,6 +87,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
 export function ServicesCatalogue() {
   const { items: sessionCatalogue, addedIds, editedIds } = useServicesStore();
   const { t, fmt } = useI18n();
+  const { error } = useAdminLoad();
   const toast = useToast();
   const [view, setView] = React.useState<"cards" | "table">("cards");
   const [query, setQuery] = React.useState("");
@@ -212,7 +226,9 @@ export function ServicesCatalogue() {
       hideBelow: "xl",
       sortBy: (s) => bookings.get(s.id) ?? 0,
       cell: (s) => (
-        <span className="tabular-nums">{bookings.get(s.id) ?? 0}</span>
+        <span className="tabular-nums">
+          {dbConfigured ? "—" : (bookings.get(s.id) ?? 0)}
+        </span>
       ),
     },
     {
@@ -349,7 +365,7 @@ export function ServicesCatalogue() {
         />
         <Stat
           label={t("services.bookedThisWeek")}
-          value={String(weekAppointments.length)}
+          value={dbConfigured ? "—" : String(weekAppointments.length)}
           hint={t("services.apptsAcrossAll")}
         />
       </div>
@@ -523,6 +539,19 @@ export function ServicesCatalogue() {
         entry={deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
       />
+      {/*
+        A refused read and an empty clinic draw the same blank page, so
+        the difference is said out loud. Reception acts on this list.
+      */}
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg bg-status-cancelled-bg px-3 py-2 text-[0.8125rem] text-status-cancelled"
+        >
+          {t("svc.loadFailed")}
+        </p>
+      ) : null}
+
     </div>
   );
 }

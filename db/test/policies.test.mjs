@@ -29,6 +29,9 @@ await db.exec(read('../010_primary_dentist.sql'));
 // the rebuild put security_invoker back: a dropped view loses it, and
 // without it the view reads straight past row level security again.
 await db.exec(read('../011_age_view_follows_the_table.sql'));
+// 012 lets the owner set up her own clinic. The cases near the end are
+// what prove it did not hand the same power to reception.
+await db.exec(read('../012_the_owner_can_run_the_clinic.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
@@ -192,6 +195,72 @@ await canSee('owner', `SELECT * FROM patients_with_age`,
   'while the owner still sees the patient', true);
 await canSee('dentist', `SELECT * FROM invoice_balances`,
   'and a dentist still cannot see money, through the view either', false);
+
+console.log('\n== running the clinic: who may change its setup ==');
+
+/**
+ * An UPDATE that row level security refuses does not raise: no row
+ * matches the USING clause, so it reports success having changed
+ * nothing. Asserting on the absence of an error therefore passes
+ * whether the policy works or not -- the first version of these cases
+ * did exactly that and called reception's blocked write a failure to
+ * block. So the value is read back afterwards and compared.
+ */
+async function changes(who, sql, read, name, want) {
+  const before = (await as('owner', read)).rows?.[0];
+  const attempt = await as(who, sql);
+  if (want && attempt.error) console.log('      (refused:', attempt.error, ')');
+  const after = (await as('owner', read)).rows?.[0];
+  const moved = JSON.stringify(before) !== JSON.stringify(after);
+  ok(name, moved === want,
+     moved ? `changed to ${JSON.stringify(after)}` : 'unchanged');
+}
+
+// The seeded service, by id: it carries no code.
+const SERVICE = "'55555555-5555-5555-5555-555555555551'";
+const examPrice = `SELECT price FROM services WHERE id = ${SERVICE}`;
+
+await changes('owner', `UPDATE services SET price = 250 WHERE id = ${SERVICE}`,
+  examPrice, 'the owner can reprice a treatment', true);
+await changes('reception', `UPDATE services SET price = 1 WHERE id = ${SERVICE}`,
+  examPrice, 'reception cannot reprice a treatment', false);
+await changes('dentist', `UPDATE services SET price = 2 WHERE id = ${SERVICE}`,
+  examPrice, 'a dentist cannot reprice a treatment', false);
+
+const ownerRoles = `SELECT count(*) FROM staff WHERE role = 'owner'`;
+await changes('dentist', `UPDATE staff SET role = 'owner' WHERE role = 'dentist'`,
+  ownerRoles, 'a dentist cannot promote herself', false);
+
+await canDo('owner',
+  `INSERT INTO services (code, name_ar, name_en, duration_min, price)
+   VALUES ('NEWSV', 'خدمة', 'Service', 30, 100)`,
+  'the owner can add a treatment', true);
+await canDo('owner',
+  `INSERT INTO staff (full_name, role) VALUES ('د. اختبار', 'dentist')`,
+  'the owner can put a dentist on the books', true);
+await canDo('reception',
+  `INSERT INTO staff (full_name, role) VALUES ('x', 'dentist')`,
+  'reception cannot add a clinician', false);
+await canDo('reception',
+  `INSERT INTO services (code, name_ar, name_en, duration_min, price)
+   VALUES ('NOPE', 'لا', 'No', 30, 1)`,
+  'reception cannot add a treatment', false);
+
+// The treatments a clinician provides are a statement about now, so the
+// link may be removed. Nothing else here may.
+const links = `SELECT count(*) FROM staff_services`;
+await as('owner', `INSERT INTO staff_services (staff_id, service_id)
+  SELECT (SELECT id FROM staff WHERE role = 'owner' LIMIT 1),
+         ${SERVICE}`);
+await changes('reception', `DELETE FROM staff_services WHERE true`,
+  links, 'reception cannot unlink a treatment', false);
+await changes('owner', `DELETE FROM staff_services WHERE true`,
+  links, 'the owner can unlink a treatment from a clinician', true);
+
+await canDo('owner', `DELETE FROM services WHERE id = ${SERVICE}`,
+  'not even the owner can delete a treatment', false);
+await canDo('owner', `DELETE FROM staff WHERE role = 'dentist'`,
+  'not even the owner can delete a clinician', false);
 
 console.log('\n== the anon key, which ships in the browser ==');
 await db.exec('RESET ROLE');

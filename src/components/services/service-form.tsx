@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -43,6 +44,7 @@ export function ServiceFormDialog({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { create, update, nextId } = useServicesStore();
+  const [saving, setSaving] = React.useState(false);
   const { items: doctorProfiles } = useDoctorsStore();
   const [name, setName] = React.useState("");
   const [category, setCategory] = React.useState("");
@@ -84,9 +86,10 @@ export function ServiceFormDialog({
     (id) => doctorProfiles.find((d) => d.id === id)?.status === "active"
   );
 
-  const submit = () => {
+  const submit = async () => {
     setTouched(true);
-    if (blocked) return;
+    if (blocked || saving) return;
+    setSaving(true);
     const fields = {
       name: name.trim(),
       category,
@@ -98,10 +101,22 @@ export function ServiceFormDialog({
       doctorIds,
     };
 
-    if (entry) {
-      update(entry.id, changedFields(entry, fields));
-    } else {
-      create({ id: nextId("sv"), image: "", ...fields });
+    const result = entry
+      ? await update(entry.id, changedFields(entry, fields))
+      : await create({ id: nextId("sv"), image: "", ...fields });
+
+    setSaving(false);
+
+    // A price or a duration the database will not take must not be
+    // reported as saved: the catalogue drives what reception quotes and
+    // what the diary reserves a chair for.
+    if (!result.ok) {
+      toast({
+        tone: "warning",
+        title: t("svc.couldNotSave"),
+        detail: result.error,
+      });
+      return;
     }
 
     toast({
@@ -109,7 +124,7 @@ export function ServiceFormDialog({
       title: entry
         ? t("svc.saved", { name: fields.name })
         : t("svc.created", { name: fields.name }),
-      detail: t("common.sessionOnly"),
+      detail: dbConfigured ? undefined : t("common.sessionOnly"),
     });
     onOpenChange(false);
   };
@@ -131,7 +146,11 @@ export function ServiceFormDialog({
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submit}>
+            <Button
+              variant="primary"
+              onClick={() => void submit()}
+              disabled={saving}
+            >
               <Save />
               {entry ? t("common.saveChanges") : t("svc.createService")}
             </Button>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
 import Image from "next/image";
 import { Check, ImagePlus, Save, AlertTriangle } from "lucide-react";
 import {
@@ -56,6 +57,8 @@ export function DoctorFormDialog({
   const { t, fmt } = useI18n();
   const toast = useToast();
   const { create, update, nextId } = useDoctorsStore();
+  const [saving, setSaving] = React.useState(false);
+  const live = dbConfigured;
   const settings = useSettings();
   const { items: services } = useServicesStore();
   const [name, setName] = React.useState("");
@@ -125,9 +128,10 @@ export function DoctorFormDialog({
       all.includes(id) ? all.filter((x) => x !== id) : [...all, id]
     );
 
-  const submit = () => {
+  const submit = async () => {
     setTouched(true);
-    if (blocked) return;
+    if (blocked || saving) return;
+    setSaving(true);
     const fields = {
       name: name.trim(),
       title: title.trim(),
@@ -141,11 +145,12 @@ export function DoctorFormDialog({
       serviceIds,
     };
 
+    let result;
     if (doctor) {
-      update(doctor.id, changedFields(doctor, fields));
+      result = await update(doctor.id, changedFields(doctor, fields));
     } else {
       const id = nextId("d");
-      create({
+      result = await create({
         ...fields,
         id,
         ref: `LD-D${id.replace(/\D/g, "").padStart(3, "0")}`,
@@ -166,12 +171,27 @@ export function DoctorFormDialog({
       });
     }
 
+    setSaving(false);
+
+    // The write can be refused -- a duplicate registration number, a
+    // policy that will not take the row. Saying it saved anyway is how a
+    // clinic ends up typing the same clinician in twice, so the refusal
+    // is shown and the form stays open with the work still in it.
+    if (!result.ok) {
+      toast({
+        tone: "warning",
+        title: t("doctors.couldNotSave"),
+        detail: result.error,
+      });
+      return;
+    }
+
     toast({
       tone: "success",
       title: doctor
         ? t("doctors.saved", { name: fields.name })
         : t("doctors.created", { name: fields.name }),
-      detail: t("common.sessionOnly"),
+      detail: live ? undefined : t("common.sessionOnly"),
     });
     onOpenChange(false);
   };
@@ -187,7 +207,11 @@ export function DoctorFormDialog({
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submit}>
+            <Button
+              variant="primary"
+              onClick={() => void submit()}
+              disabled={saving}
+            >
               <Save />
               {doctor ? t("common.saveChanges") : t("doctors.createClinician")}
             </Button>

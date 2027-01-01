@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useAdminLoad } from "@/components/shell/admin-stores";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -69,8 +70,21 @@ export function StatusChip({ status }: { status: DoctorStatus }) {
   );
 }
 
+/**
+ * A figure the clinic has no answer for.
+ *
+ * Utilisation and a patient rating are computed by nothing in this
+ * build: the fixture carries them, the database has no column for
+ * either. Live rows are marked with a negative so this prints an em
+ * dash instead. Zero would be a different claim, and a worse one --
+ * "this dentist is used none of the time", "her patients rate her
+ * nothing" -- printed beside her real name and phone number.
+ */
+const unknown = (value: number) => value < 0;
+
 function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
   const { t } = useI18n();
+  const { error } = useAdminLoad();
   const load = weekLoad.get(doctor.id) ?? 0;
   return (
     <Card interactive className="flex flex-col overflow-hidden">
@@ -123,7 +137,7 @@ function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
           </div>
           <div className="border-e border-line px-3 py-2.5 text-center">
             <p data-metric className="text-small font-semibold text-ink">
-              {doctor.utilisation}%
+              {unknown(doctor.utilisation) ? "—" : `${doctor.utilisation}%`}
             </p>
             <p className="text-[0.625rem] uppercase tracking-[0.06em] text-ink-faint">
               {t("doctors.utilisation")}
@@ -132,7 +146,7 @@ function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
           <div className="px-3 py-2.5 text-center">
             <p className="flex items-center justify-center gap-1 text-small font-semibold tabular-nums text-ink">
               <Star className="size-3 fill-gold-300 text-gold-300" />
-              {doctor.rating}
+              {unknown(doctor.rating) ? "—" : doctor.rating}
             </p>
             <p className="text-[0.625rem] uppercase tracking-[0.06em] text-ink-faint">
               {t("doctors.rating")}
@@ -147,6 +161,7 @@ function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
 export function DoctorsDirectory() {
   const { items: sessionDoctors, addedIds, editedIds } = useDoctorsStore();
   const { t, fmt } = useI18n();
+  const { error } = useAdminLoad();
   const router = useRouter();
   const [view, setView] = React.useState<"cards" | "table">("cards");
   const [query, setQuery] = React.useState("");
@@ -262,8 +277,16 @@ export function DoctorsDirectory() {
       sortBy: (d) => d.utilisation,
       cell: (d) => (
         <span className="flex items-center justify-end gap-2">
-          <Progress value={d.utilisation} className="w-16" />
-          <span className="w-9 text-end tabular-nums">{d.utilisation}%</span>
+          {unknown(d.utilisation) ? (
+            <span className="w-9 text-end text-ink-faint">—</span>
+          ) : (
+            <>
+              <Progress value={d.utilisation} className="w-16" />
+              <span className="w-9 text-end tabular-nums">
+                {d.utilisation}%
+              </span>
+            </>
+          )}
         </span>
       ),
       align: "end",
@@ -433,6 +456,19 @@ export function DoctorsDirectory() {
           />
         </Card>
       )}
+
+      {/*
+        A refused read and an empty clinic draw the same blank page, so
+        the difference is said out loud. Reception acts on this list.
+      */}
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg bg-status-cancelled-bg px-3 py-2 text-[0.8125rem] text-status-cancelled"
+        >
+          {t("doctors.loadFailed")}
+        </p>
+      ) : null}
 
       <DoctorFormDialog
         open={formOpen}
