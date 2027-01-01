@@ -13,6 +13,9 @@ import {
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 
 import { TODAY } from "@/lib/mock/schedule";
+import { useLiveClinicians } from "@/components/patients/clinicians";
+import { useSettings } from "@/components/settings/settings-context";
+import { describeHours } from "@/lib/settings";
 import {
   useDoctorsStore,
   useServicesStore,
@@ -87,8 +90,10 @@ function Toolbar({
   activeFilters: number;
   onCreate: () => void;
 }) {
+  const settings = useSettings();
   const { t } = useI18n();
   const { items: sessionDoctors } = useDoctorsStore();
+  const liveClinicians = useLiveClinicians();
   const { items: sessionServices } = useServicesStore();
   const [filtersOpen, setFiltersOpen] = React.useState(false);
 
@@ -139,7 +144,15 @@ function Toolbar({
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-title text-ink">{title}</h1>
           <p className="truncate text-[0.75rem] text-ink-muted">
-            {t("appt.clinicHours")}
+            {/*
+              Built from the clinic's settings rather than written into
+              the translations. The old string spelled 08:00-18:00 into
+              both dictionaries, so it went on saying that however the
+              clinic's hours were set -- and with a database connected it
+              stated hours the clinic does not keep, directly above a
+              grid drawn from the real ones.
+            */}
+            {describeHours(settings, t("settings.hours.closedWord"))}
           </p>
         </div>
 
@@ -190,11 +203,20 @@ function Toolbar({
               ariaLabel={t("aria.filterByClinician")}
               options={[
                 { value: "all", label: t("appt.allClinicians") },
-                ...sessionDoctors.map((d) => ({
-                  value: d.id,
-                  label: d.name,
-                  hint: d.specialty,
-                })),
+                // The clinic's own staff where there is a database: a
+                // filter naming clinicians it has never employed hides
+                // every appointment and explains nothing.
+                ...(liveClinicians.length
+                  ? liveClinicians.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      hint: undefined,
+                    }))
+                  : sessionDoctors.map((d) => ({
+                      value: d.id,
+                      label: d.name,
+                      hint: d.specialty,
+                    }))),
               ]}
             />
             <Select
@@ -274,7 +296,8 @@ function Summary({ list }: { list: Appointment[] }) {
 function Module() {
   const { t } = useI18n();
   const { items: sessionDoctors } = useDoctorsStore();
-  const { appointments } = useAppointments();
+  const liveClinicians = useLiveClinicians();
+  const { appointments, live, error } = useAppointments();
 
   const [view, setView] = React.useState<View>("day");
   const [cursor, setCursor] = React.useState(TODAY);
@@ -332,15 +355,45 @@ function Module() {
     return filtered.filter((a) => a.start.startsWith(month));
   }, [filtered, view, cursor]);
 
+  /**
+   * The columns of the diary.
+   *
+   * With a database, these are the clinic's own staff. The fixture's six
+   * clinicians are not people this clinic employs, and a grid offering
+   * their columns invites reception to book a patient with somebody who
+   * does not work here -- which the database would then refuse, after the
+   * appointment had been agreed with the patient.
+   *
+   * A real clinician carries no rota and no usual chair, because the
+   * schema has nowhere to keep either: 001 records the branch's opening
+   * hours, its chairs and its staff, but not which hours each clinician
+   * works. So the diary offers them the branch's hours, which is exactly
+   * what the database will accept. Per-clinician rotas need a table of
+   * their own before the interface can honestly show one.
+   */
+  const diaryDoctors = React.useMemo(
+    () =>
+      liveClinicians.length
+        ? liveClinicians.map((c) => ({
+            ...sessionDoctors[0],
+            id: c.id,
+            name: c.name,
+            avatar: "",
+            room: "",
+          }))
+        : sessionDoctors,
+    [liveClinicians, sessionDoctors]
+  );
+
   const visibleDoctors =
     doctorId === "all"
-      ? sessionDoctors
-      : sessionDoctors.filter((d) => d.id === doctorId);
+      ? diaryDoctors
+      : diaryDoctors.filter((d) => d.id === doctorId);
 
   // Rebuilt per render, so a clinician added this session resolves in the grid.
   const doctorsById = React.useMemo(
-    () => new Map(sessionDoctors.map((d) => [d.id, d])),
-    [sessionDoctors]
+    () => new Map(diaryDoctors.map((d) => [d.id, d])),
+    [diaryDoctors]
   );
 
   const openCreate = (seedValue: FormSeed = {}) => {
@@ -409,9 +462,23 @@ function Module() {
         )}
       </Card>
 
+      {/*
+        A refused read and a clinic with an empty diary draw the same
+        grid. Saying which matters more here than anywhere: an empty day
+        is something reception acts on.
+      */}
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg bg-status-cancelled-bg px-3 py-2 text-[0.8125rem] text-status-cancelled"
+        >
+          {t("diary.loadFailed")}
+        </p>
+      ) : null}
+
       <p className="flex items-center gap-2 text-[0.75rem] text-ink-muted">
         <CalendarDays className="size-3.5" />
-        {t("appt.sessionOnlyNote")}
+        {t(live ? "diary.liveNote" : "appt.sessionOnlyNote")}
       </p>
 
       <AppointmentDrawer

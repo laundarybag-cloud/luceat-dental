@@ -16,6 +16,7 @@ import {
   User,
 } from "lucide-react";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
+import { useClinician } from "@/components/patients/clinicians";
 import type { MessageKey } from "@/lib/i18n";
 import { doctorById } from "@/lib/mock/clinic";
 import {
@@ -102,7 +103,10 @@ export function AppointmentDrawer({
   const { t, fmt } = useI18n();
   const lookupDoctor = useDoctorLookup();
   const lookupService = useServiceLookup();
-  const { appointments, setStatus, reschedule, restore } = useAppointments();
+  const { appointments, setStatus, reschedule, restore, live } =
+    useAppointments();
+  const [busy, setBusy] = React.useState(false);
+  const clinician = useClinician();
   const toast = useToast();
   const [rescheduling, setRescheduling] = React.useState(false);
 
@@ -134,14 +138,37 @@ export function AppointmentDrawer({
 
   if (!appt) return null;
 
-  const doctor = doctorById(appt.doctorId);
+  // Resolves against the clinic's own staff when there is a database, and
+  // the fixture otherwise. Without this a real appointment shows no
+  // clinician at all, because its dentist id belongs to a person the
+  // fixture has never heard of.
+  const doctor = clinician(appt.doctorId);
   const service = appt.serviceId ? lookupService(appt.serviceId) : undefined;
   const next = NEXT_STATUS[appt.status];
 
-  const advance = () => {
-    if (!next) return;
+  /**
+   * Undo is a real write when the diary is live, and a write can be
+   * refused -- the slot may have been taken in the seconds since. Saying
+   * nothing would leave the clinic believing the cancellation was
+   * reversed when it was not.
+   */
+  const undo = async (before: Appointment) => {
+    const r = await restore(before);
+    if (!r.ok) {
+      toast({
+        tone: "warning",
+        title: t("appt.drawer.couldNotUndo"),
+        detail: r.error,
+      });
+    }
+  };
+
+  const advance = async () => {
+    if (!next || busy) return;
+    setBusy(true);
     const before = appt;
-    const r = setStatus(appt.id, next.to);
+    const r = await setStatus(appt.id, next.to);
+    setBusy(false);
     if (!r.ok) {
       toast({ tone: "warning", title: t("appt.drawer.couldNotUpdate"), detail: r.error });
       return;
@@ -152,14 +179,17 @@ export function AppointmentDrawer({
         patient: appt.patient.name,
         status: t(next.labelKey).toLowerCase(),
       }),
-      detail: t("appt.drawer.sessionOnly"),
-      action: { label: t("common.undo"), onClick: () => restore(before) },
+      detail: live ? undefined : t("appt.drawer.sessionOnly"),
+      action: { label: t("common.undo"), onClick: () => void undo(before) },
     });
   };
 
-  const cancel = () => {
+  const cancel = async () => {
+    if (busy) return;
+    setBusy(true);
     const before = appt;
-    const r = setStatus(appt.id, "cancelled");
+    const r = await setStatus(appt.id, "cancelled");
+    setBusy(false);
     if (!r.ok) {
       toast({ tone: "warning", title: t("appt.drawer.couldNotCancel"), detail: r.error });
       return;
@@ -171,14 +201,17 @@ export function AppointmentDrawer({
         patient: appt.patient.name,
         time: formatTime(appt.start),
       }),
-      action: { label: t("common.undo"), onClick: () => restore(before) },
+      action: { label: t("common.undo"), onClick: () => void undo(before) },
     });
     onOpenChange(false);
   };
 
-  const moveTo = (start: string) => {
+  const moveTo = async (start: string) => {
+    if (busy) return;
+    setBusy(true);
     const before = appt;
-    const r = reschedule(appt.id, start);
+    const r = await reschedule(appt.id, start);
+    setBusy(false);
     if (!r.ok) {
       toast({ tone: "warning", title: t("appt.drawer.couldNotReschedule"), detail: r.error });
       return;
@@ -187,8 +220,8 @@ export function AppointmentDrawer({
     toast({
       tone: "success",
       title: t("toast.movedTo", { time: formatTime(start) }),
-      detail: t("appt.drawer.sessionOnly"),
-      action: { label: t("common.undo"), onClick: () => restore(before) },
+      detail: live ? undefined : t("appt.drawer.sessionOnly"),
+      action: { label: t("common.undo"), onClick: () => void undo(before) },
     });
   };
 
@@ -275,9 +308,19 @@ export function AppointmentDrawer({
                 <Avatar src={doctor.avatar} name={doctor.name} size="xs" />
               )}
               {doctor?.name}
-              {(appt.chair ?? doctor?.room) && (
+              {/*
+                The appointment carries its own chair, which is what the
+                database records. The clinician's usual room is a fixture
+                idea -- the staff table has no such column -- so it is
+                only ever a fallback for the sample data.
+              */}
+              {(appt.chair ?? doctorById(appt.doctorId)?.room) && (
                 <span className="text-ink-muted">
-                  · {pickText(appt.chair ?? doctor?.room ?? "", CHAIR_AR)}
+                  ·{" "}
+                  {pickText(
+                    appt.chair ?? doctorById(appt.doctorId)?.room ?? "",
+                    CHAIR_AR
+                  )}
                 </span>
               )}
             </span>

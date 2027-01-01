@@ -29,6 +29,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useAppointments, type Draft } from "./store";
+import { useLiveClinicians } from "@/components/patients/clinicians";
 import { fmt as i18nFmt } from "@/lib/i18n";
 import { useI18n, type Translator } from "@/components/i18n/locale-context";
 import { ageOf } from "@/lib/age";
@@ -53,10 +54,20 @@ const doctorOptions = (t: Translator, doctors: DoctorProfile[]) =>
 
 /** Options narrow to what this clinician actually provides. */
 /** Needs the translator passed in: it runs outside the component. */
+/**
+ * Only the fields this actually reads, so the clinic's own services --
+ * which carry no image, category or fixture clinician list -- can be
+ * offered through the same picker.
+ */
+type ServiceChoice = Pick<
+  CatalogueEntry,
+  "id" | "name" | "durationMin" | "price" | "active"
+>;
+
 function serviceOptionsFor(
   doctorId: string,
   t: Translator,
-  services: CatalogueEntry[],
+  services: ServiceChoice[],
   profile: DoctorProfile | undefined
 ) {
   return services.map((s) => {
@@ -108,7 +119,13 @@ export function AppointmentFormDialog({
   const { patients: sessionPatients } = usePatients();
   const lookupDoctor = useDoctorLookup();
   const lookupService = useServiceLookup();
-  const { appointments, save } = useAppointments();
+  const {
+    appointments,
+    save,
+    chairs: liveChairs,
+    liveServices,
+  } = useAppointments();
+  const liveClinicians = useLiveClinicians();
   const toast = useToast();
   const editing = seed.appointment;
 
@@ -119,6 +136,25 @@ export function AppointmentFormDialog({
   const [time, setTime] = React.useState("");
   const settings = useSettings();
   const [chair, setChair] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+
+  // The chairs the clinic really has when there is a database, and the
+  // configured ones otherwise. A picker offering a chair the clinic does
+  // not own sends a booking the database will refuse, after reception has
+  // already told the patient which chair they are in.
+  const chairChoices = liveChairs.length ? liveChairs : settings.chairs;
+
+  // Same reasoning for the catalogue: the clinic's own services when there
+  // is a database, so every id in the picker is one it will accept.
+  const serviceChoices = liveServices.length
+    ? liveServices.map((s) => ({
+        id: s.id,
+        name: s.name,
+        durationMin: s.durationMin,
+        price: s.price,
+        active: true,
+      }))
+    : sessionServices;
   const [notes, setNotes] = React.useState("");
   const [touched, setTouched] = React.useState(false);
 
@@ -241,9 +277,15 @@ export function AppointmentFormDialog({
     service,
   ]);
 
-  const submit = () => {
+  const submit = async () => {
     setTouched(true);
     if (hasMissing) return;
+    // Saving is a round trip now, and a second click would be a second
+    // booking -- for the same patient, which the database would then
+    // refuse, leaving reception staring at a refusal for a slot they did
+    // in fact just get.
+    if (saving) return;
+    setSaving(true);
 
     const draft: Draft = {
       id: editing?.id,
@@ -257,7 +299,8 @@ export function AppointmentFormDialog({
       status: editing?.status ?? "pending",
     };
 
-    const result = save(draft);
+    const result = await save(draft);
+    setSaving(false);
     if (!result.ok) {
       toast({
         tone: "warning",
@@ -296,8 +339,8 @@ export function AppointmentFormDialog({
             </Button>
             <Button
               variant="primary"
-              onClick={submit}
-              disabled={availability?.ok === false}
+              onClick={() => void submit()}
+              disabled={availability?.ok === false || saving}
             >
               <CalendarCheck />
               {editing ? t("common.saveChanges") : t("appt.book")}
@@ -330,7 +373,20 @@ export function AppointmentFormDialog({
             <Select
               value={doctorId}
               onValueChange={setDoctorId}
-              options={doctorOptions(t, sessionDoctors)}
+              options={
+                // The clinic's own clinicians where there is a database.
+                // A dentist id is a foreign key: offering one of the
+                // fixture's six means the database refuses the booking
+                // once the whole form has been filled in and the time
+                // agreed with the patient.
+                liveClinicians.length
+                  ? liveClinicians.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      hint: undefined,
+                    }))
+                  : doctorOptions(t, sessionDoctors)
+              }
               placeholder={t("appt.form.clinicianPlaceholder")}
               invalid={touched && missing.doctorId}
               ariaLabel={t("col.clinician")}
@@ -338,16 +394,20 @@ export function AppointmentFormDialog({
           </Field>
 
           {/* Only worth showing once a clinician makes a default possible. */}
-          {doctorId && settings.chairs.length > 1 && (
+          {doctorId && chairChoices.length > 1 && (
             <Field label={t("appt.chair")}>
               <Select
                 value={effectiveChair}
                 onValueChange={setChair}
-                options={settings.chairs.map((name: string) => ({
+                options={chairChoices.map((name: string) => ({
                   value: name,
                   label: pickText(name, CHAIR_AR),
                 }))}
                 ariaLabel={t("appt.chair")}
+                // Without this the field falls back to the component's
+                // English "Select…", which is the one stray English word
+                // on an otherwise Arabic form.
+                placeholder={t("appt.chooseChair")}
               />
             </Field>
           )}
@@ -368,8 +428,11 @@ export function AppointmentFormDialog({
               options={serviceOptionsFor(
                 doctorId,
                 t,
-                sessionServices,
-                lookupDoctor(doctorId)
+                serviceChoices,
+                // A clinician's service list is part of the fixture's
+                // profile, and the clinic's own staff have none yet, so
+                // nothing is filtered out rather than everything being.
+                liveServices.length ? undefined : lookupDoctor(doctorId)
               )}
               placeholder={t("appt.form.servicePlaceholder")}
               invalid={touched && missing.serviceId}
@@ -431,9 +494,19 @@ export function AppointmentFormDialog({
                 {availability.message}
               </p>
 
+              {/*
+                Only where the fixture supplies a rota. With a database
+                there is none -- the schema keeps the branch's opening
+                hours but not each clinician's -- so `availableSlots`
+                returns nothing whatever the day looks like. Printing
+                this then tells the receptionist the clinician's day is
+                full when it may be almost empty, and sends her away
+                from a time the clinic would have accepted.
+              */}
               {availability.ok === false &&
                 availability.kind === "clash" &&
-                suggestions.length === 0 && (
+                suggestions.length === 0 &&
+                !liveClinicians.length && (
                 <p className="mt-2 text-[0.75rem] leading-[1.15rem] text-ink-muted">
                   {t("appt.noGapLeft", {
                     duration: fmt.duration(durationMin),

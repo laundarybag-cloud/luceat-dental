@@ -20,12 +20,19 @@ import { listClinicians } from "@/lib/db/staff";
  */
 export type Clinician = { id: string; name: string; avatar: string };
 
-const Ctx = React.createContext<(id: string) => Clinician | undefined>(
-  (id) => {
+type Value = {
+  resolve: (id: string) => Clinician | undefined;
+  /** Everyone who may treat a patient. Empty until the read returns. */
+  all: Clinician[];
+};
+
+const Ctx = React.createContext<Value>({
+  resolve: (id) => {
     const d = doctorById(id);
     return d ? { id: d.id, name: d.name, avatar: d.avatar } : undefined;
-  }
-);
+  },
+  all: [],
+});
 
 export function CliniciansProvider({
   children,
@@ -66,9 +73,21 @@ export function CliniciansProvider({
     [live]
   );
 
-  return <Ctx.Provider value={resolve}>{children}</Ctx.Provider>;
+  const value = React.useMemo(() => ({ resolve, all: live }), [resolve, live]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** Resolve one clinician's id to a name. */
 export function useClinician() {
-  return React.useContext(Ctx);
+  return React.useContext(Ctx).resolve;
+}
+
+/**
+ * The clinic's own clinicians, when there is a database. Empty otherwise,
+ * and empty while the read is in flight -- callers fall back to the
+ * fixture rather than drawing an empty diary.
+ */
+export function useLiveClinicians() {
+  return React.useContext(Ctx).all;
 }

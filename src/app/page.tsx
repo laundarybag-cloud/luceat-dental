@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { clinicHeadline, kpiSeries } from "@/lib/analytics";
 import { useI18n } from "@/components/i18n/locale-context";
+import { dbConfigured } from "@/lib/db/client";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import {
   RevenueChart,
@@ -36,6 +37,25 @@ export default function OverviewPage() {
   return (
     <div className="space-y-5">
       <WelcomeBanner />
+
+      {/*
+        Every figure below is computed from the sample clinic. With a
+        database connected that makes this page say twenty patients and
+        forty-three appointments over records that may hold none, and a
+        tile of invented numbers is indistinguishable from a real one.
+        Marking the whole page is the honest option while the billing and
+        reporting tables are still unread: a dashboard where some tiles
+        are true and some are not, all looking alike, would be worse than
+        one that says plainly which it is.
+      */}
+      {dbConfigured ? (
+        <p
+          role="status"
+          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-small text-ink"
+        >
+          {t("dashboard.notLiveYet")}
+        </p>
+      ) : null}
 
       {/* Primary metrics */}
       <section
