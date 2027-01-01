@@ -18,6 +18,8 @@ import {
   Tooltip,
 } from "@/components/ui/primitives";
 import { useI18n } from "@/components/i18n/locale-context";
+import { pickText } from "@/lib/mock/localize";
+import { SERVICE_CATEGORY_AR } from "@/lib/mock/content-ar";
 
 /** Shown wherever a service has no photograph yet — never a borrowed one. */
 export function NoImageTile({ className }: { className?: string }) {
@@ -76,7 +78,14 @@ export function ServiceCard({
         )}
 
         <span className="absolute start-3 top-3 rounded-full bg-surface/90 px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft shadow-card backdrop-blur-sm">
-          {entry.category}
+          {/*
+            The stored category is the English speciality name, which
+            this badge was printing raw on every card in an Arabic
+            build. `SERVICE_CATEGORY_AR` already translates it for the
+            categories panel and falls back to the stored text, so a
+            clinic that invents its own category still sees its words.
+          */}
+          {pickText(entry.category, SERVICE_CATEGORY_AR)}
         </span>
 
         {!entry.active && (
