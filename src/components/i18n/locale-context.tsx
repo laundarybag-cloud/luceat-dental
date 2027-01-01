@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSettings } from "@/components/settings/settings-context";
 import {
   DEFAULT_LOCALE,
   LOCALE_META,
@@ -42,6 +43,19 @@ export interface Translator {
  */
 export function useI18n() {
   const locale = useLocale();
+  /*
+    The clinic's currency, subscribed to rather than merely read.
+
+    `asMoney` reads the setting at call time and its comment promises
+    that changing it "reprices the whole interface without a reload".
+    That was only ever true for screens that happened to call
+    `useSettings` themselves. Every other screen formatted its money
+    once, against whatever the currency was at first paint, and never
+    looked again -- so the payments screen showed the clinic's real
+    figures in dollars, because the clinic's own currency arrived from
+    the database a moment after the page had already drawn.
+  */
+  const { currency } = useSettings();
 
   return React.useMemo(() => {
     const t: Translator = (key, vars) => translate(key, vars, locale);
@@ -68,7 +82,7 @@ export function useI18n() {
       },
       setLocale,
     };
-  }, [locale]);
+  }, [locale, currency]);
 }
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {

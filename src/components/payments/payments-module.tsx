@@ -59,7 +59,7 @@ function InvoiceList() {
         return false;
       return true;
     });
-  }, [query, status, doctor]);
+  }, [invoices, live, query, status, doctor]);
 
   const columns: Column<Invoice>[] = [
     {

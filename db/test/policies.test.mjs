@@ -36,6 +36,10 @@ await db.exec(read('../012_the_owner_can_run_the_clinic.sql'));
 await db.exec(read('../013_the_clinic_can_change_its_own_hours.sql'));
 // 014 gives an invoice its number and its due date.
 await db.exec(read('../014_invoices_number_themselves.sql'));
+// 015 gives the clinic somewhere to keep the currency it bills in.
+await db.exec(read('../015_the_clinic_keeps_its_own_currency.sql'));
+// 016 gives the clinic somewhere to keep the number patients ring.
+await db.exec(read('../016_the_clinic_keeps_its_own_contact_details.sql'));
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = '') => { c ? pass++ : fail++; console.log(`${c ? '  ok  ' : '  FAIL'}  ${n}${x ? ' — ' + x : ''}`); };
@@ -331,6 +335,46 @@ await canDo('reception',
 // A dentist is not on the money.
 await canSee('dentist', `SELECT * FROM invoices`,
   'a dentist cannot see invoices', false);
+
+console.log('\n== the currency the clinic bills in (015) ==');
+
+const currency = 'SELECT currency FROM branches ORDER BY name LIMIT 1';
+
+await changes('owner', "UPDATE branches SET currency = 'SAR'",
+  currency, 'the owner can change the clinic currency', true);
+await changes('reception', "UPDATE branches SET currency = 'USD'",
+  currency, 'reception cannot change the clinic currency', false);
+// Lower case formats as a literal instead of a symbol, which is how
+// "egp 1,200" ends up on a patient's receipt.
+await changes('owner', "UPDATE branches SET currency = 'egp'",
+  currency, 'a lower-case currency is refused', false);
+await changes('owner', "UPDATE branches SET currency = 'EGPP'",
+  currency, 'a four-letter currency is refused', false);
+// Back to where it started, so later cases read a clinic in its own money.
+await as('owner', "UPDATE branches SET currency = 'EGP'");
+
+// An invoice records what it was billed in. If it followed the setting,
+// changing the currency later would restate every invoice ever issued.
+const billed = await as('owner',
+  "SELECT column_default FROM information_schema.columns " +
+  "WHERE table_name = 'invoices' AND column_name = 'currency'");
+ok('an invoice keeps its own currency, not the clinic\'s current one',
+   String(billed.rows?.[0]?.column_default || '').includes('EGP'));
+
+console.log('\n== the number patients are told to ring (016) ==');
+
+const phone = 'SELECT phone FROM branches ORDER BY name LIMIT 1';
+
+await changes('owner', "UPDATE branches SET phone = '+20 2 1234 5678'",
+  phone, 'the owner can set the clinic telephone number', true);
+await changes('reception', "UPDATE branches SET phone = '+20 2 0000 0000'",
+  phone, 'reception cannot set the clinic telephone number', false);
+// Blank is not absent: '' prints a label with a void under it, where
+// NULL lets a screen ask the clinic for the number.
+await changes('owner', "UPDATE branches SET phone = '   '",
+  phone, 'a blank telephone number is refused', false);
+await changes('owner', 'UPDATE branches SET phone = NULL',
+  phone, 'the clinic may say it has no telephone number', true);
 
 console.log('\n== the anon key, which ships in the browser ==');
 await db.exec('RESET ROLE');

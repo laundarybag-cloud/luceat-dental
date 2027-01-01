@@ -22,7 +22,6 @@ import type { ClinicalRecord } from "@/lib/mock/records";
 import { DIAGNOSIS_STATUS_META } from "@/lib/mock/records";
 import { ROLE_META } from "@/lib/access";
 import { doctorProfileById } from "@/lib/mock/doctors";
-import type { ToothRecord } from "@/lib/dental";
 import type { Appointment } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";

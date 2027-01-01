@@ -81,10 +81,11 @@ export function AdminStoresProvider({
   const sessionDoctors = useSessionCollection<DoctorProfile>(doctorProfiles);
   const sessionServices = useSessionCollection<CatalogueEntry>(catalogue);
   const live = useLiveCollection();
-  const users = useSessionCollection<StaffUser>(staffUsers);
+  const sessionUsers = useSessionCollection<StaffUser>(staffUsers);
 
   const doctors = dbConfigured ? live.doctors : sessionDoctors;
   const services = dbConfigured ? live.services : sessionServices;
+  const users = dbConfigured ? live.users : sessionUsers;
 
   const load = React.useMemo(
     () => ({ live: dbConfigured, loading: live.loading, error: live.error }),

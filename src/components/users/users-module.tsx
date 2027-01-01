@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
 import Link from "next/link";
 import {
   Check,
@@ -110,7 +111,16 @@ const HISTORY_META: Record<
 function AccessHistory() {
   const { t } = useI18n();
   const [kind, setKind] = React.useState("all");
-  const rows = accessHistory.filter((h) => kind === "all" || h.kind === kind);
+  /*
+    The audit log exists and nothing writes to it, so live there is
+    nothing to show. Listing sign-ins, role changes and record accesses
+    that never happened is the worst fabrication on this screen: it is
+    the evidence somebody would reach for in an argument about who saw
+    what.
+  */
+  const rows = (dbConfigured ? [] : accessHistory).filter(
+    (h) => kind === "all" || h.kind === kind
+  );
 
   return (
     <div className="space-y-4">
@@ -378,6 +388,20 @@ function UsersList() {
   const noTwoFactor = sessionUsers.filter(
     (u) => !u.twoFactor && u.status !== "suspended"
   ).length;
+  /*
+    Two-factor belongs to the Supabase auth account, not to the staff
+    row, and this screen cannot see it: every live row reports `false`.
+    Counting those would have told the clinic that nobody on the team
+    has two-factor enrolled -- a specific and possibly false claim about
+    its own security, printed as a figure.
+  */
+  const live = dbConfigured;
+  // How many of the team can actually sign in. Real, and the thing the
+  // owner most needs to know on this screen: a staff row with no auth
+  // account is on the rota and in the diary and cannot open the app.
+  const withLogin = sessionUsers.filter(
+    (u) => (u as { canSignIn?: boolean }).canSignIn
+  ).length;
 
   return (
     <div className="space-y-4">
@@ -388,14 +412,26 @@ function UsersList() {
           hint={t("h.ofInTeam", { count: fmt.number(sessionUsers.length) })}
         />
         <Stat
-          label={t("users.awaitingInvitation")}
-          value={String(sessionUsers.filter((u) => u.status === "invited").length)}
-          hint={t("users.notYetSignedIn")}
+          label={live ? t("users.canSignIn") : t("users.awaitingInvitation")}
+          value={
+            live
+              ? String(withLogin)
+              : String(
+                  sessionUsers.filter((u) => u.status === "invited").length
+                )
+          }
+          hint={live ? t("users.canSignInHint") : t("users.notYetSignedIn")}
         />
         <Stat
           label={t("users.withoutTwoFa")}
-          value={String(noTwoFactor)}
-          hint={noTwoFactor ? t("records.clinicalReachable") : t("users.everyoneEnrolled")}
+          value={live ? "—" : String(noTwoFactor)}
+          hint={
+            live
+              ? t("users.twoFaNotVisible")
+              : noTwoFactor
+                ? t("records.clinicalReachable")
+                : t("users.everyoneEnrolled")
+          }
         />
         <Stat
           label={t("users.rolesInUse")}

@@ -499,12 +499,14 @@ function Module() {
   );
 }
 
+/*
+  The provider used to be here, wrapping this module alone. That was
+  fine while the diary was the only thing that read the clinic's
+  appointments -- and stopped being fine the moment the dashboard and
+  the reports screen read them too: every page but this one threw
+  "useAppointments must be used inside the provider" on load. It is
+  mounted in the shell now, once, so one read serves every screen.
+*/
 export function AppointmentsModule() {
-  const { patients } = usePatients();
-  const { items: services } = useServicesStore();
-  return (
-    <AppointmentsProvider patients={patients} services={services}>
-      <Module />
-    </AppointmentsProvider>
-  );
+  return <Module />;
 }

@@ -179,6 +179,28 @@ export function SettingsModule() {
   });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
+  /*
+    Resync when the clinic's own details land.
+
+    `useState` takes its initial value once, at mount, and the clinic is
+    read from the database a moment later -- so this form kept showing
+    the fixture's San Francisco address and +1 415 number over a real
+    practice, reported itself as edited when nobody had typed, and would
+    have written that number back over the clinic's own on the first
+    save. It follows the store until somebody edits a field; after that
+    their typing is theirs and is left alone.
+  */
+  const [touched, setTouched] = React.useState(false);
+  React.useEffect(() => {
+    if (touched) return;
+    setDraft({
+      name: settings.name,
+      phone: settings.phone,
+      email: settings.email,
+      address: settings.address,
+    });
+  }, [touched, settings.name, settings.phone, settings.email, settings.address]);
+
   const profileDirty =
     draft.name !== settings.name ||
     draft.phone !== settings.phone ||
@@ -205,7 +227,11 @@ export function SettingsModule() {
     toast({
       tone: "success",
       title: t("settings.profile.savedTitle"),
-      detail: t("hint.identityNote"),
+      // Live, the details are written to the clinic's own row and a
+      // reload reads them back. Telling the owner her clinic's
+      // telephone number is session state, after it has been stored,
+      // invites her to type it again every visit.
+      detail: t(dbConfigured ? "hint.identityKept" : "hint.identityNote"),
     });
   };
 
@@ -366,7 +392,10 @@ export function SettingsModule() {
                       id="st-name"
                       value={draft.name}
                       onChange={(e) =>
-                        setDraft((d) => ({ ...d, name: e.target.value }))
+                        {
+                        setTouched(true);
+                        setDraft((d) => ({ ...d, name: e.target.value }));
+                      }
                       }
                       invalid={!!errors.name}
                     />
@@ -383,7 +412,10 @@ export function SettingsModule() {
                       dir="ltr"
                       value={draft.phone}
                       onChange={(e) =>
-                        setDraft((d) => ({ ...d, phone: e.target.value }))
+                        {
+                        setTouched(true);
+                        setDraft((d) => ({ ...d, phone: e.target.value }));
+                      }
                       }
                       invalid={!!errors.phone}
                     />
@@ -399,7 +431,10 @@ export function SettingsModule() {
                       dir="ltr"
                       value={draft.email}
                       onChange={(e) =>
-                        setDraft((d) => ({ ...d, email: e.target.value }))
+                        {
+                        setTouched(true);
+                        setDraft((d) => ({ ...d, email: e.target.value }));
+                      }
                       }
                       invalid={!!errors.email}
                     />
@@ -414,7 +449,10 @@ export function SettingsModule() {
                       id="st-address"
                       value={draft.address}
                       onChange={(e) =>
-                        setDraft((d) => ({ ...d, address: e.target.value }))
+                        {
+                        setTouched(true);
+                        setDraft((d) => ({ ...d, address: e.target.value }));
+                      }
                       }
                       invalid={!!errors.address}
                     />

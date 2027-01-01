@@ -14,6 +14,12 @@ export interface Branch {
   name: string;
   /** IANA zone. Every time the diary shows is read in it. */
   timezone: string;
+  /** ISO code the clinic bills in (015). */
+  currency: string;
+  /** How patients reach this branch (016). Null where not given. */
+  phone: string | null;
+  email: string | null;
+  address: string | null;
 }
 
 export interface Chair {
@@ -38,13 +44,28 @@ export interface OpeningSession {
 }
 
 export interface ClinicShape {
+  /**
+   * The branch the diary, chairs and times belong to: the first by name.
+   * A second branch is a change to the screens above this, not to the
+   * tables underneath -- every row already carries a branch_id.
+   */
   branch: Branch;
+  /** Every branch the clinic runs, so the settings screen can list them. */
+  branches: Branch[];
   chairs: Chair[];
   services: Service[];
   opening: OpeningSession[];
 }
 
-type BranchRow = { id: string; name: string; timezone: string };
+type BranchRow = {
+  id: string;
+  name: string;
+  timezone: string;
+  currency: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+};
 type ChairRow = { id: string; branch_id: string; name: string };
 type ServiceRow = {
   id: string;
@@ -74,9 +95,8 @@ export async function loadClinic(
   const [branchRes, chairRes, serviceRes] = await Promise.all([
     client
       .from("branches")
-      .select("id, name, timezone")
-      .order("name")
-      .limit(1),
+      .select("id, name, timezone, currency, phone, email, address")
+      .order("name"),
     client.from("chairs").select("id, branch_id, name").order("name"),
     client
       .from("services")
@@ -109,7 +129,20 @@ export async function loadClinic(
         id: branchRow.id,
         name: branchRow.name,
         timezone: branchRow.timezone,
+        currency: branchRow.currency,
+        phone: branchRow.phone,
+        email: branchRow.email,
+        address: branchRow.address,
       },
+      branches: ((branchRes.data ?? []) as BranchRow[]).map((b) => ({
+        id: b.id,
+        name: b.name,
+        timezone: b.timezone,
+        currency: b.currency,
+        phone: b.phone,
+        email: b.email,
+        address: b.address,
+      })),
       chairs: ((chairRes.data ?? []) as ChairRow[]).map((c) => ({
         id: c.id,
         branchId: c.branch_id,
@@ -167,11 +200,25 @@ export function applyClinicSettings(clinic: ClinicShape) {
     name: clinic.branch.name,
     hours,
     chairs: clinic.chairs.map((c) => c.name),
-    // The only currency the schema names for this clinic's money is the
-    // default on `invoices`, which is EGP. Leaving the shipped USD would
-    // print dollar signs on an Egyptian clinic's own prices. There is no
-    // clinic-level currency column yet, so this follows that default
-    // rather than guessing from the clinic's name or language.
-    currency: "EGP",
+    // The clinic's own currency, from its own row (015). This used to
+    // be hard-coded EGP, following the default on `invoices`, because
+    // there was no column to read -- right for this clinic and not an
+    // answer the clinic had given.
+    currency: clinic.branch.currency,
+    /*
+      The clinic's own contact details (016). A detail the clinic has
+      not given comes through as empty, never as the fixture's: leaving
+      the shipped value standing would put a San Francisco street and a
+      +1 415 number on an Egyptian practice, and the screen tells
+      patients to ring that number when an appointment is cancelled. An
+      empty field asks the owner to fill it in. A wrong one does not.
+    */
+    phone: clinic.branch.phone ?? "",
+    email: clinic.branch.email ?? "",
+    address: clinic.branch.address ?? "",
+    // Every branch the clinic runs, by name. Without this the settings
+    // screen kept the fixture's two -- "Harbour Street", "Lindendal
+    // Clinic" -- above a clinic with one, and offered to rename them.
+    branches: clinic.branches.map((b) => b.name),
   });
 }

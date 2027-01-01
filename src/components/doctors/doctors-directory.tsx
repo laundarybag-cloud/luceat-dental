@@ -84,7 +84,6 @@ const unknown = (value: number) => value < 0;
 
 function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
   const { t } = useI18n();
-  const { error } = useAdminLoad();
   const load = weekLoad.get(doctor.id) ?? 0;
   return (
     <Card interactive className="flex flex-col overflow-hidden">

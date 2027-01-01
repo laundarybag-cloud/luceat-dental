@@ -8,7 +8,8 @@ import {
   CheckCircle2,
   CalendarX2,
 } from "lucide-react";
-import { clinicHeadline, kpiSeries } from "@/lib/analytics";
+import { kpiSeries } from "@/lib/analytics";
+import { useClinicHeadline } from "@/components/dashboard/use-headline";
 import { useI18n } from "@/components/i18n/locale-context";
 import { dbConfigured } from "@/lib/db/client";
 import { KpiCard } from "@/components/dashboard/kpi-card";
@@ -29,31 +30,48 @@ export default function OverviewPage() {
   const { t, fmt } = useI18n();
   // Derived from the same aggregations Module 13 reports from, so the
   // dashboard and the reports cannot disagree about the clinic's figures.
-  const headline = clinicHeadline();
+  const headline = useClinicHeadline();
   // Series and deltas derived too: a card shows a delta chip only where a
   // comparison period actually holds data.
+  /*
+    The sparkline series and the delta chips beside each tile.
+
+    A delta is a specific numeric claim -- "+5.3%" -- and over a clinic
+    with nought patients it is a claim about a change that did not
+    happen. The sparkline is a shape and is covered by the banner; the
+    delta is a number and is not, so it is dropped live rather than
+    explained away. `kpiSeries` needs months of history to mean
+    anything, and this clinic has days.
+  */
   const series = kpiSeries();
+  const delta = (v: number | null) => (dbConfigured ? null : v);
 
   return (
     <div className="space-y-5">
       <WelcomeBanner />
 
       {/*
-        Every figure below is computed from the sample clinic. With a
-        database connected that makes this page say twenty patients and
-        forty-three appointments over records that may hold none, and a
-        tile of invented numbers is indistinguishable from a real one.
-        Marking the whole page is the honest option while the billing and
-        reporting tables are still unread: a dashboard where some tiles
-        are true and some are not, all looking alike, would be worse than
-        one that says plainly which it is.
+        The headline tiles and today's list are the clinic's own now:
+        patients, appointments, chairs and money all come from its
+        records. Three things on this page still do not, and the banner
+        names them rather than marking the whole page as it used to --
+        that blanket warning was right while nothing here was real, and
+        became a reason to distrust figures that are.
+
+          * The sparklines under each tile. `kpiSeries` is a trend over
+            weeks, and a clinic that started this month has no trend;
+            drawing one from its few days would be a shape invented to
+            fill the space.
+          * The alerts panel, which reads the fixtures' clinical flags.
+          * The activity feed, which is what the audit log would say if
+            anything wrote to it.
       */}
       {dbConfigured ? (
         <p
           role="status"
           className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-small text-ink"
         >
-          {t("dashboard.notLiveYet")}
+          {t("dashboard.partlyLive")}
         </p>
       ) : null}
 
@@ -66,7 +84,7 @@ export default function OverviewPage() {
           label={t("dashboard.kpi.totalPatients")}
           value={fmt.number(headline.totalPatients)}
           sublabel={t("dashboard.kpi.onRegister")}
-          delta={series.total.delta}
+          delta={delta(series.total.delta)}
           icon={<Users />}
           spark={series.total.series}
         />
@@ -74,7 +92,7 @@ export default function OverviewPage() {
           label={t("dashboard.kpi.newPatients")}
           value={fmt.number(headline.newPatients)}
           sublabel={t("dashboard.kpi.joined60")}
-          delta={series.newPatients.delta}
+          delta={delta(series.newPatients.delta)}
           icon={<UserPlus />}
           spark={series.newPatients.series}
         />
@@ -82,7 +100,7 @@ export default function OverviewPage() {
           label={t("dashboard.kpi.appointmentsToday")}
           value={fmt.number(headline.appointmentsToday)}
           sublabel={t("dashboard.kpi.acrossClinic")}
-          delta={series.today.delta}
+          delta={delta(series.today.delta)}
           icon={<CalendarDays />}
           spark={series.today.series}
         />
@@ -90,7 +108,7 @@ export default function OverviewPage() {
           label={t("dashboard.kpi.revenueMonth")}
           value={fmt.money(headline.revenue30d)}
           sublabel={t("dashboard.kpi.invoiced30")}
-          delta={series.revenue.delta}
+          delta={delta(series.revenue.delta)}
           icon={<CircleDollarSign />}
           accent="gold"
           spark={series.revenue.series}

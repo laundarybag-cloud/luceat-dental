@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
+import { suspendAccount } from "@/lib/db/staff-accounts";
 import {
   AlertTriangle,
   Check,
@@ -40,6 +42,8 @@ export function UserFormDialog({
 }) {
   const { t } = useI18n();
   const toast = useToast();
+  const [saving, setSaving] = React.useState(false);
+  const live = dbConfigured;
   const { matrix } = useRole();
   const { items, create, update, nextId } = useUsersStore();
   const [name, setName] = React.useState("");
@@ -67,30 +71,46 @@ export function UserFormDialog({
   const blocked = Object.values(missing).some(Boolean);
   const granted = matrix[role];
 
-  const submit = () => {
+  const submit = async () => {
     setTouched(true);
-    if (blocked) return;
+    if (blocked || saving) return;
     const fields = { name: name.trim(), email: email.trim(), role, branch };
 
-    if (user) {
-      update(user.id, changedFields(user, fields));
-    } else {
-      create({
-        ...fields,
-        id: nextId("u"),
-        // An invited account is not an active one until they accept.
-        status: "invited",
-        twoFactor: false,
-        createdOn: new Date().toISOString().slice(0, 10),
-      });
+    setSaving(true);
+    const result = user
+      ? await update(user.id, changedFields(user, fields))
+      : await create({
+          ...fields,
+          id: nextId("u"),
+          /*
+            In the demo an account is invited and becomes active when
+            they accept. Live, nothing invites: this screen cannot mint
+            a Supabase login, and it should not be able to -- a practice
+            management screen that could create sign-ins for arbitrary
+            email addresses is a way into every patient record here. So
+            a person added live is a staff row that cannot sign in, and
+            `active` is the truthful status: they are on the rota and in
+            the diary from today.
+          */
+          status: live ? "active" : "invited",
+          twoFactor: false,
+          createdOn: new Date().toISOString().slice(0, 10),
+        });
+    setSaving(false);
+
+    if (!result.ok) {
+      toast({ tone: "warning", title: t("users.couldNotSave") });
+      return;
     }
 
     toast({
       tone: "success",
       title: user
         ? t("users.saved", { name: fields.name })
-        : t("users.invited", { name: fields.name }),
-      detail: t("common.sessionOnly"),
+        : live
+          ? t("users.addedToRota", { name: fields.name })
+          : t("users.invited", { name: fields.name }),
+      detail: live ? t("users.noLoginYet") : t("common.sessionOnly"),
     });
     onOpenChange(false);
   };
@@ -110,7 +130,7 @@ export function UserFormDialog({
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submit}>
+            <Button variant="primary" onClick={() => void submit()} disabled={saving}>
               <Save />
               {user ? t("common.saveChanges") : t("users.sendInvitation")}
             </Button>
@@ -249,6 +269,53 @@ export function SuspendUserDialog({
   const toast = useToast();
   const suspending = user?.status !== "suspended";
 
+  const [changing, setChanging] = React.useState(false);
+
+  /**
+   * Suspends or restores somebody.
+   *
+   * There is no DELETE on staff, deliberately: the row is named on
+   * every appointment they treated, every note they wrote and every
+   * payment they took. `inactive` is how somebody leaves, and the
+   * dialog already tells the clinic their clinical entries stay.
+   *
+   * What this does NOT do is end their sessions or revoke their login.
+   * The title says "signed out everywhere" and that is the demo's
+   * claim, not this one's: the staff row is what changes, and a login
+   * is revoked in Supabase. Saying otherwise would be a security
+   * assurance nothing here delivers.
+   */
+  const apply = async () => {
+    if (!user || changing) return;
+    if (!dbConfigured) {
+      toast({
+        tone: "info",
+        title: t("common.nothingChanged"),
+        detail: t("userForm.statusServerSide"),
+      });
+      onOpenChange(false);
+      return;
+    }
+    setChanging(true);
+    const result = await suspendAccount(
+      user.id,
+      suspending ? "inactive" : "active"
+    );
+    setChanging(false);
+    if (!result.ok) {
+      toast({ tone: "warning", title: t("users.couldNotSave") });
+      return;
+    }
+    toast({
+      tone: suspending ? "info" : "success",
+      title: suspending
+        ? t("users.suspendedNamed", { name: user.name })
+        : t("users.restoredNamed", { name: user.name }),
+      detail: t("users.loginSeparate"),
+    });
+    onOpenChange(false);
+  };
+
   return (
     <Dialog open={!!user} onOpenChange={onOpenChange}>
       {user && (
@@ -270,14 +337,8 @@ export function SuspendUserDialog({
               </Button>
               <Button
                 variant={suspending ? "danger" : "primary"}
-                onClick={() => {
-                  toast({
-                    tone: "info",
-                    title: t("common.nothingChanged"),
-                    detail: t("userForm.statusServerSide"),
-                  });
-                  onOpenChange(false);
-                }}
+                disabled={changing}
+                onClick={() => void apply()}
               >
                 {suspending ? <UserRoundX /> : <Check />}
                 {suspending ? t("users.suspendAccount") : t("users.restoreAccount")}

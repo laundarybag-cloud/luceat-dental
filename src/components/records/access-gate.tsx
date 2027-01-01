@@ -5,6 +5,7 @@ import { ROLE_META, type Permission } from "@/lib/access";
 import { useRole, RoleSwitcher } from "@/components/access/role-context";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/components/i18n/locale-context";
+import { dbConfigured } from "@/lib/db/client";
 
 /**
  * Blocks a clinical surface for roles without the permission, and says what
@@ -47,14 +48,24 @@ export function AccessGate({
   );
 }
 
-/** Banner stating plainly what this boundary does and does not protect. */
+/**
+ * Banner stating plainly what this boundary does and does not protect.
+ *
+ * It used to say one thing always: that permissions here were not a
+ * security boundary "until the backend enforces the same rules", and
+ * that nothing on this screen was stored or transmitted. Both halves
+ * are now false against a real clinic -- the database enforces its own
+ * row-level rules per signed-in role, and clinical notes and tooth
+ * charts are written to it. A privacy claim that understates what is
+ * kept is worse than none, so the notice follows the build.
+ */
 export function EnforcementNotice() {
   const { t } = useI18n();
   return (
     <p className="flex items-start gap-2 rounded-field border border-line bg-surface px-3 py-2 text-[0.75rem] text-ink-muted">
       <ShieldAlert className="mt-px size-3.5 shrink-0 text-forest-500" />
       <span>
-        {t("access.notSecurityBoundary")}
+        {t(dbConfigured ? "access.enforced" : "access.notSecurityBoundary")}
       </span>
     </p>
   );

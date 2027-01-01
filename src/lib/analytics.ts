@@ -1,20 +1,28 @@
 /**
  * Reporting aggregations.
  *
- * Nothing here invents a figure. Every number is computed from the same
- * fixtures the other modules render: the appointment book, the patient
- * register, invoices, treatment plans, clinician rotas and the assistant's
- * conversations. If a module's data changes, these reports move with it.
+ * Nothing here invents a figure. Every number is computed from the
+ * records it is given: the appointment book, the patient register,
+ * invoices, treatment plans, clinicians and services.
+ *
+ * "Given" is the important word, and it was not true until now. These
+ * functions read the fixtures directly, so with a database connected
+ * the reports screen charted a sample clinic's revenue, its
+ * cancellation rate and its busiest treatments under a real clinic's
+ * name -- and the figures looked exactly like real ones. They now take
+ * a source, and the fixtures are merely the default.
  */
-import { weekAppointments, serviceById, TODAY } from "./mock/schedule";
+import { weekAppointments, TODAY } from "./mock/schedule";
 import { patientRecords } from "./mock/patients";
 import { doctorProfiles } from "./mock/doctors";
 import { planIndex } from "./mock/treatment-plans";
+import type { Appointment } from "./types";
 import {
   invoices,
   paidOf,
   totalOf,
   balanceOf,
+  type Invoice as BillingInvoice,
 } from "./mock/billing";
 import { assistantMetrics, conversations } from "./mock/assistant";
 import { catalogue } from "./mock/catalogue";
@@ -33,6 +41,74 @@ const axisFormat = (opts: Intl.DateTimeFormatOptions) =>
   });
 
 export type RangeKey = "7d" | "30d" | "90d" | "12m" | "all";
+
+/**
+ * Where a report reads the clinic from.
+ *
+ * One object for all six reports, because they overlap: revenue needs
+ * services to name a line, the clinician report needs invoices and
+ * appointments both. Threading them separately would let two reports on
+ * one screen disagree about which clinic they describe.
+ */
+export interface ReportSource {
+  invoices: BillingInvoice[];
+  appointments: Appointment[];
+  patients: { registered: string; status: string }[];
+  clinicians: {
+    id: string;
+    name: string;
+    avatar?: string;
+    specialty: string;
+    status: string;
+    /**
+     * Negative when the clinic has no answer. The doctors screen already
+     * prints a dash for these two rather than a number, because neither
+     * is a column: utilisation needs a rota the schema has no table for,
+     * and a rating is a review nobody wrote. The reports screen has to
+     * do the same with them.
+     */
+    utilisation: number;
+    rating: number;
+  }[];
+  services: {
+    id: string;
+    name: string;
+    category: string;
+    price: number;
+    durationMin: number;
+    active: boolean;
+  }[];
+  plans: { plan: { doctorId: string } }[];
+  /** The clinic's own today. The fixtures have a fixed one. */
+  today: string;
+}
+
+/**
+ * The sample clinic. Every report defaults to it, so the demo is
+ * unchanged and a caller that forgets to pass a source gets the
+ * fixtures rather than an empty clinic silently reported as nought.
+ */
+export const FIXTURE_SOURCE: ReportSource = {
+  get invoices() {
+    return invoices;
+  },
+  get appointments() {
+    return weekAppointments;
+  },
+  get patients() {
+    return patientRecords;
+  },
+  get clinicians() {
+    return doctorProfiles;
+  },
+  get services() {
+    return catalogue;
+  },
+  get plans() {
+    return planIndex;
+  },
+  today: TODAY,
+};
 
 export const RANGES: {
   key: RangeKey;
@@ -53,10 +129,13 @@ const shiftDate = (iso: string, days: number) => {
 };
 
 /** Inclusive start date for a range, or null for all time. */
-export function rangeStart(range: RangeKey): string | null {
+export function rangeStart(
+  range: RangeKey,
+  today: string = TODAY
+): string | null {
   const def = RANGES.find((r) => r.key === range);
   if (!def?.days) return null;
-  return shiftDate(TODAY, -def.days);
+  return shiftDate(today, -def.days);
 }
 
 const inRange = (isoDate: string, start: string | null) =>
@@ -64,9 +143,9 @@ const inRange = (isoDate: string, start: string | null) =>
 
 /* -------------------------------------------------------------- revenue */
 
-export function revenueReport(range: RangeKey) {
-  const start = rangeStart(range);
-  const list = invoices.filter((i) => inRange(i.issued, start));
+export function revenueReport(range: RangeKey, src: ReportSource = FIXTURE_SOURCE) {
+  const start = rangeStart(range, src.today);
+  const list = src.invoices.filter((i) => inRange(i.issued, start));
 
   const invoiced = list.reduce((s, i) => s + totalOf(i), 0);
   const collected = list.reduce(
@@ -93,7 +172,7 @@ export function revenueReport(range: RangeKey) {
   const byService = [...byServiceMap.entries()]
     .map(([serviceId, v]) => ({
       serviceId,
-      name: serviceById(serviceId)?.name ?? serviceId,
+      name: src.services.find((s) => s.id === serviceId)?.name ?? serviceId,
       ...v,
     }))
     .sort((a, b) => b.revenue - a.revenue);
@@ -106,13 +185,21 @@ export function revenueReport(range: RangeKey) {
       (byClinicianMap.get(inv.doctorId) ?? 0) + totalOf(inv)
     );
   }
-  const byClinician = doctorProfiles
+  /*
+    Revenue by clinician needs the invoice to name one, and the database
+    does not: it records who created an invoice, not who earned it. Live
+    every invoice carries an empty clinician, so this would attribute
+    the clinic's whole income to one nameless row. Empty is the honest
+    answer, and the screen shows the panel as having nothing in it.
+  */
+  const byClinician = src.clinicians
     .map((d) => ({
       doctorId: d.id,
       name: d.name,
       avatar: d.avatar,
       revenue: byClinicianMap.get(d.id) ?? 0,
     }))
+    .filter((d) => d.doctorId)
     .sort((a, b) => b.revenue - a.revenue);
 
   // Trend. The bucket has to follow the range: bucketing 30 days by month
@@ -196,9 +283,9 @@ export function revenueReport(range: RangeKey) {
 
 /* --------------------------------------------------------- appointments */
 
-export function appointmentReport(range: RangeKey) {
-  const start = rangeStart(range);
-  const list = weekAppointments.filter((a) => inRange(a.start, start));
+export function appointmentReport(range: RangeKey, src: ReportSource = FIXTURE_SOURCE) {
+  const start = rangeStart(range, src.today);
+  const list = src.appointments.filter((a) => inRange(a.start, start));
 
   const count = (s: string) => list.filter((a) => a.status === s).length;
   const completed = count("completed");
@@ -264,12 +351,12 @@ export function appointmentReport(range: RangeKey) {
 
 /* ------------------------------------------------------- patient growth */
 
-export function patientReport(range: RangeKey) {
-  const start = rangeStart(range);
-  const registered = patientRecords.filter((p) => inRange(p.registered, start));
+export function patientReport(range: RangeKey, src: ReportSource = FIXTURE_SOURCE) {
+  const start = rangeStart(range, src.today);
+  const registered = src.patients.filter((p) => inRange(p.registered, start));
 
   const monthMap = new Map<string, number>();
-  for (const p of patientRecords) {
+  for (const p of src.patients) {
     const key = p.registered.slice(0, 7);
     monthMap.set(key, (monthMap.get(key) ?? 0) + 1);
   }
@@ -317,12 +404,12 @@ export function patientReport(range: RangeKey) {
 
 /* ---------------------------------------------------- doctor performance */
 
-export function clinicianReport(range: RangeKey) {
-  const start = rangeStart(range);
-  const appts = weekAppointments.filter((a) => inRange(a.start, start));
-  const invs = invoices.filter((i) => inRange(i.issued, start));
+export function clinicianReport(range: RangeKey, src: ReportSource = FIXTURE_SOURCE) {
+  const start = rangeStart(range, src.today);
+  const appts = src.appointments.filter((a) => inRange(a.start, start));
+  const invs = src.invoices.filter((i) => inRange(i.issued, start));
 
-  return doctorProfiles
+  return src.clinicians
     .map((d) => {
       const mine = appts.filter((a) => a.doctorId === d.id);
       const completed = mine.filter((a) => a.status === "completed").length;
@@ -332,7 +419,7 @@ export function clinicianReport(range: RangeKey) {
       const revenue = invs
         .filter((i) => i.doctorId === d.id)
         .reduce((s, i) => s + totalOf(i), 0);
-      const plans = planIndex.filter((p) => p.plan.doctorId === d.id).length;
+      const plans = src.plans.filter((p) => p.plan.doctorId === d.id).length;
       return {
         doctorId: d.id,
         name: d.name,
@@ -354,12 +441,12 @@ export function clinicianReport(range: RangeKey) {
 
 /* ------------------------------------------------------ service report */
 
-export function serviceReport(range: RangeKey) {
-  const start = rangeStart(range);
-  const appts = weekAppointments.filter((a) => inRange(a.start, start));
-  const invs = invoices.filter((i) => inRange(i.issued, start));
+export function serviceReport(range: RangeKey, src: ReportSource = FIXTURE_SOURCE) {
+  const start = rangeStart(range, src.today);
+  const appts = src.appointments.filter((a) => inRange(a.start, start));
+  const invs = src.invoices.filter((i) => inRange(i.issued, start));
 
-  return catalogue
+  return src.services
     .map((s) => {
       const booked = appts.filter((a) => a.serviceId === s.id).length;
       const revenue = invs
@@ -402,7 +489,29 @@ export function aiReport() {
  * The figures Module 01 shows. Derived here so the dashboard and the reports
  * can never disagree about how many patients the clinic has.
  */
-export function clinicHeadline() {
+/**
+ * The dashboard's headline figures, computed from what it is given.
+ *
+ * This used to read the fixtures directly and was therefore a constant
+ * the moment it was called: with a database connected the dashboard
+ * announced twenty patients and forty-three appointments over records
+ * that may hold none. Everything it needs is now available from the
+ * clinic's own stores, so the inputs are passed in and the same
+ * arithmetic serves the demo and the clinic.
+ *
+ * `today` is the clinic's own date, not the fixtures' TODAY, because a
+ * real clinic's "appointments today" has to mean today.
+ */
+export function clinicHeadline(input?: {
+  patients: { registered: string }[];
+  appointments: Appointment[];
+  chairs: number;
+  revenue30d: number;
+  collected30d: number;
+  today: string;
+}) {
+  if (input) return liveHeadline(input);
+
   const today = weekAppointments.filter((a) => a.start.startsWith(TODAY));
   const sixtyDaysAgo = shiftDate(TODAY, -60);
   const rev = revenueReport("30d");
@@ -423,6 +532,45 @@ export function clinicHeadline() {
     operatories: doctorProfiles.length,
     revenue30d: rev.invoiced,
     collected30d: rev.collected,
+  };
+}
+
+function liveHeadline(input: {
+  patients: { registered: string }[];
+  appointments: Appointment[];
+  chairs: number;
+  revenue30d: number;
+  collected30d: number;
+  today: string;
+}) {
+  const today = input.appointments.filter((a) =>
+    a.start.startsWith(input.today)
+  );
+  const sixtyDaysAgo = shiftDate(input.today, -60);
+
+  return {
+    totalPatients: input.patients.length,
+    newPatients: input.patients.filter((p) => p.registered >= sixtyDaysAgo)
+      .length,
+    appointmentsToday: today.length,
+    completedToday: today.filter((a) => a.status === "completed").length,
+    cancelledToday: today.filter((a) => a.status === "cancelled").length,
+    awaitingConfirmation: today.filter((a) => a.status === "pending").length,
+    // A chair is in use when somebody is in it. The fixture version
+    // counted distinct clinicians, which is a different question and
+    // would exceed the number of chairs in a clinic where two
+    // clinicians share one.
+    chairsInUse: new Set(
+      today
+        .filter((a) => a.status === "in_progress" || a.status === "checked_in")
+        .map((a) => a.chair)
+        .filter(Boolean)
+    ).size,
+    // The clinic's chairs, not its clinicians. "3 of 6 operatories" read
+    // off the size of the staff list was two wrong things at once.
+    operatories: input.chairs,
+    revenue30d: input.revenue30d,
+    collected30d: input.collected30d,
   };
 }
 

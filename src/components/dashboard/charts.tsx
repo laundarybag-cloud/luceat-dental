@@ -13,8 +13,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { weekdaySeries } from "@/lib/mock/clinic";
-import { revenueReport } from "@/lib/analytics";
+
+import { appointmentReport, revenueReport } from "@/lib/analytics";
+import { useReportSource } from "@/components/reports/use-source";
 import { cn } from "@/lib/utils";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/primitives";
@@ -97,9 +98,14 @@ export function RevenueChart() {
   // Invoiced against collected, from the same invoices Modules 08 and 13
   // read. The dashboard previously carried its own year of six-figure
   // months, which contradicted every other figure in the build.
+  // The clinic's own invoices. Without the source this charted the
+  // sample clinic's year and printed its takings -- a specific sum of
+  // money, in the clinic's own currency, above a clinic that had
+  // invoiced nothing.
+  const source = useReportSource();
   const data = React.useMemo(
-    () => revenueReport("12m").trend.slice(-RANGES[range]),
-    [range]
+    () => revenueReport("12m", source).trend.slice(-RANGES[range]),
+    [range, source]
   );
   const invoiced = data.reduce((s, d) => s + d.invoiced, 0);
   const collected = data.reduce((s, d) => s + d.collected, 0);
@@ -214,17 +220,29 @@ export function RevenueChart() {
 
 export function AppointmentOutcomesChart() {
   const { t, fmt } = useI18n();
-  const totals = weekdaySeries.reduce(
+  /*
+    `weekdaySeries` was seven rows of numbers written into the fixture by
+    hand -- 38 completed on Monday, 42 on Tuesday -- with English day
+    names that an Arabic-reading clinic saw as "Mon", "Tue". The
+    appointment report produces the same shape from real bookings, with
+    the days formatted in the active language.
+  */
+  const source = useReportSource();
+  const series = React.useMemo(
+    () => appointmentReport("30d", source).byDay,
+    [source]
+  );
+  const totals = series.reduce(
     (acc, d) => ({
       completed: acc.completed + d.completed,
       lost: acc.lost + d.cancelled + d.noShow,
     }),
     { completed: 0, lost: 0 }
   );
-  const lossRate = (
-    (totals.lost / (totals.completed + totals.lost)) *
-    100
-  ).toFixed(1);
+  // A clinic with no appointments yet divides by nothing, and the card
+  // printed "NaN%". Nought lost out of nought is the honest reading.
+  const seen = totals.completed + totals.lost;
+  const lossRate = seen ? ((totals.lost / seen) * 100).toFixed(1) : "0.0";
 
   return (
     <Card className="flex h-full flex-col">
@@ -248,7 +266,7 @@ export function AppointmentOutcomesChart() {
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
-              data={weekdaySeries}
+              data={series}
               margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
               barCategoryGap="28%"
             >

@@ -30,8 +30,9 @@ import {
 } from "@/lib/mock/clinic";
 import type { ActivityEntry, Appointment } from "@/lib/types";
 import { NOW, TODAY, weekAppointments } from "@/lib/mock/schedule";
-import { clinicHeadline } from "@/lib/analytics";
+import { useClinicHeadline } from "@/components/dashboard/use-headline";
 import { useNotifications } from "@/components/notifications/notification-context";
+import { useAppointments } from "@/components/appointments/store";
 import { useI18n } from "@/components/i18n/locale-context";
 import { cn } from "@/lib/utils";
 import {
@@ -72,13 +73,23 @@ const time = (iso: string) => timeFmt().format(new Date(iso));
 /* ------------------------------------------------------- Welcome banner */
 
 /**
- * The hero's facts, all derived from the same fixture the schedule and the
- * reports read. A hardcoded "18 of 36" would drift the moment the rota moved.
+ * The hero's facts, derived rather than written down: a hardcoded
+ * "18 of 36" would drift the moment the rota moved.
+ *
+ * A hook now, not a plain function. It reads the clinic's headline, and
+ * a hook called from an ordinary function is called in whatever order
+ * that function happens to run in -- which React cannot allow and the
+ * linter caught here before it could misbehave.
  */
-function heroFacts() {
-  const headline = clinicHeadline();
-  const today = weekAppointments.filter((a) => a.start.startsWith(TODAY));
-  const onShift = new Set(today.map((a) => a.doctorId)).size;
+function useHeroFacts() {
+  const headline = useClinicHeadline();
+  const { appointments: booked, live } = useAppointments();
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const today = live
+    ? booked.filter((a) => a.start.startsWith(todayISO))
+    : weekAppointments.filter((a) => a.start.startsWith(TODAY));
+  // Who is in today, from who is booked in today.
+  const onShift = new Set(today.map((a) => a.doctorId).filter(Boolean)).size;
   const hour = new Date(NOW).getUTCHours();
   const greetingKey =
     hour < 12
@@ -138,7 +149,7 @@ function HeroFact({
 
 export function WelcomeBanner() {
   const { t, fmt } = useI18n();
-  const facts = heroFacts();
+  const facts = useHeroFacts();
 
   return (
     <section className="relative overflow-hidden rounded-panel border border-line bg-[linear-gradient(104deg,var(--color-surface)_0%,var(--color-canvas)_46%,var(--color-forest-50)_74%,var(--color-forest-100)_100%)] shadow-card">
@@ -322,7 +333,15 @@ function AppointmentRow({ appt }: { appt: Appointment }) {
 export function TodaySchedule() {
   const { t, fmt } = useI18n();
   const [filter, setFilter] = React.useState<"all" | "active">("all");
-  const list = appointments.filter((a) =>
+  // The clinic's own diary, and only today's: the fixture list is
+  // already one day, but the store holds the whole diary, so a real
+  // clinic's "today" has to be cut out of it by date.
+  const { appointments: booked, live } = useAppointments();
+  const today = new Date().toISOString().slice(0, 10);
+  const source = live
+    ? booked.filter((a) => a.start.startsWith(today))
+    : appointments;
+  const list = source.filter((a) =>
     filter === "all"
       ? true
       : ["checked_in", "in_progress", "confirmed", "pending"].includes(a.status)

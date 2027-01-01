@@ -20,6 +20,7 @@ import { PatientsProvider } from "@/components/patients/store";
 import { CliniciansProvider } from "@/components/patients/clinicians";
 import { AdminStoresProvider } from "./admin-stores";
 import { BillingProvider } from "@/components/payments/store";
+import { DiaryProvider } from "./diary-provider";
 import { PlansProvider } from "@/components/treatment-plans/store";
 
 /**
@@ -94,6 +95,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
       <PatientsProvider>
         <CliniciansProvider>
       <AdminStoresProvider>
+        <DiaryProvider>
         <BillingProvider>
           <PlansProvider>
       <Sidebar
@@ -119,6 +121,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
           </PlansProvider>
         </BillingProvider>
+        </DiaryProvider>
       </AdminStoresProvider>
         </CliniciansProvider>
       </PatientsProvider>

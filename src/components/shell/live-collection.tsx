@@ -20,11 +20,19 @@ import {
 } from "@/lib/db/clinic";
 import {
   saveChairs,
+  saveClinicContact,
   saveClinicName,
+  saveCurrency,
   saveDayHours,
 } from "@/lib/db/clinic-write";
 import { setSettingsPersister } from "@/lib/settings";
 import type { DoctorProfile } from "@/lib/mock/doctors";
+import type { StaffUser } from "@/lib/mock/users";
+import {
+  listAccounts,
+  saveAccount,
+  type StaffAccount,
+} from "@/lib/db/staff-accounts";
 import type { CatalogueEntry } from "@/lib/mock/catalogue";
 import type { Collection, MutationResult } from "./session-collection";
 import { useI18n } from "@/components/i18n/locale-context";
@@ -52,6 +60,7 @@ import { useI18n } from "@/components/i18n/locale-context";
 interface LiveStores {
   doctors: Collection<DoctorProfile>;
   services: Collection<CatalogueEntry>;
+  users: Collection<StaffUser>;
   loading: boolean;
   error: string | null;
 }
@@ -79,16 +88,24 @@ export function useLiveCollection(): LiveStores {
    * it holds a clinic name and a list of chair names and nothing else.
    */
   const clinicRef = React.useRef<ClinicShape | null>(null);
+  const [userRows, setUserRows] = React.useState<StaffAccount[]>([]);
   const [loading, setLoading] = React.useState(dbConfigured);
   const [error, setError] = React.useState<string | null>(null);
 
   const reload = React.useCallback(async () => {
     if (!dbConfigured) return;
-    const [staff, catalogue, clinic] = await Promise.all([
+    const [staff, catalogue, clinic, accounts] = await Promise.all([
       listStaff(),
       listCatalogue(),
       loadClinic(locale === "ar" ? "ar" : "en"),
+      // The same staff table read a second way. `listStaff` shapes it
+      // for the clinicians screen, which wants only those who treat
+      // patients; this wants everybody, reception and the accountant
+      // included, with whether they can actually sign in.
+      listAccounts(),
     ]);
+
+    if (accounts.ok) setUserRows(accounts.accounts);
 
     // The clinic's own name, hours, chairs and currency, applied from
     // the shell so every screen has them -- not only the diary, which
@@ -198,6 +215,20 @@ export function useLiveCollection(): LiveStores {
         if (!clinic) return;
         if (patch.name !== undefined) {
           void saveClinicName(clinic.branch.id, patch.name).then(report);
+        }
+        if (patch.currency !== undefined) {
+          void saveCurrency(clinic.branch.id, patch.currency).then(report);
+        }
+        if (
+          patch.phone !== undefined ||
+          patch.email !== undefined ||
+          patch.address !== undefined
+        ) {
+          void saveClinicContact(clinic.branch.id, {
+            phone: patch.phone,
+            email: patch.email,
+            address: patch.address,
+          }).then(report);
         }
         if (patch.chairs !== undefined) {
           void saveChairs(clinic.branch.id, clinic.chairs, patch.chairs).then(
@@ -346,5 +377,48 @@ export function useLiveCollection(): LiveStores {
     [serviceRows, saveCatalogue, locale]
   );
 
-  return { doctors, services, loading, error };
+  const users: Collection<StaffUser> = React.useMemo(
+    () => ({
+      items: userRows,
+      addedIds: EMPTY,
+      editedIds: EMPTY,
+      create: (record) =>
+        saveAccount({
+          name: record.name,
+          role: record.role,
+          email: record.email || null,
+        }),
+      update: (id, patch) => {
+        const current = userRows.find((u) => u.id === id);
+        if (!current)
+          return Promise.resolve({
+            ok: false as const,
+            error: "that member of staff is no longer in the list",
+          });
+        const next = { ...current, ...patch };
+        return saveAccount({
+          id,
+          name: next.name,
+          role: next.role,
+          email: next.email || null,
+          // The screen's three statuses do not map back onto the four
+          // the database keeps: `invited` has no stored counterpart
+          // because nothing here sends an invitation, and `suspended`
+          // could mean either `leave` or `inactive`. Only the two the
+          // screen can state unambiguously are sent; a change to
+          // `invited` leaves the stored status alone rather than
+          // guessing at one.
+          ...(next.status === "active"
+            ? { status: "active" as const }
+            : next.status === "suspended"
+              ? { status: "inactive" as const }
+              : {}),
+        });
+      },
+      nextId: () => "",
+    }),
+    [userRows]
+  );
+
+  return { doctors, services, users, loading, error };
 }

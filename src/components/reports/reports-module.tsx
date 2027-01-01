@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { dbConfigured } from "@/lib/db/client";
 import {
   Bar,
   BarChart,
@@ -25,6 +26,7 @@ import {
   type RangeKey,
 } from "@/lib/analytics";
 import { PATIENT_STATUS_META } from "@/lib/mock/patients";
+import { useReportSource } from "@/components/reports/use-source";
 import { cn } from "@/lib/utils";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -171,11 +173,27 @@ export function ReportsModule() {
   const toast = useToast();
   const [range, setRange] = React.useState<RangeKey>("30d");
 
-  const revenue = React.useMemo(() => revenueReport(range), [range]);
-  const appts = React.useMemo(() => appointmentReport(range), [range]);
-  const patients = React.useMemo(() => patientReport(range), [range]);
-  const clinicians = React.useMemo(() => clinicianReport(range), [range]);
-  const services = React.useMemo(() => serviceReport(range), [range]);
+  const source = useReportSource();
+  const revenue = React.useMemo(
+    () => revenueReport(range, source),
+    [range, source]
+  );
+  const appts = React.useMemo(
+    () => appointmentReport(range, source),
+    [range, source]
+  );
+  const patients = React.useMemo(
+    () => patientReport(range, source),
+    [range, source]
+  );
+  const clinicians = React.useMemo(
+    () => clinicianReport(range, source),
+    [range, source]
+  );
+  const services = React.useMemo(
+    () => serviceReport(range, source),
+    [range, source]
+  );
   const ai = React.useMemo(() => aiReport(), []);
 
   const rangeLabel =
@@ -359,7 +377,10 @@ export function ReportsModule() {
                 <CardTitle
                   hint={t("h.invoicedAgainstCollected", {
             range: rangeLabel,
-            bucket: revenue.trendBucket,
+                    // The bucket is an English word from the data layer --
+                    // "day", "week", "month" -- and it was printed raw into
+                    // an Arabic sentence. Translated here, where the reader is.
+                    bucket: t(`reports.bucket.${revenue.trendBucket}`),
           })}
                 >
                   {t("reports.revenueTrend")}
@@ -804,7 +825,13 @@ export function ReportsModule() {
                           {fmt.money(c.revenue)}
                         </td>
                         <td className="px-3 py-2.5 text-end text-small tabular-nums text-ink-soft">
-                          {c.rating}
+                          {/*
+                            Negative means the clinic has no answer, the
+                            same as on the doctors screen. A rating
+                            printed here would be a review nobody wrote,
+                            beside a real dentist's takings.
+                          */}
+                          {c.rating < 0 ? "—" : c.rating}
                         </td>
                       </tr>
                     ))}
@@ -863,8 +890,23 @@ export function ReportsModule() {
             </Panel>
           </TabsContent>
 
-          {/* --------------------------------------------------------- AI */}
+          {/* --------------------------------------------------------- AI
+              The one report with nothing behind it in a real clinic. The
+              assistant is not connected to any model, so no conversation
+              has been had, nothing has been resolved, and no topic has
+              come up. Every other tab on this screen is now the clinic's
+              own, which is exactly why this one has to say so rather
+              than sit beside them looking the same.
+          */}
           <TabsContent value="ai" className="space-y-4">
+            {dbConfigured ? (
+              <p
+                role="status"
+                className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-small text-ink"
+              >
+                {t("reports.aiNotConnected")}
+              </p>
+            ) : null}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat
                 label={t("ai.conversations")}

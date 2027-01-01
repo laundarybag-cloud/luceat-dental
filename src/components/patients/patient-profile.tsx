@@ -14,8 +14,6 @@ import {
 import type { Appointment } from "@/lib/types";
 import type { PatientRecord } from "@/lib/mock/patients";
 import { PATIENT_STATUS_META } from "@/lib/mock/patients";
-import type { ToothRecord } from "@/lib/dental";
-import { doctorById } from "@/lib/mock/clinic";
 import { patientBalance } from "@/lib/mock/billing";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";

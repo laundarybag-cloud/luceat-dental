@@ -47,3 +47,30 @@ export function uiRoleFor(role: StaffRole): Role {
 export function isStaffRole(value: unknown): value is StaffRole {
   return typeof value === "string" && value in TO_UI;
 }
+
+/**
+ * The other direction, for the users screen alone.
+ *
+ * The comment above says a login is mapped one way and never the other,
+ * and that still holds for deciding what somebody may do: the database's
+ * policies are what refuse a write, and nothing here grants anything.
+ * But the users screen has to be able to *set* a role, and it edits in
+ * the interface's vocabulary, so the choice has to be turned back into
+ * a `staff_role` before it can be stored.
+ *
+ * `super_admin` and `ai_manager` return null rather than a nearest
+ * match. There is no value in the enum for either, and mapping them
+ * onto `owner` -- the only one with comparable reach -- would hand the
+ * clinic's whole database to somebody the clinic meant to make a
+ * platform operator.
+ */
+export function staffRoleFor(role: Role): StaffRole | null {
+  const back: Partial<Record<Role, StaffRole>> = {
+    clinic_owner: "owner",
+    doctor: "dentist",
+    assistant: "assistant",
+    receptionist: "reception",
+    accountant: "accountant",
+  };
+  return back[role] ?? null;
+}

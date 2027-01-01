@@ -33,6 +33,61 @@ export async function saveClinicName(
 }
 
 /**
+ * How patients reach the clinic: its telephone number, address and
+ * e-mail (016).
+ *
+ * Empty is sent as NULL, not as '': the constraint in 016 refuses a
+ * blank string, and the two mean different things. NULL is "the clinic
+ * has not said", which a screen can prompt for; '' is "the clinic said
+ * nothing", which prints a label with a void under it.
+ */
+export async function saveClinicContact(
+  branchId: string,
+  patch: { phone?: string; email?: string; address?: string }
+): Promise<WriteResult> {
+  const clean = (v: string | undefined) =>
+    v === undefined ? undefined : v.trim() || null;
+
+  const row: Record<string, string | null> = {};
+  if (patch.phone !== undefined) row.phone = clean(patch.phone)!;
+  if (patch.email !== undefined) row.email = clean(patch.email)!;
+  if (patch.address !== undefined) row.address = clean(patch.address)!;
+  if (Object.keys(row).length === 0) return { ok: true };
+
+  const { error } = await db()
+    .from("branches")
+    .update(row)
+    .eq("id", branchId);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/**
+ * The currency the clinic bills in.
+ *
+ * Upper-cased before it is sent, because the check constraint in 015
+ * takes three capitals and a rejected write here is a setting the
+ * screen shows as saved and the clinic never kept. The code itself is
+ * not validated beyond that: the formatter accepts any ISO code, and
+ * refusing one the clinic actually uses would be worse than printing a
+ * code this build has not seen.
+ */
+export async function saveCurrency(
+  branchId: string,
+  currency: string
+): Promise<WriteResult> {
+  const code = currency.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(code)) {
+    return { ok: false, error: "a currency is a three-letter ISO code" };
+  }
+
+  const { error } = await db()
+    .from("branches")
+    .update({ currency: code })
+    .eq("id", branchId);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/**
  * Matches the screen's list of chair names back to the clinic's chairs.
  *
  * Position is what identifies a chair here, because that is all the
