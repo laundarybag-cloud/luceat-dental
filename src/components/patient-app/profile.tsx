@@ -65,6 +65,7 @@ export function ProfileScreen() {
       err === null ? t("pa.profile.saved")
       : err === "name-required" ? t("pa.register.nameRequired")
       : err === "phone-required" ? t("pa.register.phoneRequired")
+      : err === "save-failed" ? t("pa.profile.saveFailed")
       : t("pa.profile.saveFailed")
     );
   };

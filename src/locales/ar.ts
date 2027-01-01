@@ -2114,4 +2114,13 @@ export const ar: Record<MessageKey, string> = {
   "pa.history.medication": "دواء",
   "pa.record.tooth": "سنة {n}",
   "pa.record.surfaces": "الأسطح {s}",
+
+  "pa.auth.emailInvalid": "البريد ده شكله مش مظبوط.",
+  "pa.auth.emailTaken": "فيه حساب بالبريد ده بالفعل. سجّل دخول بدل ما تعمل واحد جديد.",
+  "pa.auth.weakPassword": "اختار كلمة سر أطول — تمن حروف على الأقل.",
+  "pa.auth.notConfirmed": "أكّد بريدك الأول. اللينك في الإيميل بتاعك.",
+  "pa.auth.rateLimited": "محاولات كتير. استنى دقيقة وجرّب تاني.",
+  "pa.auth.offline": "مش قادرين نوصل للعيادة. اطمن على النت عندك.",
+  "pa.auth.generic": "ماظبطتش. جرّب تاني.",
+  "pa.register.failed": "مقدرناش نفتح ملفك. جرّب تاني.",
 };

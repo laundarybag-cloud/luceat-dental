@@ -16,6 +16,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useI18n } from "@/components/i18n/locale-context";
+import type { MessageKey } from "@/lib/i18n";
 import { setLocale, type Locale } from "@/lib/i18n/locale";
 import { usePatientAuth, type Provider } from "./auth-context";
 import {
@@ -68,7 +69,13 @@ export function PatientSignIn() {
           : await createAccount(email.trim(), password);
       setBusy(false);
       if (err) {
-        setError(mode === "signIn" ? t("pa.auth.failed") : err);
+        /*
+          Both branches translate the key the context hands back. Signing
+          in used to print "that did not match" whatever went wrong,
+          which told somebody whose address was simply unconfirmed to go
+          and doubt a password that was right all along.
+        */
+        setError(t(err as MessageKey));
         return;
       }
       // Signing in flips the session and this screen unmounts. Creating
@@ -295,7 +302,8 @@ export function CompleteRegistration() {
     setError(
       err === "name-required" ? t("pa.register.nameRequired")
       : err === "phone-required" ? t("pa.register.phoneRequired")
-      : err
+      : err === "not-signed-in" ? t("pa.auth.failed")
+      : t("pa.register.failed")
     );
   };
 

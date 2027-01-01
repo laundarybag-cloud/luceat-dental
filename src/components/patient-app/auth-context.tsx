@@ -25,7 +25,7 @@
 
 import * as React from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { db, dbConfigured } from "@/lib/db/client";
+import { db, dbConfigured, enabledProviders } from "@/lib/db/client";
 
 export interface PatientIdentity {
   id: string;
@@ -105,6 +105,32 @@ async function loadPatient(): Promise<PatientIdentity | null> {
   };
 }
 
+/**
+ * Supabase answers in English prose, and the patient app is Arabic.
+ *
+ * Returning `error.message` straight to the screen was the fault that
+ * showed a patient `Email address "…" is invalid` in the middle of an
+ * Arabic form. Worse than the language: those sentences are written for
+ * whoever is building the app, not for whoever is using it. "User
+ * already registered" tells a developer what the API did and tells a
+ * patient nothing about what to do next.
+ *
+ * Anything unrecognised becomes the generic key rather than being
+ * passed through, so an unknown failure reads as a failure rather than
+ * as English debugging output.
+ */
+function authErrorKey(message: string): string {
+  const m = message.toLowerCase();
+  if (/invalid login credentials|invalid email or password/.test(m)) return "pa.auth.failed";
+  if (/email address .* is invalid|invalid email|unable to validate email/.test(m)) return "pa.auth.emailInvalid";
+  if (/already registered|already exists|user already/.test(m)) return "pa.auth.emailTaken";
+  if (/password should be|password is too short|weak password/.test(m)) return "pa.auth.weakPassword";
+  if (/email not confirmed|not confirmed/.test(m)) return "pa.auth.notConfirmed";
+  if (/rate limit|for security purposes|too many requests/.test(m)) return "pa.auth.rateLimited";
+  if (/fetch|network|failed to fetch/.test(m)) return "pa.auth.offline";
+  return "pa.auth.generic";
+}
+
 export function PatientAuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<PatientAuthStatus>(
     dbConfigured ? "loading" : "unconfigured"
@@ -151,7 +177,7 @@ export function PatientAuthProvider({ children }: { children: React.ReactNode })
 
   const signIn = React.useCallback(async (email: string, password: string) => {
     const { error } = await db().auth.signInWithPassword({ email, password });
-    return error ? error.message : null;
+    return error ? authErrorKey(error.message) : null;
   }, []);
 
   const createAccount = React.useCallback(async (email: string, password: string) => {
@@ -160,10 +186,20 @@ export function PatientAuthProvider({ children }: { children: React.ReactNode })
       password,
       options: { emailRedirectTo: `${window.location.origin}/my` },
     });
-    return error ? error.message : null;
+    return error ? authErrorKey(error.message) : null;
   }, []);
 
   const signInWith = React.useCallback(async (provider: Provider) => {
+    /*
+      Asked before the redirect, not after: see enabledProviders. An
+      empty set means the question could not be answered at all, so the
+      attempt goes ahead rather than accusing the clinic of a setting it
+      may well have.
+    */
+    const on = await enabledProviders();
+    if (on.size > 0 && !on.has(provider)) {
+      return `provider-not-configured:${provider}`;
+    }
     const { error } = await db().auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/my` },
@@ -179,7 +215,7 @@ export function PatientAuthProvider({ children }: { children: React.ReactNode })
     if (/unsupported provider|provider is not enabled/i.test(error.message)) {
       return `provider-not-configured:${provider}`;
     }
-    return error.message;
+    return authErrorKey(error.message);
   }, []);
 
   const completeRegistration = React.useCallback(
@@ -210,7 +246,7 @@ export function PatientAuthProvider({ children }: { children: React.ReactNode })
         date_of_birth: details.dateOfBirth?.trim() || null,
         gender: details.gender?.trim() || null,
       });
-      if (error) return error.message;
+      if (error) return "pa.register.failed";
       await refresh();
       return null;
     },
@@ -244,7 +280,7 @@ export function PatientAuthProvider({ children }: { children: React.ReactNode })
       if (Object.keys(row).length === 0) return null;
 
       const { error } = await db().from("patients").update(row).eq("id", patient.id);
-      if (error) return error.message;
+      if (error) return "save-failed";
       await refresh();
       return null;
     },

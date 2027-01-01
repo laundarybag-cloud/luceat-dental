@@ -2114,6 +2114,15 @@ export const en = {
   "pa.history.medication": "Medication",
   "pa.record.tooth": "Tooth {n}",
   "pa.record.surfaces": "Surfaces {s}",
+
+  "pa.auth.emailInvalid": "That email address does not look right.",
+  "pa.auth.emailTaken": "There is already an account on this email. Sign in instead.",
+  "pa.auth.weakPassword": "Pick a longer password — at least eight characters.",
+  "pa.auth.notConfirmed": "Confirm your email first. The link is in your inbox.",
+  "pa.auth.rateLimited": "Too many tries. Wait a minute and try again.",
+  "pa.auth.offline": "We could not reach the clinic. Check your connection.",
+  "pa.auth.generic": "That did not work. Try again.",
+  "pa.register.failed": "We could not open your file. Try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;
