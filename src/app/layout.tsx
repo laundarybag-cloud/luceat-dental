@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Cairo } from "next/font/google";
 import "./globals.css";
+import { DEFAULT_LOCALE, LOCALE_META } from "@/lib/i18n/locale";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,7 +25,15 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${cairo.variable}`}>
+    // The server has no way to know a returning visitor's choice, so it
+    // renders the default and `restoreLocale` corrects it before paint.
+    // Hard-coding en/ltr here while the default was Arabic would have
+    // shipped one frame of left-to-right English to every patient.
+    <html
+      lang={DEFAULT_LOCALE}
+      dir={LOCALE_META[DEFAULT_LOCALE].dir}
+      className={`${inter.variable} ${cairo.variable}`}
+    >
       <body className="antialiased">
         {children}
       </body>

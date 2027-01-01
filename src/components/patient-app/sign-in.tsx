@@ -202,6 +202,26 @@ function BrandPanel() {
   const { t } = useI18n();
   return (
     <div className="relative hidden overflow-hidden bg-gradient-to-b from-warm-100 via-warm-50 to-mauve-100 lg:block">
+      <Image
+        src="/brand/dr-mariam.webp"
+        alt=""
+        aria-hidden="true"
+        width={936}
+        height={1596}
+        priority
+        className="pointer-events-none absolute inset-0 size-full object-cover object-top [mask-image:radial-gradient(ellipse_78%_80%_at_50%_38%,#000_58%,transparent_100%)]"
+      />
+
+      {/*
+        A scrim, not a text shadow. The copy sits at the foot of the
+        panel and the photograph runs the full height behind it, so
+        without this the headline landed on the lapel of her coat and
+        had to be read off a patterned background. The gradient is the
+        panel's own colour fading up, so the photograph appears to end
+        in the page rather than behind a box.
+      */}
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-warm-100 via-warm-100/85 to-transparent" />
+
       <div className="relative z-10 flex h-full flex-col p-12">
         <PatientLogo />
         <div className="mt-auto max-w-[26rem]">
@@ -216,16 +236,6 @@ function BrandPanel() {
           </p>
         </div>
       </div>
-
-      <Image
-        src="/brand/dr-mariam.webp"
-        alt=""
-        aria-hidden="true"
-        width={936}
-        height={1596}
-        priority
-        className="pointer-events-none absolute inset-y-0 end-[-6%] z-0 h-full w-auto object-contain object-bottom opacity-95 [mask-image:radial-gradient(ellipse_62%_72%_at_50%_42%,#000_52%,transparent_100%)]"
-      />
     </div>
   );
 }

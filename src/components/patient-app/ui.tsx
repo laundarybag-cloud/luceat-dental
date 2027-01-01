@@ -17,6 +17,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { LuceatMark, LuceatWordmark } from "@/components/brand/logo";
 import { useSettings } from "@/components/settings/settings-context";
+import { useI18n } from "@/components/i18n/locale-context";
 
 /* ------------------------------------------------------------------ */
 /* Buttons                                                             */
@@ -329,10 +330,11 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
  */
 export function PatientLogo({ className }: { className?: string }) {
   const { name } = useSettings();
+  const { t } = useI18n();
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
       <LuceatMark className="size-7 text-forest-800" />
-      <LuceatWordmark tone="dark" name={name} />
+      <LuceatWordmark tone="dark" name={name} tagline={t("pa.brandLine")} />
     </span>
   );
 }

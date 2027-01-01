@@ -49,7 +49,19 @@ export const LOCALE_META: Record<
   },
 };
 
-export const DEFAULT_LOCALE: Locale = "en";
+/*
+  Arabic, because the clinic is in Cairo and so are its patients.
+
+  English was the default for as long as this was a demo being shown to
+  developers. It stopped being the right answer the moment a patient
+  could open it: every one of them would have landed on an English
+  screen and had to find the language button before they could read the
+  thing they came to do. The English copy is still the source of truth
+  for every key -- that has not changed and should not -- but the
+  language the app speaks when nobody has said otherwise is the
+  clinic's own.
+*/
+export const DEFAULT_LOCALE: Locale = "ar";
 const STORAGE_KEY = "luceat:locale";
 
 let current: Locale = DEFAULT_LOCALE;

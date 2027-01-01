@@ -32,11 +32,19 @@ export function LuceatWordmark({
   className,
   tone = "light",
   name,
+  tagline = "Clinic Suite",
 }: {
   className?: string;
   tone?: "light" | "dark";
   /** The clinic name from settings. Falls back to the shipped brand. */
   name?: string;
+  /**
+   * The line under the name. "Clinic Suite" is what the staff tool is,
+   * and printing it over a patient's own file told them they were
+   * looking at practice-management software. The patient app passes its
+   * own line instead.
+   */
+  tagline?: string;
 }) {
   // The first word carries the weight and the rest is muted, so an edited
   // clinic name keeps the lockup's shape instead of flattening to one colour.
@@ -68,7 +76,7 @@ export function LuceatWordmark({
           tone === "light" ? "text-forest-300" : "text-ink-faint"
         )}
       >
-        Clinic Suite
+        {tagline}
       </span>
     </span>
   );
