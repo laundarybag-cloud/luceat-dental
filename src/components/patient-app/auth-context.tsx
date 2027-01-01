@@ -37,6 +37,8 @@ export interface PatientIdentity {
   address: string | null;
   emergencyName: string | null;
   emergencyPhone: string | null;
+  /** The clinic's own file number, once it has issued one. */
+  reference: string | null;
   /** Set once somebody at the clinic has confirmed who this is. */
   verified: boolean;
 }
@@ -98,6 +100,7 @@ async function loadPatient(): Promise<PatientIdentity | null> {
     address: row.address ?? null,
     emergencyName: row.emergency_name ?? null,
     emergencyPhone: row.emergency_phone ?? null,
+    reference: row.reference ?? null,
     verified: Boolean(row.verified_at),
   };
 }
